@@ -1,0 +1,346 @@
+{% if summary.lines %}
+
+<div class="cart-layout">
+
+    <div class="cart-items-panel">
+
+        <div class="cart-panel-heading">
+
+            <h2>
+                {{ summary.item_count }}
+                item{{ summary.item_count|pluralize }}
+                in your bag
+            </h2>
+
+            <form
+                method="post"
+                action="{% url 'cart:clear' %}"
+                data-cart-form
+                data-cart-confirm="Clear your shopping bag?"
+            >
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="cart-text-button"
+                >
+                    Clear bag
+                </button>
+            </form>
+
+        </div>
+
+        {% for line in summary.lines %}
+
+        <article class="cart-item">
+
+            <a
+                href="{% url 'storefront:product_detail' line.item.product.slug %}"
+                class="cart-item-image"
+            >
+
+                {% with image=line.item.product.images.all.0 %}
+
+                    {% if image %}
+
+                        <img
+                            src="{{ image.image.url }}"
+                            alt="{{ image.alt_text|default:line.item.product.name }}"
+                            loading="lazy"
+                            width="140"
+                            height="140"
+                        >
+
+                    {% else %}
+
+                        <span class="cart-image-placeholder">
+                            P3D.
+                        </span>
+
+                    {% endif %}
+
+                {% endwith %}
+
+            </a>
+
+            <div class="cart-item-info">
+
+                <span class="cart-item-category">
+                    {{ line.item.product.category.name }}
+                </span>
+
+                <h3>
+                    <a href="{% url 'storefront:product_detail' line.item.product.slug %}">
+                        {{ line.item.product.name }}
+                    </a>
+                </h3>
+
+                {% if line.item.variant %}
+
+                    <p class="cart-item-variant">
+
+                        {{ line.item.variant.color }}
+
+                        {% if line.item.variant.size %}
+                            · {{ line.item.variant.size }}
+                        {% endif %}
+
+                        · {{ line.item.variant.get_material_display }}
+
+                    </p>
+
+                {% endif %}
+
+                <p class="cart-unit-price">
+                    ₹{{ line.unit_price|floatformat:2 }}
+                </p>
+
+                {% if not line.is_available %}
+
+                    <p class="cart-stock-error">
+                        {{ line.error_message }}
+                    </p>
+
+                {% endif %}
+
+                <div class="cart-item-actions">
+
+                    {% if line.available_quantity > 0 %}
+
+                    <form
+                        method="post"
+                        action="{% url 'cart:update' line.item.pk %}"
+                        class="cart-update-form"
+                        data-cart-form
+                    >
+                        {% csrf_token %}
+
+                        <div
+                            class="quantity-control"
+                            data-quantity-control
+                        >
+
+                            <button
+                                type="button"
+                                data-quantity-step="-1"
+                                aria-label="Decrease quantity"
+                            >
+                                −
+                            </button>
+
+                            <input
+                                type="number"
+                                name="quantity"
+                                value="{{ line.item.quantity }}"
+                                min="1"
+                                max="{{ line.available_quantity }}"
+                                aria-label="Quantity"
+                                required
+                            >
+
+                            <button
+                                type="button"
+                                data-quantity-step="1"
+                                aria-label="Increase quantity"
+                            >
+                                +
+                            </button>
+
+                        </div>
+
+                        <button
+                            type="submit"
+                            class="cart-text-button"
+                        >
+                            Update
+                        </button>
+
+                    </form>
+
+                    {% else %}
+
+                        <span class="cart-item-variant">
+                            Quantity: {{ line.item.quantity }}
+                        </span>
+
+                    {% endif %}
+
+                    <form
+                        method="post"
+                        action="{% url 'cart:remove' line.item.pk %}"
+                        data-cart-form
+                    >
+                        {% csrf_token %}
+
+                        <button
+                            type="submit"
+                            class="cart-text-button cart-remove-button"
+                        >
+                            Remove
+                        </button>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+            <div class="cart-line-total">
+
+                ₹{{ line.line_total|floatformat:2 }}
+
+            </div>
+
+        </article>
+
+        {% endfor %}
+
+        <a
+            href="{% url 'storefront:shop' %}"
+            class="cart-continue-link"
+        >
+            ← Continue shopping
+        </a>
+
+    </div>
+
+    <aside class="cart-summary">
+
+        <h2>Order summary</h2>
+
+        <div class="cart-summary-row">
+
+            <span>Subtotal</span>
+
+            <strong>
+                ₹{{ summary.subtotal|floatformat:2 }}
+            </strong>
+
+        </div>
+
+        <div class="cart-summary-row cart-discount">
+
+            <span>Discount</span>
+
+            <strong>
+                −₹{{ summary.discount|floatformat:2 }}
+            </strong>
+
+        </div>
+
+        <div class="cart-summary-row">
+
+            <span>Shipping</span>
+
+            <span>At checkout</span>
+
+        </div>
+
+        <div class="cart-summary-total">
+
+            <span>Estimated total</span>
+
+            <strong>
+                ₹{{ summary.total|floatformat:2 }}
+            </strong>
+
+        </div>
+
+        {% if summary.has_unavailable_items %}
+
+            <p class="cart-stock-error">
+                Update or remove unavailable products
+                before proceeding.
+            </p>
+
+        {% endif %}
+
+        {% if summary.has_unavailable_items %}
+
+            <button
+                type="button"
+                class="button button-dark cart-checkout-button"
+                disabled
+            >
+                Proceed to checkout
+            </button>
+
+        {% else %}
+
+            <a
+                href="{% url 'checkout:detail' %}"
+                class="button button-dark cart-checkout-button"
+            >
+                Proceed to checkout
+            </a>
+
+        {% endif %}
+
+        <p class="cart-form-help">
+            Shipping and applicable taxes will
+            be calculated during checkout.
+        </p>
+
+        {% if not request.user.is_authenticated %}
+
+            <div class="cart-login-note">
+
+                <p>
+                    Sign in to save your shopping bag
+                    across devices.
+                </p>
+
+                <a href="{% url 'customer:login' %}?next={% url 'cart:detail' %}">
+                    Sign in →
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </aside>
+
+</div>
+
+{% else %}
+
+<div class="cart-empty">
+
+    <div class="cart-empty-icon">
+
+        <svg
+            width="54"
+            height="54"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.2"
+            aria-hidden="true"
+        >
+            <path d="M5 8h14l1 13H4L5 8Z"/>
+            <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+        </svg>
+
+    </div>
+
+    <span class="eyebrow">
+        Something is missing
+    </span>
+
+    <h2>Your bag is empty.</h2>
+
+    <p>
+        Discover thoughtfully designed 3D printed
+        products and find something you love.
+    </p>
+
+    <a
+        href="{% url 'storefront:shop' %}"
+        class="button button-dark"
+    >
+        Explore collection →
+    </a>
+
+</div>
+
+{% endif %}

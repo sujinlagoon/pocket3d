@@ -1,0 +1,32 @@
+<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}"
+   class="category-card">
+
+    <div class="category-card-media">
+
+        {% if category.image %}
+
+        <img src="{{ category.image.url }}"
+             alt="{{ category.name }}"
+             loading="lazy"
+             width="400"
+             height="400">
+
+        {% else %}
+
+        <div class="image-placeholder">
+            <span>{{ category.name }}</span>
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    <div class="category-card-info">
+
+        <h3>{{ category.name }}</h3>
+
+        <span aria-hidden="true">&#8599;</span>
+
+    </div>
+
+</a>

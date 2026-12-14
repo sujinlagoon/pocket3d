@@ -1,0 +1,50 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}
+    Shopping Bag | Pocket3D
+{% endblock %}
+
+{% block meta_description %}
+    Review your selected Pocket3D products.
+{% endblock %}
+
+{% block content %}
+
+<main id="main-content" class="cart-page">
+
+    <section class="cart-banner">
+
+        <div class="container">
+
+            <span class="eyebrow">
+                Your selection
+            </span>
+
+            <h1>Shopping bag.</h1>
+
+            <p>
+                A little creativity goes a long way.
+            </p>
+
+        </div>
+
+    </section>
+
+    <section class="section">
+
+        <div class="container">
+
+            <div
+                id="cart-content"
+                aria-live="polite"
+            >
+                {% include "storefront/cart/content.html" %}
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+{% endblock %}

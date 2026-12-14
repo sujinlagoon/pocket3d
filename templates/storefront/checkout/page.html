@@ -1,0 +1,299 @@
+{% extends "storefront/layouts/base.html" %}
+{% load static %}
+
+{% block title %}
+    Checkout | Pocket3D
+{% endblock %}
+
+{% block meta_description %}
+    Review your delivery details and Pocket3D shopping bag.
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'storefront/css/payment-options.css' %}">
+
+<link
+    rel="stylesheet"
+    href="{% static 'storefront/css/checkout.css' %}"
+>
+
+{% endblock %}
+
+{% block extra_js %}<script defer src="{% static 'storefront/js/payment-options.js' %}"></script>{% endblock %}
+{% block content %}
+
+<section class="checkout-page section">
+
+    <div class="container">
+
+        <nav
+            class="checkout-steps"
+            aria-label="Checkout progress"
+        >
+
+            <a
+                href="{% url 'cart:detail' %}"
+                class="checkout-step checkout-step-complete"
+            >
+                <span>✓</span>
+                Bag
+            </a>
+
+            <span class="checkout-step-divider"></span>
+
+            <span
+                class="checkout-step checkout-step-current"
+                aria-current="step"
+            >
+                <span>2</span>
+                Delivery
+            </span>
+
+            <span class="checkout-step-divider"></span>
+
+            <span class="checkout-step">
+                <span>3</span>
+                Payment
+            </span>
+
+        </nav>
+
+        <div class="checkout-heading">
+
+            <span class="eyebrow">
+                Almost there
+            </span>
+
+            <h1>Checkout.</h1>
+
+            <p>
+                Review your delivery details and order summary.
+            </p>
+
+        </div>
+
+        <div class="checkout-layout">
+
+            <div class="checkout-details">
+
+                <section class="checkout-panel">
+
+                    <div class="checkout-panel-heading">
+
+                        <h2>Contact information</h2>
+
+                        <a href="{% url 'customer:profile' %}">
+                            Edit profile
+                        </a>
+
+                    </div>
+
+                    <div class="checkout-contact">
+
+                        <strong>
+
+                            {{ request.user.get_full_name|default:request.user.email }}
+
+                        </strong>
+
+                        <span>{{ request.user.email }}</span>
+
+                    </div>
+
+                </section>
+
+                <section class="checkout-panel">
+
+                    <div class="checkout-panel-heading">
+
+                        <h2>Delivery address</h2>
+
+                        {% if can_add_address %}
+
+                            <a href="{% url 'addresses:create' %}?return_to=checkout">
+                                + Add new
+                            </a>
+
+                        {% endif %}
+
+                    </div>
+
+                    {% if addresses %}
+
+                        <form method="post">
+
+                            {% csrf_token %}
+
+                            {% if form.errors %}
+
+                                <div
+                                    class="checkout-form-errors"
+                                    role="alert"
+                                >
+
+                                    {{ form.address.errors }}
+
+                                    {{ form.non_field_errors }}
+
+                                </div>
+
+                            {% endif %}
+
+                            <fieldset class="checkout-address-grid">
+
+                                <legend class="checkout-visually-hidden">
+                                    Choose a delivery address
+                                </legend>
+
+                                {% for address in addresses %}
+
+                                    {% include "storefront/checkout/address_card.html" with address=address %}
+
+                                {% endfor %}
+
+                            </fieldset>
+
+                            <div class="checkout-address-actions">
+
+                                <a
+                                    href="{% url 'addresses:list' %}"
+                                    class="checkout-manage-addresses"
+                                >
+                                    Manage addresses
+                                </a>
+
+                                <button
+                                    type="submit"
+                                    class="button button-outline"
+                                >
+                                    Use selected address
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                        {% if selected_address %}
+
+                            <div class="checkout-selected-notice">
+
+                                Delivery address:
+                                {{ selected_address.get_address_type_display }}
+                                — {{ selected_address.city }}
+
+                            </div>
+
+                        {% endif %}
+
+                    {% else %}
+
+                        <div class="checkout-no-address">
+
+                            <svg
+                                width="44"
+                                height="44"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.5"
+                                aria-hidden="true"
+                            >
+                                <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+
+                            <h3>Add your delivery address</h3>
+
+                            <p>
+                                You need a saved address to continue.
+                            </p>
+
+                            <a
+                                href="{% url 'addresses:create' %}?return_to=checkout"
+                                class="button button-dark"
+                            >
+                                Add address
+                            </a>
+
+                        </div>
+
+                    {% endif %}
+
+                </section>
+
+                <section class="checkout-panel">
+
+                    <div class="checkout-panel-heading">
+
+                        <h2>Delivery method</h2>
+
+                    </div>
+
+                    <div class="checkout-delivery-option">
+
+                        <div class="checkout-delivery-icon">
+
+                            <svg
+                                width="28"
+                                height="28"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-width="1.6"
+                                aria-hidden="true"
+                            >
+                                <path d="M3 5h12v12H3z"/>
+                                <path d="M15 9h4l3 4v4h-7"/>
+                                <circle cx="7" cy="18" r="2"/>
+                                <circle cx="18" cy="18" r="2"/>
+                            </svg>
+
+                        </div>
+
+                        <div class="checkout-delivery-info">
+
+                            <strong>
+                                Standard delivery
+                            </strong>
+
+                            <p>
+                                Delivery within India.
+                            </p>
+
+                        </div>
+
+                        <strong>
+
+                            {% if summary.has_free_shipping %}
+
+                                FREE
+
+                            {% else %}
+
+                                ₹{{ summary.shipping_charge|floatformat:2 }}
+
+                            {% endif %}
+
+                        </strong>
+
+                    </div>
+
+                    <p class="checkout-delivery-note">
+                        Delivery estimates and PIN code serviceability
+                        will be confirmed when shipping integration
+                        is enabled.
+                    </p>
+
+                </section>
+
+            </div>
+
+            {% include "storefront/checkout/summary.html" %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

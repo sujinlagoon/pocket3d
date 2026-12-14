@@ -1,0 +1,29 @@
+<a
+    href="{% url 'cart:detail' %}"
+    class="icon-button cart-header-link"
+    aria-label="Shopping bag"
+>
+    <svg
+        width="23"
+        height="23"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.6"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+    >
+        <path d="M5 8h14l1 13H4L5 8Z"/>
+        <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+    </svg>
+
+    <span
+        class="cart-count"
+        data-cart-count
+        aria-live="polite"
+        {% if not cart_count %}hidden{% endif %}
+    >
+        {{ cart_count|default:0 }}
+    </span>
+</a>

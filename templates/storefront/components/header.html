@@ -1,0 +1,129 @@
+<header class="site-header">
+
+    <div class="announcement-bar">
+        Thoughtfully designed. Beautifully 3D printed.
+    </div>
+
+    <div class="container navigation">
+
+        <a href="{% url 'storefront:home' %}"
+           class="brand"
+           aria-label="Pocket3D homepage">
+
+            Pocket<span>3D</span><small>.</small>
+
+        </a>
+
+        <nav class="main-nav"
+             id="main-navigation"
+             aria-label="Main navigation">
+
+            <a href="{% url 'storefront:home' %}"
+               class="{% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                Home
+            </a>
+
+            <a href="{% url 'storefront:shop' %}"
+               class="{% if request.resolver_match.url_name == 'shop' %}active{% endif %}">
+                Shop
+            </a>
+
+            <a href="{% url 'storefront:home' %}#collections">
+                Collections
+            </a>
+
+            <a href="{% url 'storefront:home' %}#our-story">
+                Our Story
+            </a>
+
+        </nav>
+
+        <div class="nav-actions">
+
+            {% if request.user.is_authenticated %}
+
+    {% if request.user.is_staff or request.user.is_superuser %}
+
+    <a href="{% url 'dashboard:overview' %}"
+       class="icon-button"
+       aria-label="Studio dashboard"
+       title="Studio dashboard">
+
+    {% else %}
+
+    <a href="{% url 'customer:dashboard' %}"
+       class="icon-button"
+       aria-label="My account"
+       title="My account">
+
+    {% endif %}
+
+{% else %}
+
+    <a href="{% url 'customer:login' %}"
+       class="icon-button"
+       aria-label="Sign in"
+       title="Sign in">
+
+{% endif %}
+
+    <svg viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.7"
+         stroke-linecap="round"
+         stroke-linejoin="round"
+         aria-hidden="true">
+
+        <circle cx="12" cy="8" r="3.5"/>
+
+        <path d="M5 21v-2a7 7 0 0 1 14 0v2"/>
+
+    </svg>
+
+</a>
+
+            <a href="{% url 'storefront:shop' %}#shop-search"
+               class="icon-button"
+               aria-label="Search products">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     aria-hidden="true">
+
+                    <circle cx="10.5" cy="10.5" r="6.5"/>
+                    <path d="m16 16 5 5"/>
+
+                </svg>
+
+            </a>
+            {% include "storefront/wishlist/header.html" %} 
+
+            {% include "storefront/cart/header_bag.html" %}
+
+            <button type="button"
+                    class="icon-button menu-toggle"
+                    id="menu-toggle"
+                    aria-label="Toggle navigation"
+                    aria-controls="main-navigation"
+                    aria-expanded="false">
+
+                <svg viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.7"
+                     aria-hidden="true">
+
+                    <path d="M3 6h18M3 12h18M3 18h18"/>
+
+                </svg>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</header>

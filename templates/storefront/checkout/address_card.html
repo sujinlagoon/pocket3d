@@ -1,0 +1,73 @@
+<label class="checkout-address-card">
+
+    <input
+        type="radio"
+        name="address"
+        value="{{ address.pk }}"
+        {% if selected_address.pk == address.pk %}checked{% endif %}
+        required
+    >
+
+    <div class="checkout-address-content">
+
+        <div class="checkout-address-heading">
+
+            <strong>
+                {{ address.get_address_type_display }}
+            </strong>
+
+            {% if address.is_default %}
+
+                <span class="checkout-default-label">
+                    Default
+                </span>
+
+            {% endif %}
+
+        </div>
+
+        <h3>{{ address.full_name }}</h3>
+
+        <address>
+
+            <span>
+                {{ address.address_line_1 }}
+            </span>
+
+            {% if address.address_line_2 %}
+
+                <span>
+                    {{ address.address_line_2 }}
+                </span>
+
+            {% endif %}
+
+            {% if address.landmark %}
+
+                <span>
+                    Near {{ address.landmark }}
+                </span>
+
+            {% endif %}
+
+            <span>
+                {{ address.city }}{% if address.district %},
+                {{ address.district }}{% endif %}
+            </span>
+
+            <span>
+                {{ address.get_state_display }}
+                - {{ address.postal_code }}
+            </span>
+
+            <span>India</span>
+
+        </address>
+
+        <p class="checkout-address-phone">
+            +91 {{ address.phone_number }}
+        </p>
+
+    </div>
+
+</label>

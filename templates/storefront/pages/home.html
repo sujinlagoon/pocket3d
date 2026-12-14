@@ -1,0 +1,263 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}
+Pocket3D | Unique 3D Printed Products
+{% endblock %}
+
+{% block content %}
+
+<section class="hero-section">
+
+    <div class="container hero-grid">
+
+        <div class="hero-content">
+
+            <span class="eyebrow">
+                IMAGINATION, MADE REAL
+            </span>
+
+            <h1>
+                Small prints.<br>
+                Big <em>possibilities.</em>
+            </h1>
+
+            <p>
+                Discover thoughtfully designed 3D printed
+                objects that bring personality to your space
+                and creativity to everyday life.
+            </p>
+
+            <a href="{% url 'storefront:shop' %}"
+               class="button button-dark">
+
+                Explore Collection
+                <span aria-hidden="true">&#8599;</span>
+
+            </a>
+
+            <div class="hero-note">
+                Designed with purpose. Printed with care.
+            </div>
+
+        </div>
+
+        <div class="hero-visual">
+
+            {% if hero_product %}
+
+                {% with image=hero_product.images.all.0 %}
+
+                    {% if image %}
+
+                    <img src="{{ image.image.url }}"
+                         alt="{{ image.alt_text|default:hero_product.name }}"
+                         fetchpriority="high"
+                         width="700"
+                         height="800">
+
+                    {% else %}
+
+                    <div class="hero-placeholder">
+                        <span>3D.</span>
+                    </div>
+
+                    {% endif %}
+
+                {% endwith %}
+
+                <a href="{% url 'storefront:product_detail' hero_product.slug %}"
+                   class="hero-product-label">
+
+                    <div>
+                        <small>DISCOVER</small>
+                        <strong>{{ hero_product.name }}</strong>
+                    </div>
+
+                    <span>&#8599;</span>
+
+                </a>
+
+            {% else %}
+
+                <div class="hero-placeholder">
+                    <span>3D.</span>
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+
+<section class="brand-strip">
+
+    <div class="container strip-content">
+
+        <span>Unique Designs</span>
+        <span class="strip-dot"></span>
+        <span>3D Printed</span>
+        <span class="strip-dot"></span>
+        <span>Made with Care</span>
+
+    </div>
+
+</section>
+
+<section class="section container"
+         id="collections">
+
+    <div class="section-heading" data-reveal>
+
+        <div>
+
+            <span class="eyebrow">FIND YOUR STYLE</span>
+
+            <h2>Shop by collection.</h2>
+
+        </div>
+
+        <a href="{% url 'storefront:shop' %}"
+           class="text-link">
+            View all &#8599;
+        </a>
+
+    </div>
+
+    <div class="category-grid" data-reveal>
+
+        {% for category in categories %}
+
+            {% include "storefront/components/category_card.html" with category=category only %}
+
+        {% empty %}
+
+            <p class="muted">
+                New collections are coming soon.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% if featured_products %}
+
+<section class="section featured-section">
+
+    <div class="container">
+
+        <div class="section-heading" data-reveal>
+
+            <div>
+
+                <span class="eyebrow">HANDPICKED FOR YOU</span>
+
+                <h2>Featured favorites.</h2>
+
+            </div>
+
+            <a href="{% url 'storefront:shop' %}"
+               class="text-link">
+                Explore all &#8599;
+            </a>
+
+        </div>
+
+        <div class="product-grid" data-reveal>
+
+            {% for product in featured_products %}
+
+                {% include "storefront/components/product_card.html" with product=product %}
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endif %}
+
+<section class="section container">
+
+    <div class="section-heading" data-reveal>
+
+        <div>
+
+            <span class="eyebrow">FRESH OFF THE PRINTER</span>
+
+            <h2>New arrivals.</h2>
+
+        </div>
+
+        <a href="{% url 'storefront:shop' %}?sort=newest"
+           class="text-link">
+            Shop now &#8599;
+        </a>
+
+    </div>
+
+    <div class="product-grid" data-reveal>
+
+        {% for product in latest_products %}
+
+            {% include "storefront/components/product_card.html" with product=product %}
+
+        {% empty %}
+
+            <p class="muted">
+                Our first products are coming soon.
+            </p>
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+<section class="story-section"
+         id="our-story">
+
+    <div class="container story-grid">
+
+        <div class="story-art" data-reveal>
+
+            <span>01</span>
+
+            <strong>Layer<br>by layer.</strong>
+
+        </div>
+
+        <div class="story-content" data-reveal>
+
+            <span class="eyebrow">THE POCKET3D STORY</span>
+
+            <h2>Ideas worth printing.</h2>
+
+            <p>
+                Pocket3D is built around a simple idea:
+                creativity should have a place in everyday life.
+            </p>
+
+            <p>
+                Through 3D printing, we turn digital ideas
+                into physical objects, exploring new shapes,
+                useful designs and personal expressions.
+            </p>
+
+            <a href="{% url 'storefront:shop' %}"
+               class="button button-dark">
+                Discover our products &#8599;
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

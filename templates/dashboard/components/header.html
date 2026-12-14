@@ -1,0 +1,38 @@
+<header class="studio-header">
+
+    <div class="header-left">
+
+        <button type="button"
+                id="sidebar-toggle"
+                class="menu-toggle"
+                aria-label="Toggle navigation"
+                aria-controls="studio-sidebar"
+                aria-expanded="false">
+            ☰
+        </button>
+
+        <span class="breadcrumb">
+            Studio / {{ page_title|default:"Overview" }}
+        </span>
+
+    </div>
+
+    <div class="header-user">
+
+        <div class="user-avatar">
+            {{ request.user.email|first|upper }}
+        </div>
+
+        <div class="user-details">
+
+            <strong>
+                {{ request.user.first_name|default:"Administrator" }}
+            </strong>
+
+            <small>{{ request.user.email }}</small>
+
+        </div>
+
+    </div>
+
+</header>

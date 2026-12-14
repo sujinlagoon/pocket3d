@@ -1,0 +1,106 @@
+{% extends "storefront/layouts/base.html" %}
+{% load static %}
+
+{% block title %}
+    Delete Address | Pocket3D
+{% endblock %}
+
+{% block extra_css %}
+
+<link
+    rel="stylesheet"
+    href="{% static 'storefront/css/addresses.css' %}"
+>
+
+{% endblock %}
+
+{% block content %}
+
+<section class="address-form-section section">
+
+    <div class="container">
+
+        <div class="address-delete-card">
+
+            <div class="address-delete-icon">
+
+                <svg width="32" height="32"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="1.6"
+                     aria-hidden="true">
+
+                    <path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>
+
+                </svg>
+
+            </div>
+
+            <h1>Delete address?</h1>
+
+            <p>
+                Are you sure you want to remove this
+                saved delivery address?
+            </p>
+
+            <div class="address-delete-summary">
+
+                <strong>{{ address.full_name }}</strong>
+
+                <span>{{ address.address_line_1 }}</span>
+
+                {% if address.address_line_2 %}
+
+                    <span>{{ address.address_line_2 }}</span>
+
+                {% endif %}
+
+                <span>
+                    {{ address.city }},
+                    {{ address.get_state_display }}
+                    - {{ address.postal_code }}
+                </span>
+
+            </div>
+
+            {% if address.is_default %}
+
+                <p class="address-delete-notice">
+                    If another saved address exists, it will
+                    automatically become your default address.
+                </p>
+
+            {% endif %}
+
+            <form method="post">
+
+                {% csrf_token %}
+
+                <div class="address-form-actions">
+
+                    <a
+                        href="{% url 'addresses:list' %}"
+                        class="button button-outline"
+                    >
+                        Cancel
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="button address-danger-button"
+                    >
+                        Delete address
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

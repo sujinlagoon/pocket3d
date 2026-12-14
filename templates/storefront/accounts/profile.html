@@ -1,0 +1,84 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}
+My Profile | Pocket3D
+{% endblock %}
+
+{% block content %}
+
+<section class="container section">
+
+    <div class="profile-card">
+
+        <a href="{% url 'customer:dashboard' %}"
+           class="text-link">
+
+            &larr; Back to account
+
+        </a>
+
+        <div class="account-heading">
+
+            <span class="eyebrow">
+                PERSONAL INFORMATION
+            </span>
+
+            <h1>My Profile.</h1>
+
+            <p>
+                Keep your account information up to date.
+            </p>
+
+        </div>
+
+        <form method="post"
+              class="account-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            <div class="field">
+
+                <label>Email address</label>
+
+                <div class="readonly-field">
+                    {{ request.user.email }}
+                </div>
+
+                <small class="muted">
+                    Email changes are not available yet.
+                </small>
+
+            </div>
+
+            {% for field in form %}
+
+            <div class="field">
+
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                </label>
+
+                {{ field }}
+
+                {{ field.errors }}
+
+            </div>
+
+            {% endfor %}
+
+            <button type="submit"
+                    class="button button-dark">
+
+                Save Changes
+
+            </button>
+
+        </form>
+
+    </div>
+
+</section>
+
+{% endblock %}

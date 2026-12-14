@@ -1,0 +1,23 @@
+{% extends 'storefront/layouts/base.html' %}{% load static %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'storefront/css/cashfree-checkout.css' %}">
+<section class="cf-sandbox" aria-labelledby="cf-title">
+<p class="cf-kicker">POCKET3D · SECURE TEST PAYMENT</p>
+{% if order.payment_status == 'paid' %}<div class="cf-symbol cf-success" aria-hidden="true">✓</div><h1 id="cf-title">Payment successful</h1><p>Your order is confirmed.</p>
+{% elif order.status == 'expired' %}<h1 id="cf-title">Payment session expired</h1><p>Return to your cart to start again.</p>
+{% else %}<h1 id="cf-title">Secure checkout</h1><p>Sandbox mode — no real payment.</p>{% endif %}
+<div class="cf-total"><span>Total amount</span><strong>₹{{ order.total }}</strong></div>
+<p class="cf-reference">Order: {{ order.order_number }}</p>
+{% if error %}<p class="cf-alert" role="alert">{{ error }}</p>{% endif %}
+{% if order.status == 'pending_payment' %}
+<p id="cf-message" role="status">{% if auto_action %}Preparing your payment…{% elif session_id %}Your secure payment is ready.{% else %}Payment has not been confirmed yet.{% endif %}</p>
+<form id="cf-action" method="post" action="{% url 'checkout:cashfree_connect' order.order_number %}" data-auto-action="{{ auto_action|default:'' }}">{% csrf_token %}
+{% if auto_action %}<button class="button button-dark" name="action" value="{{ auto_action }}">Continue</button>
+{% elif not session_id %}<button class="button button-dark" name="action" value="pay">Retry payment</button>{% endif %}
+<button class="button" name="action" value="status">Check payment status</button></form>
+{% if session_id %}{{ session_id|json_script:'cf-session' }}<button id="cf-pay" data-auto-open="{% if auto_open %}yes{% else %}no{% endif %}" class="button button-dark">Continue secure payment</button><script src="https://sdk.cashfree.com/js/v3/cashfree.js" defer></script>{% endif %}
+<p id="cf-error" role="alert"></p>
+{% endif %}
+{% if order.inventory_status == 'committed' %}{% if order.status == 'confirmed' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}{% if order.payment_status == 'paid' or order.payment_method == 'cod' and order.payment_status == 'pending' %}<p><a class="button button-outline" href="{% url 'orders:detail' order.pk %}">View order</a></p>{% endif %}{% endif %}{% endif %}<a class="cf-back" href="{% url 'storefront:shop' %}">Continue shopping</a><p class="cf-reference">Purchased cart lines are removed after verified payment if unchanged. Older orders and edited cart lines are preserved.</p>
+</section><script src="{% static 'storefront/js/cashfree-checkout.js' %}" defer></script>
+{% endblock %}

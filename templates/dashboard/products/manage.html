@@ -1,0 +1,409 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+
+{% block title %}{{ product.name }} | Pocket3D{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'dashboard/css/pages/products.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<section class="product-page">
+
+    <div class="crud-heading">
+
+        <div>
+            <a href="{% url 'dashboard:product_list' %}">
+                &larr; All Products
+            </a>
+
+            <h1>{{ product.name }}</h1>
+
+            <p>
+                {{ product.sku }} |
+                {{ product.category.name }}
+            </p>
+        </div>
+
+        <div class="table-actions">
+
+            {% if perms.catalog.change_product %}
+
+            <a class="btn btn-primary"
+               href="{% url 'dashboard:product_update' product.pk %}">
+                Edit Product
+            </a>
+
+            {% if product.status != "archived" %}
+            <a class="btn btn-danger"
+               href="{% url 'dashboard:product_archive' product.pk %}">
+                Archive
+            </a>
+            {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <div class="product-stats">
+
+        <div class="product-stat">
+            <span>Selling Price</span>
+            <strong>{{ product.price_label }}</strong>
+        </div>
+
+        <div class="product-stat">
+            <span>Available Stock</span>
+            <strong>{{ product.stock_label }}</strong>
+            {% if product.has_variants %}<small>Variant inventory only</small>{% endif %}
+        </div>
+
+        <div class="product-stat">
+            <span>Status</span>
+            <strong>{{ product.get_status_display }}</strong>
+        </div>
+
+        <div class="product-stat">
+            <span>Fulfillment</span>
+            <strong>{{ product.get_fulfillment_type_display }}</strong>
+        </div>
+
+    </div>
+
+    {% if perms.catalog.view_productimage or perms.catalog.add_productimage %}
+
+    <section class="product-section">
+
+        <div class="section-heading">
+            <h2>Product Images</h2>
+        </div>
+
+        {% if perms.catalog.view_productimage %}
+
+        <div class="product-image-grid">
+
+            {% for image in images %}
+
+            <article class="product-image-card">
+
+                <img src="{{ image.image.url }}"
+                     alt="{{ image.alt_text }}"
+                     loading="lazy">
+
+                <div class="image-card-content">
+
+                    {% if forloop.first %}
+                    <span class="product-status active">
+                        Primary image
+                    </span>
+                    {% endif %}
+
+                    <small>Order: {{ image.sort_order }}</small>
+
+                    <div class="table-actions">
+
+                        {% if perms.catalog.change_productimage %}
+                        <a class="btn btn-secondary btn-sm"
+                           href="{% url 'dashboard:product_image_update' product.pk image.pk %}">
+                            Edit
+                        </a>
+                        {% endif %}
+
+                        {% if perms.catalog.delete_productimage %}
+
+                        <form method="post"
+                              data-confirm="Remove this image?"
+                              action="{% url 'dashboard:product_image_delete' product.pk image.pk %}">
+
+                            {% csrf_token %}
+
+                            <button class="btn btn-danger btn-sm">
+                                Remove
+                            </button>
+
+                        </form>
+
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </article>
+
+            {% empty %}
+            <p>No images uploaded.</p>
+            {% endfor %}
+
+        </div>
+
+        {% endif %}
+
+        {% if perms.catalog.add_productimage %}
+
+        <form method="post"
+              enctype="multipart/form-data"
+              class="image-upload-form"
+              action="{% url 'dashboard:product_image_upload' product.pk %}">
+
+            {% csrf_token %}
+
+            <label for="product-images">
+                Select product images
+            </label>
+
+            {{ image_form.images }}
+
+            <small>
+                JPEG, PNG or WebP. Maximum 5 MB each.
+                Up to 10 images per upload.
+            </small>
+
+            <div id="image-preview"
+                 class="product-image-grid"></div>
+
+            <button type="submit"
+                    class="btn btn-primary">
+                Upload Images
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+    {% if perms.catalog.view_productvariant or perms.catalog.add_productvariant %}
+
+    <section class="product-section">
+
+        <div class="section-heading">
+
+            <h2>Product Variants</h2>
+
+            {% if perms.catalog.add_productvariant %}
+            <a class="btn btn-primary"
+               href="{% url 'dashboard:product_variant_create' product.pk %}">
+                + Add Variant
+            </a>
+            {% endif %}
+
+        </div>
+
+        {% if perms.catalog.view_productvariant %}
+
+        <div class="table-responsive">
+
+            <table class="data-table">
+
+                <thead>
+                    <tr>
+                        <th>SKU</th>
+                        <th>Color</th>
+                        <th>Size</th>
+                        <th>Material</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for variant in variants %}
+
+                    <tr>
+
+                        <td>{{ variant.sku }}</td>
+
+                        <td>
+                            <div class="variant-color">
+
+                                {% if variant.color_hex %}
+                                <span class="color-swatch"
+                                      data-color="{{ variant.color_hex }}">
+                                </span>
+                                {% endif %}
+
+                                {{ variant.color|default:"—" }}
+
+                            </div>
+                        </td>
+
+                        <td>{{ variant.size|default:"—" }}</td>
+
+                        <td>{{ variant.get_material_display }}</td>
+
+                        <td>₹{{ variant.effective_price }}</td>
+
+                        <td>{{ variant.stock_quantity }}</td>
+
+                        <td>
+                            {% if variant.is_active %}
+                            <span class="product-status active">
+                                Active
+                            </span>
+                            {% else %}
+                            <span class="product-status archived">
+                                Disabled
+                            </span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+
+                            {% if perms.catalog.change_productvariant %}
+
+                            <div class="table-actions">
+
+                                <a class="btn btn-secondary btn-sm"
+                                   href="{% url 'dashboard:product_variant_update' product.pk variant.pk %}">
+                                    Edit
+                                </a>
+
+                                {% if variant.is_active %}
+
+                                <form method="post"
+                                      data-confirm="Disable this variant?"
+                                      action="{% url 'dashboard:product_variant_disable' product.pk variant.pk %}">
+
+                                    {% csrf_token %}
+
+                                    <button class="btn btn-danger btn-sm">
+                                        Disable
+                                    </button>
+
+                                </form>
+
+                                {% endif %}
+
+                            </div>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="8" class="product-empty">
+                            No variants created.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+    {% if perms.catalog.view_printspecification or perms.catalog.add_printspecification or perms.catalog.change_printspecification %}
+
+    <section class="product-section">
+
+        <div class="section-heading">
+
+            <h2>3D Print Specifications</h2>
+
+            {% if perms.catalog.add_printspecification or perms.catalog.change_printspecification %}
+            <a class="btn btn-primary"
+               href="{% url 'dashboard:product_print_edit' product.pk %}">
+                Manage Specifications
+            </a>
+            {% endif %}
+
+        </div>
+
+        {% if perms.catalog.view_printspecification %}
+
+            {% if specification %}
+
+            <div class="specification-grid">
+
+                <div>
+                    <span>Printer</span>
+                    <strong>{{ specification.printer_name }}</strong>
+                </div>
+
+                <div>
+                    <span>Material</span>
+                    <strong>{{ specification.get_material_display }}</strong>
+                </div>
+
+                <div>
+                    <span>Print Duration</span>
+                    <strong>
+                        {{ specification.print_duration_minutes }} min
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Filament Weight</span>
+                    <strong>
+                        {{ specification.filament_weight_grams }} g
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Dimensions</span>
+                    <strong>
+                        {{ specification.length_mm }} ×
+                        {{ specification.width_mm }} ×
+                        {{ specification.height_mm }} mm
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Manufacturing Cost</span>
+                    <strong>
+                        ₹{{ specification.manufacturing_cost }}
+                    </strong>
+                </div>
+
+                <div>
+                    <span>Estimated Unit Profit</span>
+                    <strong>
+                        ₹{{ specification.estimated_unit_profit }}
+                    </strong>
+                </div>
+
+            </div>
+
+            {% if specification.production_notes %}
+            <p>{{ specification.production_notes|linebreaksbr }}</p>
+            {% endif %}
+
+            {% else %}
+            <p>No print specifications added.</p>
+            {% endif %}
+
+        {% endif %}
+
+    </section>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'dashboard/js/products.js' %}" defer></script>
+{% endblock %}

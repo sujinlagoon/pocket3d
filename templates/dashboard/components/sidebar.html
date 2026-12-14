@@ -1,0 +1,74 @@
+<aside class="studio-sidebar" id="studio-sidebar">
+
+    <div class="sidebar-brand">
+        pocket<span>3D.</span>
+        <small>STUDIO</small>
+    </div>
+
+    <nav class="sidebar-nav">
+
+        <p class="nav-label">WORKSPACE</p>
+
+        <a href="{% url 'dashboard:overview' %}"
+           class="nav-link {% if request.resolver_match.url_name == 'overview' %}active{% endif %}">
+            Overview
+        </a>
+
+        {% if perms.catalog.view_product %}
+
+        
+<a href="{% url 'dashboard:product_list' %}"
+   class="nav-link {% if 'product_' in request.resolver_match.url_name %}active{% endif %}">
+
+    <span>Products</span>
+
+</a>
+
+{% endif %}
+
+        {% if perms.catalog.view_category %}
+        <a href="{% url 'dashboard:category_list' %}"
+           class="nav-link {% if 'category_' in request.resolver_match.url_name %}active{% endif %}">
+             Categories
+        </a>
+        {% endif %}
+        {% if perms.orders.view_order %}
+        <a href="{% url 'studio_orders:list' %}"
+           class="nav-link {% if request.resolver_match.namespace == 'studio_orders' and request.resolver_match.url_name != 'refund_list' %}active{% endif %}">Orders</a>
+        <a href="{% url 'studio_orders:refund_list' %}"
+           class="nav-link {% if request.resolver_match.namespace == 'studio_orders' and request.resolver_match.url_name == 'refund_list' %}active{% endif %}">Refunds</a>
+        {% endif %}
+        <span class="nav-link disabled">Customers</span>
+        <span class="nav-link disabled">Inventory</span>
+
+        <p class="nav-label">MANUFACTURING</p>
+
+        <span class="nav-link disabled">Print Queue</span>
+        <span class="nav-link disabled">Custom Requests</span>
+
+        <p class="nav-label">MANAGEMENT</p>
+
+        <span class="nav-link disabled">Discounts</span>
+        {% if perms.orders.view_order %}<a href="{% url 'dashboard:analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">Analytics</a>{% endif %}
+        {% if request.user.is_superuser or perms.payments.change_paymentmethod %}
+        <a href="{% url 'payment_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'payment_settings' %}active{% endif %}">Payment Settings</a>
+        {% endif %}
+
+    </nav>
+
+    <div class="sidebar-footer">
+
+        <form method="POST"
+              action="{% url 'dashboard:logout' %}">
+
+            {% csrf_token %}
+
+            <button type="submit" class="logout-button">
+                Sign out
+            </button>
+
+        </form>
+
+    </div>
+
+</aside>

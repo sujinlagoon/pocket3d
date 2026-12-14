@@ -1,0 +1,45 @@
+{% if not request.user.is_staff and not request.user.is_superuser %}
+
+<form
+    method="post"
+    class="wishlist-heart-form"
+    data-wishlist-form
+    data-wishlist-heart
+    data-product-id="{{ product.pk }}"
+    data-add-url="{% url 'wishlist:add' product.pk %}"
+    data-remove-url="{% url 'wishlist:remove' product.pk %}"
+    action="{% if product.pk in wishlist_product_ids %}{% url 'wishlist:remove' product.pk %}{% else %}{% url 'wishlist:add' product.pk %}{% endif %}"
+>
+    {% csrf_token %}
+
+    <input
+        type="hidden"
+        name="next"
+        value="{{ request.get_full_path }}"
+    >
+
+    <button
+        type="submit"
+        class="wishlist-heart {% if product.pk in wishlist_product_ids %}is-saved{% endif %}"
+        aria-label="{% if product.pk in wishlist_product_ids %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+        aria-pressed="{% if product.pk in wishlist_product_ids %}true{% else %}false{% endif %}"
+        title="{% if product.pk in wishlist_product_ids %}Remove from wishlist{% else %}Save to wishlist{% endif %}"
+    >
+        <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+        >
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+        </svg>
+    </button>
+
+</form>
+
+{% endif %}

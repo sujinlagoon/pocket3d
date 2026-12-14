@@ -1,0 +1,9 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+{% block title %}Payment Settings{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/payments.css' %}">{% endblock %}
+{% block content %}
+<section class="pay-settings"><h1>Payment methods</h1><p>Manage checkout availability. Online collection remains locked until verification is installed.</p>
+<div class="pay-grid">{% for method,form,ready in rows %}<article class="pay-card"><header><h2>{{ method.get_code_display }}</h2><span class="pay-status">{% if ready %}Credentials ready / not required{% else %}Credentials not configured{% endif %}</span></header>
+<form method="post">{% csrf_token %}<input type="hidden" name="code" value="{{ method.code }}">{{ form.non_field_errors }}{% for field in form %}<div class="pay-field {% if field.field.widget.input_type == 'checkbox' %}pay-toggle{% endif %}">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}<button class="pay-save" type="submit">Save settings</button></form></article>{% endfor %}</div>
+<article class="pay-card"><h2>Recent settings changes</h2>{% for audit in audits %}<p>{{ audit.created_at }} — {{ audit.actor.email }} — {{ audit.method.get_code_display }}</p>{% empty %}<p>No changes yet.</p>{% endfor %}</article></section>{% endblock %}

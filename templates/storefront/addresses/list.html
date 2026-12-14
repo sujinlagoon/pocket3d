@@ -1,0 +1,153 @@
+{% extends "storefront/layouts/base.html" %}
+{% load static %}
+
+{% block title %}
+    My Addresses | Pocket3D
+{% endblock %}
+
+{% block extra_css %}
+
+<link
+    rel="stylesheet"
+    href="{% static 'storefront/css/addresses.css' %}"
+>
+
+{% endblock %}
+
+{% block content %}
+
+<section class="address-page section">
+
+    <div class="container">
+
+        <a
+            href="{% url 'customer:dashboard' %}"
+            class="address-back-link"
+        >
+            ← Back to my account
+        </a>
+
+        <div class="address-page-heading">
+
+            <div>
+
+                <span class="eyebrow">
+                    My account
+                </span>
+
+                <h1>Your addresses.</h1>
+
+                <p>
+                    Manage your saved delivery locations.
+                </p>
+
+            </div>
+
+            {% if can_add_address %}
+
+                <a
+                    href="{% url 'addresses:create' %}"
+                    class="button button-dark"
+                >
+                    + Add new address
+                </a>
+
+            {% endif %}
+
+        </div>
+
+        <div class="address-count-row">
+
+            <h2>Saved addresses</h2>
+
+            <span>
+                {{ address_count }} / {{ max_addresses }} saved
+            </span>
+
+        </div>
+
+        {% if addresses %}
+
+            <div class="address-grid">
+
+                {% for address in addresses %}
+
+                    {% include "storefront/addresses/card.html" with address=address %}
+
+                {% endfor %}
+
+                {% if can_add_address %}
+
+                    <a
+                        href="{% url 'addresses:create' %}"
+                        class="address-add-card"
+                    >
+
+                        <span class="address-add-icon">+</span>
+
+                        <strong>Add new address</strong>
+
+                        <span>
+                            Save another delivery location
+                        </span>
+
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+        {% else %}
+
+            <div class="address-empty">
+
+                <div class="address-empty-icon">
+
+                    <svg width="52" height="52"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="1.3"
+                         aria-hidden="true">
+
+                        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/>
+
+                        <circle cx="12" cy="10" r="3"/>
+
+                    </svg>
+
+                </div>
+
+                <h2>No saved addresses yet.</h2>
+
+                <p>
+                    Add a delivery address for a faster
+                    checkout experience.
+                </p>
+
+                <a
+                    href="{% url 'addresses:create' %}"
+                    class="button button-dark"
+                >
+                    Add your first address
+                </a>
+
+            </div>
+
+        {% endif %}
+
+        {% if not can_add_address %}
+
+            <p class="address-limit-notice">
+                You have reached the maximum number of saved
+                addresses. Delete an existing address to add
+                another one.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

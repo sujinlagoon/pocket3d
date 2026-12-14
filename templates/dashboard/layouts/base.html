@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        {% block title %}Dashboard{% endblock %} | Pocket3D Studio
+    </title>
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/dashboard.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/layout.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/components/sidebar.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/components/header.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/components/cards.css' %}">
+
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/components/crud.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body class="studio-page">
+
+    <div class="studio-layout">
+
+        {% include "dashboard/components/sidebar.html" %}
+
+        <div class="studio-main">
+
+            {% include "dashboard/components/header.html" %}
+
+            <main class="studio-content">
+
+                {% if messages %}
+
+    {% for message in messages %}
+
+        <div class="alert alert-{{ message.tags }}"
+             role="status">
+            {{ message }}
+        </div>
+
+    {% endfor %}
+
+{% endif %}
+
+{% block content %}{% endblock %}
+            </main>
+
+        </div>
+
+    </div>
+
+    <script
+        src="{% static 'dashboard/js/dashboard.js' %}"
+        defer>
+    </script>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

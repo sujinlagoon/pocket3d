@@ -1,0 +1,96 @@
+{% if not request.user.is_staff and not request.user.is_superuser %}
+
+    <form
+        id="product-add-cart"
+        method="post"
+        action="{% url 'cart:add' %}"
+        class="add-cart-form"
+        data-cart-form
+        data-add-cart-form
+    >
+        {% csrf_token %}
+
+        <input
+            type="hidden"
+            name="product_id"
+            value="{{ product.pk }}"
+        >
+
+        <div class="add-cart-controls">
+
+            <div
+                class="quantity-control"
+                data-quantity-control
+            >
+                <button
+                    type="button"
+                    data-quantity-step="-1"
+                    aria-label="Decrease quantity"
+                >
+                    −
+                </button>
+
+                <input
+                    type="number"
+                    name="quantity"
+                    value="1"
+                    min="1"
+                    max="100"
+                    aria-label="Quantity"
+                    required
+                >
+
+                <button
+                    type="button"
+                    data-quantity-step="1"
+                    aria-label="Increase quantity"
+                >
+                    +
+                </button>
+            </div>
+
+            <button
+                type="submit"
+                class="button button-dark add-cart-button"
+                data-add-cart-button
+                {% if not available %}disabled{% endif %}
+            >
+                <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                    aria-hidden="true"
+                >
+                    <path d="M5 8h14l1 13H4L5 8Z"/>
+                    <path d="M9 9V6a3 3 0 0 1 6 0v3"/>
+                </svg>
+
+                <span data-add-cart-label>
+                    {% if available %}
+                        Add to bag
+                    {% else %}
+                        Unavailable
+                    {% endif %}
+                </span>
+            </button>
+
+        </div>
+
+        <p class="cart-form-help">
+            Final availability is checked when
+            you add this product to your bag.
+        </p>
+
+    </form>
+
+{% else %}
+
+    <p class="cart-form-help">
+        Shopping is available through customer
+        accounts or guest sessions.
+    </p>
+
+{% endif %}

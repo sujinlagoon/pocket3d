@@ -1,0 +1,253 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+
+{% block title %}Products | Pocket3D{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'dashboard/css/pages/products.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<section class="product-page">
+
+    <div class="crud-heading">
+        <div>
+            <h1>Products</h1>
+            <p>Manage your 3D printed product catalog.</p>
+        </div>
+
+        {% if perms.catalog.add_product %}
+        <a class="btn btn-primary"
+           href="{% url 'dashboard:product_create' %}">
+            + Add Product
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="product-stats">
+
+        <div class="product-stat">
+            <span>Total Products</span>
+            <strong>{{ stats.total }}</strong>
+        </div>
+
+        <div class="product-stat">
+            <span>Active Products</span>
+            <strong>{{ stats.active }}</strong>
+        </div>
+
+        <div class="product-stat">
+            <span>Draft Products</span>
+            <strong>{{ stats.draft }}</strong>
+        </div>
+
+        <div class="product-stat">
+            <span>Low Stock / Out of Stock</span>
+            <strong>{{ stats.low_stock }}</strong>
+        </div>
+
+    </div>
+
+    <div class="crud-panel">
+
+        <form method="get" class="product-filters">
+
+            <input type="search"
+                   name="search"
+                   value="{{ search }}"
+                   class="form-control"
+                   placeholder="Search name or SKU">
+
+            <select name="status" class="form-control">
+
+                <option value="">All statuses</option>
+
+                {% for value, label in status_choices %}
+                <option value="{{ value }}"
+                    {% if status == value %}selected{% endif %}>
+                    {{ label }}
+                </option>
+                {% endfor %}
+
+            </select>
+
+            <select name="category" class="form-control">
+
+                <option value="">All categories</option>
+
+                {% for item in categories %}
+                <option value="{{ item.pk }}"
+                    {% if category == item.pk|stringformat:"s" %}
+                    selected
+                    {% endif %}>
+                    {{ item.name }}
+                </option>
+                {% endfor %}
+
+            </select>
+
+            <select name="stock" class="form-control">
+
+                <option value="">All stock</option>
+
+                <option value="low"
+                    {% if stock == "low" %}selected{% endif %}>
+                    Low stock
+                </option>
+
+                <option value="out"
+                    {% if stock == "out" %}selected{% endif %}>
+                    Out of stock
+                </option>
+
+            </select>
+
+            <button class="btn btn-primary">
+                Filter
+            </button>
+
+            <a href="{% url 'dashboard:product_list' %}"
+               class="btn btn-secondary">
+                Reset
+            </a>
+
+        </form>
+
+        <div class="table-responsive">
+
+            <table class="data-table product-table">
+
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>SKU</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for product in page_obj %}
+
+                    <tr>
+
+                        <td>
+                            <div class="product-cell">
+
+                                {% if perms.catalog.view_productimage %}
+                                    {% with image=product.images.all.0 %}
+                                        {% if image %}
+                                        <img src="{{ image.image.url }}"
+                                             alt="{{ image.alt_text }}"
+                                             loading="lazy">
+                                        {% else %}
+                                        <div class="product-placeholder">
+                                            3D
+                                        </div>
+                                        {% endif %}
+                                    {% endwith %}
+                                {% endif %}
+
+                                <a href="{% url 'dashboard:product_manage' product.pk %}">
+                                    {{ product.name }}
+                                </a>
+
+                            </div>
+                        </td>
+
+                        <td>{{ product.sku }}</td>
+
+                        <td>{{ product.category.name }}</td>
+
+                        <td>
+                            {% if product.show_base_discount %}
+                            <del>₹{{ product.price }}</del>
+                            {% endif %}
+
+                            <strong>
+                                {{ product.price_label }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ product.stock_label }}{% if product.has_variants %}<small> (variants)</small>{% endif %}
+                        </td>
+
+                        <td>
+                            <span class="product-status {{ product.status }}">
+                                {{ product.get_status_display }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <div class="table-actions">
+
+                                <a class="btn btn-secondary btn-sm"
+                                   href="{% url 'dashboard:product_manage' product.pk %}">
+                                    Manage
+                                </a>
+
+                                {% if perms.catalog.change_product %}
+                                <a class="btn btn-secondary btn-sm"
+                                   href="{% url 'dashboard:product_update' product.pk %}">
+                                    Edit
+                                </a>
+                                {% endif %}
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="product-empty">
+                            No products found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+
+        <div class="pagination">
+
+            {% if page_obj.has_previous %}
+            <a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">
+                Previous
+            </a>
+            {% endif %}
+
+            <span>
+                Page {{ page_obj.number }}
+                of {{ page_obj.paginator.num_pages }}
+            </span>
+
+            {% if page_obj.has_next %}
+            <a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">
+                Next
+            </a>
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

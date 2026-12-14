@@ -1,0 +1,31 @@
+.studio-page {
+    background: #f6f5f2;
+    color: #101114;
+}
+
+.studio-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.studio-main {
+    flex: 1;
+    min-width: 0;
+    margin-left: 250px;
+}
+
+.studio-content {
+    padding: 32px;
+    max-width: 1600px;
+    margin: 0 auto;
+}
+
+@media (max-width: 900px) {
+    .studio-main {
+        margin-left: 0;
+    }
+
+    .studio-content {
+        padding: 20px;
+    }
+}

@@ -1,0 +1,44 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Delete Category{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Delete Category</h1>
+        <p>Confirm your action.</p>
+    </div>
+</div>
+
+<section class="crud-panel form-panel">
+
+    <h2>Delete {{ category.name }}?</h2>
+
+    <p class="field-help">
+        This action cannot be undone.
+        Categories containing related records cannot be deleted.
+    </p>
+
+    <form method="POST">
+
+        {% csrf_token %}
+
+        <div class="form-actions">
+
+            <a href="{% url 'dashboard:category_list' %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+            <button type="submit" class="btn btn-danger">
+                Confirm Delete
+            </button>
+
+        </div>
+
+    </form>
+
+</section>
+
+{% endblock %}

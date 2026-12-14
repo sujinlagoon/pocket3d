@@ -1,0 +1,5 @@
+MAX_ITEM_QUANTITY = 100
+
+MAX_CART_LINES = 100
+
+CART_SESSION_KEY = "pocket3d_cart_token"

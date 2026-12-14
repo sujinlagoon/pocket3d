@@ -1,0 +1,127 @@
+<article class="address-card {% if address.is_default %}address-card-default{% endif %}">
+
+    <div class="address-card-header">
+
+        <div class="address-type">
+
+            {% if address.address_type == "home" %}
+
+                <svg width="20" height="20" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.7" aria-hidden="true">
+                    <path d="m3 10 9-7 9 7v11H3z"/>
+                    <path d="M9 21v-8h6v8"/>
+                </svg>
+
+            {% elif address.address_type == "work" %}
+
+                <svg width="20" height="20" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.7" aria-hidden="true">
+                    <rect x="3" y="7" width="18" height="14" rx="2"/>
+                    <path d="M8 7V3h8v4M3 13h18"/>
+                </svg>
+
+            {% else %}
+
+                <svg width="20" height="20" viewBox="0 0 24 24"
+                     fill="none" stroke="currentColor"
+                     stroke-width="1.7" aria-hidden="true">
+                    <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z"/>
+                    <circle cx="12" cy="10" r="3"/>
+                </svg>
+
+            {% endif %}
+
+            <strong>
+                {{ address.get_address_type_display }}
+            </strong>
+
+        </div>
+
+        {% if address.is_default %}
+
+            <span class="address-default-label">
+                Default address
+            </span>
+
+        {% endif %}
+
+    </div>
+
+    <div class="address-card-body">
+
+        <h3>{{ address.full_name }}</h3>
+
+        <address>
+
+            <span>{{ address.address_line_1 }}</span>
+
+            {% if address.address_line_2 %}
+
+                <span>{{ address.address_line_2 }}</span>
+
+            {% endif %}
+
+            {% if address.landmark %}
+
+                <span>Near {{ address.landmark }}</span>
+
+            {% endif %}
+
+            <span>
+                {{ address.city }}{% if address.district %},
+                {{ address.district }}{% endif %}
+            </span>
+
+            <span>
+                {{ address.get_state_display }}
+                - {{ address.postal_code }}
+            </span>
+
+            <span>{{ address.get_country_display }}</span>
+
+        </address>
+
+        <p class="address-phone">
+            Mobile: +91 {{ address.phone_number }}
+        </p>
+
+    </div>
+
+    <div class="address-card-actions">
+
+        <a href="{% url 'addresses:update' address.pk %}">
+            Edit
+        </a>
+
+        <a
+            href="{% url 'addresses:delete' address.pk %}"
+            class="address-delete-link"
+        >
+            Delete
+        </a>
+
+        {% if not address.is_default %}
+
+            <form
+                method="post"
+                action="{% url 'addresses:set_default' address.pk %}"
+            >
+
+                {% csrf_token %}
+
+                <button
+                    type="submit"
+                    class="address-text-button"
+                >
+                    Set as default
+                </button>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+
+</article>

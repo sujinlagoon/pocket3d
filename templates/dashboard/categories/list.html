@@ -1,0 +1,209 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Categories{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+
+    <div>
+        <h1>Categories</h1>
+        <p>Organize your Pocket3D product catalog.</p>
+    </div>
+
+    {% if perms.catalog.add_category %}
+
+    <a href="{% url 'dashboard:category_create' %}"
+       class="btn btn-primary">
+        + Add Category
+    </a>
+
+    {% endif %}
+
+</div>
+
+<div class="crud-stats">
+
+    {% include "dashboard/components/stat_card.html" with label="Total Categories" value=stats.total only %}
+
+    {% include "dashboard/components/stat_card.html" with label="Active Categories" value=stats.active only %}
+
+    {% include "dashboard/components/stat_card.html" with label="Subcategories" value=stats.subcategories only %}
+
+</div>
+
+<section class="crud-panel">
+
+    <form method="GET" class="filter-bar">
+
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search categories..."
+               aria-label="Search categories">
+
+        <select name="status"
+                class="form-control"
+                aria-label="Category status">
+
+            <option value="">All statuses</option>
+
+            <option value="active"
+                {% if status == "active" %}selected{% endif %}>
+                Active
+            </option>
+
+            <option value="inactive"
+                {% if status == "inactive" %}selected{% endif %}>
+                Inactive
+            </option>
+
+        </select>
+
+        <button class="btn btn-primary" type="submit">
+            Search
+        </button>
+
+        <a href="{% url 'dashboard:category_list' %}"
+           class="btn btn-secondary">
+            Reset
+        </a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Parent</th>
+                    <th>Slug</th>
+                    <th>Status</th>
+                    <th>Position</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for category in page_obj %}
+
+                <tr>
+
+                    <td>
+                        <div class="category-cell">
+
+                            {% if category.image %}
+                                <img
+                                    src="{{ category.image.url }}"
+                                    alt="{{ category.name }}"
+                                    class="category-image"
+                                    loading="lazy">
+                            {% else %}
+                                <div class="category-placeholder">
+                                    {{ category.name|first|upper }}
+                                </div>
+                            {% endif %}
+
+                            <strong>{{ category.name }}</strong>
+
+                        </div>
+                    </td>
+
+                    <td>
+                        {{ category.parent.name|default:"Main category" }}
+                    </td>
+
+                    <td>{{ category.slug }}</td>
+
+                    <td>
+                        {% if category.is_active %}
+                            <span class="status-active">Active</span>
+                        {% else %}
+                            <span class="status-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ category.sort_order }}</td>
+
+                    <td>
+                        <div class="table-actions">
+
+                            {% if perms.catalog.change_category %}
+
+                            <a class="btn btn-secondary btn-sm"
+                               href="{% url 'dashboard:category_update' category.pk %}">
+                                Edit
+                            </a>
+
+                            {% endif %}
+
+                            {% if perms.catalog.delete_category %}
+
+                            <a class="btn btn-danger btn-sm"
+                               href="{% url 'dashboard:category_delete' category.pk %}">
+                                Delete
+                            </a>
+
+                            {% endif %}
+
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6">
+
+                        {% include "dashboard/components/empty_state.html" with title="No categories found" description="Add a category or change your search filters." only %}
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if page_obj.has_other_pages %}
+
+    <div class="pagination">
+
+        {% if page_obj.has_previous %}
+
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+            Previous
+        </a>
+
+        {% endif %}
+
+        <span>
+            Page {{ page_obj.number }}
+            of {{ page_obj.paginator.num_pages }}
+        </span>
+
+        {% if page_obj.has_next %}
+
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+            Next
+        </a>
+
+        {% endif %}
+
+    </div>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

@@ -1,0 +1,184 @@
+{% extends "storefront/layouts/base.html" %}
+{% load static %}
+
+{% block title %}
+    {{ page_title }} | Pocket3D
+{% endblock %}
+
+{% block extra_css %}
+
+<link
+    rel="stylesheet"
+    href="{% static 'storefront/css/addresses.css' %}"
+>
+
+{% endblock %}
+
+{% block content %}
+
+<section class="address-form-section section">
+
+    <div class="container">
+
+        <div class="address-form-container">
+
+            <a href="{% if return_to_checkout %}{% url 'checkout:detail' %}{% else %}{% url 'addresses:list' %}{% endif %}"
+            class="address-back-link">
+    {% if return_to_checkout %}
+
+        ← Back to checkout
+
+    {% else %}
+
+        ← Back to addresses
+
+    {% endif %}
+</a> 
+
+            <div class="address-form-card">
+
+                <span class="eyebrow">
+                    Delivery details
+                </span>
+
+                <h1>{{ page_title }}.</h1>
+
+                <p class="address-form-description">
+                    Enter the details for your delivery location.
+                </p>
+
+                <form method="post" class="address-form">
+
+                    {% csrf_token %}
+
+                    {% if return_to_checkout %}
+
+                        <input
+                            type="hidden"
+                            name="return_to"
+                            value="checkout"
+                        >
+
+                    {% endif %}
+
+                    {% if form.non_field_errors %}
+
+                        <div class="address-form-errors" role="alert">
+
+                            {{ form.non_field_errors }}
+
+                        </div>
+
+                    {% endif %}
+
+                    <div class="address-form-grid">
+
+                        {% for field in form %}
+
+                            {% if field.name != "make_default" %}
+
+                                <div class="address-field {% if field.name == 'address_line_1' or field.name == 'address_line_2' or field.name == 'landmark' %}address-field-full{% endif %}">
+
+                                    <label for="{{ field.id_for_label }}">
+
+                                        {{ field.label }}
+
+                                        {% if field.field.required %}
+
+                                            <span class="address-required">*</span>
+
+                                        {% else %}
+
+                                            <span class="address-optional">
+                                                (Optional)
+                                            </span>
+
+                                        {% endif %}
+
+                                    </label>
+
+                                    {{ field }}
+
+                                    {% if field.help_text %}
+
+                                        <small>{{ field.help_text }}</small>
+
+                                    {% endif %}
+
+                                    {{ field.errors }}
+
+                                </div>
+
+                            {% endif %}
+
+                        {% endfor %}
+
+                        <div class="address-field">
+
+                            <label>Country</label>
+
+                            <div class="address-readonly">
+                                India
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="address-default-option">
+
+                        {% if is_edit and address.is_default %}
+
+                            <p>
+                                This is your current default address.
+                                Select another saved address to change it.
+                            </p>
+
+                        {% else %}
+
+                            <label for="{{ form.make_default.id_for_label }}">
+
+                                {{ form.make_default }}
+
+                                <span>
+                                    {{ form.make_default.label }}
+                                </span>
+
+                            </label>
+
+                            {{ form.make_default.errors }}
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="address-form-actions">
+
+                        <a
+    href="{% if return_to_checkout %}{% url 'checkout:detail' %}{% else %}{% url 'addresses:list' %}{% endif %}"
+    class="button button-outline"
+>
+    Cancel
+</a>
+
+
+                        <button
+                            type="submit"
+                            class="button button-dark"
+                        >
+                            {{ submit_label }}
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

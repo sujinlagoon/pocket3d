@@ -1,0 +1,113 @@
+.studio-sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 250px;
+    background: var(--color-background);
+    color: var(--color-text);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 16px;
+    z-index: 100;
+    transition: transform 0.25s ease;
+}
+
+.sidebar-brand {
+    font-size: 28px;
+    font-weight: 800;
+    padding: 0 12px;
+    margin-bottom: 30px;
+}
+
+.sidebar-brand span {
+    color: var(--color-primary);
+}
+
+.sidebar-brand small {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--color-muted);
+}
+
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #34363e transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: #34363e;
+    border-radius: 10px;
+}
+
+.nav-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--color-muted);
+    padding: 0 12px;
+    margin: 24px 0 10px;
+}
+
+.nav-link {
+    display: block;
+    padding: 12px;
+    margin-bottom: 4px;
+    border-radius: var(--radius-sm);
+    color: #d4d4d8;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.nav-link.active,
+.nav-link:not(.disabled):hover {
+    color: var(--color-primary);
+    background: rgba(255, 107, 53, 0.12);
+}
+
+.nav-link.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.sidebar-footer {
+    padding-top: 20px;
+    border-top: 1px solid var(--color-border);
+}
+
+.logout-button {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    .studio-sidebar {
+        transform: translateX(-100%);
+        visibility: hidden;
+    }
+
+    .studio-sidebar.is-open {
+        transform: translateX(0);
+        visibility: visible;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .studio-sidebar {
+        transition: none;
+    }
+}

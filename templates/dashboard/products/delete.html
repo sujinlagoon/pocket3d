@@ -1,0 +1,50 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Archive Product | Pocket3D{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Archive Product</h1>
+        <p>Confirm your action.</p>
+    </div>
+</div>
+
+<div class="crud-panel form-panel">
+
+    <h2>{{ product.name }}</h2>
+
+    <p>
+        Are you sure you want to archive this product?
+    </p>
+
+    <p>
+        Product information, images, variants and
+        manufacturing details will be preserved.
+        You can reactivate the product later.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        <div class="form-actions">
+
+            <a href="{% url 'dashboard:product_manage' product.pk %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="btn btn-danger">
+                Archive Product
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,19 @@
+{% if messages %}
+
+<div class="container storefront-messages"
+     aria-live="polite">
+
+    {% for message in messages %}
+
+    <div class="storefront-message {{ message.tags }}"
+         role="status">
+
+        {{ message }}
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+{% endif %}

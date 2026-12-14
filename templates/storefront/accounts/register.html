@@ -1,0 +1,83 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}
+Create Account | Pocket3D
+{% endblock %}
+
+{% block content %}
+
+<section class="account-auth-section">
+
+    <div class="auth-card">
+
+        <span class="eyebrow">
+            BECOME PART OF POCKET3D
+        </span>
+
+        <h1>Join Pocket3D.</h1>
+
+        <p class="auth-description">
+            Create your account and discover
+            something uniquely yours.
+        </p>
+
+        <form method="post"
+              class="account-form">
+
+            {% csrf_token %}
+
+            {{ form.non_field_errors }}
+
+            {% for field in form %}
+
+            <div class="field">
+
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+
+                    {% if field.field.required %}
+                        <span class="required-mark">*</span>
+                    {% endif %}
+
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+
+                <small class="muted">
+                    {{ field.help_text }}
+                </small>
+
+                {% endif %}
+
+                {{ field.errors }}
+
+            </div>
+
+            {% endfor %}
+
+            <button type="submit"
+                    class="button button-dark auth-submit">
+
+                Create Account
+
+            </button>
+
+        </form>
+
+        <div class="auth-footer">
+
+            Already have an account?
+
+            <a href="{% url 'customer:login' %}">
+                Sign in
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

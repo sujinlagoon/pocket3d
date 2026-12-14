@@ -1,0 +1,93 @@
+<article class="product-card" data-pricing-version="68a2-fix1">
+
+    <div class="wishlist-card-media">
+
+        <a
+            href="{% url 'storefront:product_detail' product.slug %}"
+            class="product-card-media"
+        >
+
+            {% with image=product.images.all.0 %}
+
+                {% if image %}
+
+                    <img
+                        src="{{ image.image.url }}"
+                        alt="{{ image.alt_text|default:product.name }}"
+                        loading="lazy"
+                        width="400"
+                        height="500"
+                    >
+
+                {% else %}
+
+                    <div class="product-placeholder">
+                        P3D.
+                    </div>
+
+                {% endif %}
+
+            {% endwith %}
+
+            {% if product.show_base_discount %}
+
+                <span class="discount-label">
+                    -{{ product.discount_percentage }}%
+                </span>
+
+            {% endif %}
+
+            <span
+                class="product-card-arrow"
+                aria-hidden="true"
+            >
+                ↗
+            </span>
+
+        </a>
+
+        {% include "storefront/wishlist/heart.html" %}
+
+    </div>
+
+    <div class="product-card-info">
+
+        <span class="product-category">
+            {{ product.category.name }}
+        </span>
+
+        <h3>
+            <a href="{% url 'storefront:product_detail' product.slug %}">
+                {{ product.name }}
+            </a>
+        </h3>
+
+        <div class="price-row">
+
+            <strong>
+                {{ product.price_label }}
+            </strong>
+
+            {% if product.show_base_discount %}
+
+                <del>
+                    ₹{{ product.price|floatformat:2 }}
+                </del>
+
+            {% endif %}
+
+        </div>
+
+        {% if product.public_variants %}
+
+            <p class="product-options">
+                {{ product.public_variants|length }}
+                option{{ product.public_variants|length|pluralize }}
+                available
+            </p>
+
+        {% endif %}
+
+    </div>
+
+</article>

@@ -1,0 +1,289 @@
+{% extends "storefront/layouts/base.html" %}
+{% load l10n %}
+
+{% block title %}
+{{ product.name }} | Pocket3D
+{% endblock %}
+
+{% block meta_description %}{{ product.short_description|default:product.name }}{% endblock %}
+
+{% block content %}
+
+<section class="container product-detail-section">
+
+    <nav class="breadcrumb"
+         aria-label="Breadcrumb">
+
+        <a href="{% url 'storefront:home' %}">
+            Home
+        </a>
+
+        <span>/</span>
+
+        <a href="{% url 'storefront:shop' %}">
+            Shop
+        </a>
+
+        <span>/</span>
+
+        <span>{{ product.name }}</span>
+
+    </nav>
+
+    <div class="product-detail-grid">
+
+        <div class="product-gallery">
+
+            <div class="main-product-image">
+
+                {% with image=product.images.all.0 %}
+
+                    {% if image %}
+
+                    <img id="main-product-image"
+                         src="{{ image.image.url }}"
+                         alt="{{ image.alt_text|default:product.name }}"
+                         width="700"
+                         height="700">
+
+                    {% else %}
+
+                    <div class="image-placeholder">
+                        <span>Pocket3D</span>
+                    </div>
+
+                    {% endif %}
+
+                {% endwith %}
+
+            </div>
+
+            <div class="gallery-thumbnails">
+
+                {% for image in product.images.all %}
+
+                <button type="button"
+                        class="gallery-thumbnail {% if forloop.first %}selected{% endif %}"
+                        data-gallery-image="{{ image.image.url }}"
+                        data-gallery-alt="{{ image.alt_text|default:product.name }}"
+                        aria-label="View product image {{ forloop.counter }}"
+                        aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+
+                    <img src="{{ image.image.url }}"
+                         alt=""
+                         loading="lazy"
+                         width="90"
+                         height="90">
+
+                </button>
+
+                {% endfor %}
+
+            </div>
+
+        </div>
+
+        <div class="product-detail-info"
+             id="product-detail"
+             data-base-price="{{ product.effective_price|unlocalize }}">
+
+            <a href="{% url 'storefront:shop' %}?category={{ product.category.slug|urlencode }}"
+               class="eyebrow">
+
+                {{ product.category.name }}
+
+            </a>
+
+            <h1>{{ product.name }}</h1>
+
+            <div class="detail-price">
+
+                <strong id="selected-price">
+                    {{ product.price_label }}
+                </strong>
+
+                <del id="original-price" {% if not product.show_base_discount %}hidden{% endif %}>
+                    ₹{{ product.price }}
+                </del>
+
+                <span class="detail-discount"
+                      id="original-discount" {% if not product.show_base_discount %}hidden{% endif %}>
+
+                    {{ product.discount_percentage }}% OFF
+
+                </span>
+
+            </div>
+
+            {% if product.short_description %}
+
+            <p class="product-intro">
+                {{ product.short_description }}
+            </p>
+
+            {% endif %}
+
+            {% if variants %}
+
+            <div class="variant-section">
+
+                <label for="variant-select">
+                    Choose an option
+                </label>
+
+                <select 
+                
+                     id="variant-select"
+                     name="variant_id"
+                     form="product-add-cart"
+                     required
+                     >
+
+                    <option value="">
+                        Select color, size and material
+                    </option>
+
+                    {% for variant in variants %}
+
+                    <option value="{{ variant.pk }}">
+
+                        {{ variant.color|default:"Standard" }}
+
+                        {% if variant.size %}
+                            / {{ variant.size }}
+                        {% endif %}
+
+                        / {{ variant.get_material_display }}
+
+                        — ₹{{ variant.effective_price }}
+
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+
+                <div class="selected-variant-info"
+                     id="selected-variant-info"
+                     hidden>
+
+                    <span id="variant-color-swatch"
+                          class="variant-color-swatch"
+                          hidden></span>
+
+                    <span id="variant-description"></span>
+
+                </div>
+
+            </div>
+
+            {% endif %}
+
+            <div class="availability"
+                 id="availability"
+                 data-made-to-order="{% if product.fulfillment_type == 'made_to_order' %}true{% else %}false{% endif %}"
+                 aria-live="polite">
+
+                {% if available %}
+
+                <span class="availability-dot available"></span>
+
+                <span>
+                    {% if variants %}
+                        Select an option to check availability
+                    {% elif product.fulfillment_type == "made_to_order" %}
+                        Made to order
+                    {% else %}
+                        In stock
+                    {% endif %}
+                </span>
+
+                {% else %}
+
+                <span class="availability-dot unavailable"></span>
+
+                <span>Currently unavailable</span>
+
+                {% endif %}
+
+            </div>
+
+            <div class="product-notice">
+
+                <div class="product-purchase-actions">
+
+                    {% include "storefront/cart/add_form.html" %}
+
+                    {% include "storefront/wishlist/heart.html" %}
+
+                </div>
+
+            </div>
+
+            <div class="product-highlights">
+
+                <div>
+                    <strong>3D Printed</strong>
+                    <span>Layer-by-layer craftsmanship</span>
+                </div>
+
+                <div>
+                    <strong>Unique Design</strong>
+                    <span>Thoughtfully created objects</span>
+                </div>
+
+            </div>
+
+            {% if product.description %}
+
+            <details class="product-description" open>
+
+                <summary>Product description</summary>
+
+                <div>
+                    {{ product.description|linebreaks }}
+                </div>
+
+            </details>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</section>
+
+{{ variant_data|json_script:"product-variants-data" }}
+
+{% if related_products %}
+
+<section class="section container">
+
+    <div class="section-heading">
+
+        <div>
+
+            <span class="eyebrow">MORE TO DISCOVER</span>
+
+            <h2>You may also like.</h2>
+
+        </div>
+
+    </div>
+
+    <div class="product-grid">
+
+        {% for product in related_products %}
+
+            {% include "storefront/components/product_card.html" with product=product %}
+
+        {% endfor %}
+
+    </div>
+
+</section>
+
+{% endif %}
+
+{% endblock %}
