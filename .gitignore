@@ -93,3 +93,13 @@ htmlcov/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Generated source backups
+*.bak
+*.backup
+*.backup_*
+
+# Generated source backups
+*.bak
+*.backup
+*.backup_*
