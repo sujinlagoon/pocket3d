@@ -1,0 +1,16 @@
+{% extends "emails/base.txt" %}
+{% block email_body %}{{ headline }}
+
+Hi {{ customer_name|default:"there" }},
+
+{{ body_message }}
+
+Order Reference: {{ order_number }}{% if status_label %}
+Status: {{ status_label }}{% endif %}{% if total_amount %}
+Total: INR {{ total_amount }}{% endif %}{% if payment_method %}
+Payment: {{ payment_method|upper }}{% endif %}{% if courier %}
+Courier: {{ courier }}{% endif %}{% if awb %}
+Tracking / AWB: {{ awb }}{% endif %}{% if tracking_url %}
+Track shipment: {{ tracking_url }}{% endif %}{% if detail_note %}
+
+{{ detail_note }}{% endif %}{% endblock %}

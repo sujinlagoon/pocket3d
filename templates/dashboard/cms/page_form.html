@@ -1,0 +1,46 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>{{ page_title }}</h1>
+        <p>Edit page content. Legal pages require review and explicit publishing before customers accept them.</p>
+    </div>
+    <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">Back to Pages</a>
+</div>
+
+<section class="crud-panel form-panel">
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        {% for field in form %}
+        <div class="crud-field">
+            {% if field.field.widget.input_type == "checkbox" %}
+                <label class="checkbox-label">
+                    {{ field }}
+                    {{ field.label }}
+                </label>
+            {% else %}
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                    {% if field.field.required %}<span class="required">*</span>{% endif %}
+                </label>
+                {{ field }}
+            {% endif %}
+            {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+            {{ field.errors }}
+        </div>
+        {% endfor %}
+
+        <div class="form-actions">
+            <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Page</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

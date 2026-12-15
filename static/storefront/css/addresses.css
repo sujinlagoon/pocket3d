@@ -67,9 +67,15 @@
     border: 1px solid var(--color-border);
     background: var(--color-surface);
     border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-xs);
     display: flex;
     flex-direction: column;
-    gap: 22px;
+    gap: 20px;
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.address-card:hover {
+    box-shadow: var(--shadow-sm);
 }
 
 .address-card-default {

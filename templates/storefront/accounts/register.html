@@ -30,6 +30,22 @@ Create Account | Pocket3D
 
             {% for field in form %}
 
+            {% if field.name == "accept_policies" %}
+                {% if legal_pages %}
+                <div class="field">
+                    <label class="checkbox-label" for="{{ field.id_for_label }}" style="display:flex;gap:8px;align-items:flex-start;">
+                        {{ field }}
+                        <span>
+                            I agree to the
+                            {% for policy in legal_pages %}
+                                <a href="{{ policy.get_absolute_url }}" target="_blank" rel="noopener noreferrer">{{ policy.title }}</a>{% if not forloop.last %} and {% endif %}
+                            {% endfor %}.
+                        </span>
+                    </label>
+                    {{ field.errors }}
+                </div>
+                {% endif %}
+            {% else %}
             <div class="field">
 
                 <label for="{{ field.id_for_label }}">
@@ -54,6 +70,7 @@ Create Account | Pocket3D
                 {{ field.errors }}
 
             </div>
+            {% endif %}
 
             {% endfor %}
 

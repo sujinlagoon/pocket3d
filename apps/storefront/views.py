@@ -1,9 +1,33 @@
+from django.core.cache import cache
 from django.core.paginator import Paginator
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
 from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 
 from apps.catalog.constants import FulfillmentType
+from apps.cart.session import is_customer_user
+from apps.cms.constants import CmsPageStatus
+from apps.cms.models import CmsPage
+from apps.cms.sanitizer import sanitize_cms_html
+from apps.cms.services import get_business_settings, get_public_site_settings
+from .seo import (
+    build_breadcrumb_schema,
+    build_canonical_url,
+    build_organization_schema,
+    build_product_schema,
+    safe_json_ld,
+)
+from apps.promotions.constants import BannerLocation
+from apps.promotions.selectors import get_active_banners
+from apps.reviews.forms import ProductReviewForm
+from apps.reviews.selectors import (
+    get_approved_product_reviews,
+    get_customer_product_review,
+    get_product_rating_summary,
+    get_qualifying_order_item,
+)
 
 from .selectors import (
     get_home_categories,
@@ -36,6 +60,20 @@ def home(request):
         else None
     )
 
+    biz = get_public_site_settings()
+    request._site_settings = biz
+    all_banners = list(get_active_banners())
+    request._all_active_banners = all_banners
+    promo_banners = [b for b in all_banners if b.location == BannerLocation.HOMEPAGE]
+    canonical_url = build_canonical_url(request)
+    hero_image = None
+    if hero_product is not None:
+        imgs = list(hero_product.images.all())
+        if imgs:
+            hero_image = request.build_absolute_uri(imgs[0].image.url)
+    if not hero_image and biz.logo:
+        hero_image = request.build_absolute_uri(biz.logo.url)
+
     return render(
         request,
         "storefront/pages/home.html",
@@ -44,6 +82,12 @@ def home(request):
             "featured_products": featured_products,
             "latest_products": latest_products,
             "hero_product": hero_product,
+            "promo_banners": promo_banners,
+            "canonical_url": canonical_url,
+            "meta_robots": "index,follow",
+            "og_type": "website",
+            "og_image": hero_image,
+            "structured_data_json": [safe_json_ld(build_organization_schema(request, business=biz))],
         },
     )
 
@@ -75,12 +119,33 @@ def shop(request):
     filters = request.GET.copy()
     filters.pop("page", None)
 
+    categories_list = list(get_public_categories())
+    selected_cat_obj = next((c for c in categories_list if c.slug == category), None) if category else None
+
+    has_non_category_filters = bool(search or min_price or max_price or (sort and sort != "newest"))
+    canonical_params = {}
+    if selected_cat_obj is not None:
+        canonical_params["category"] = selected_cat_obj.slug
+    if not has_non_category_filters and page_obj.number > 1:
+        canonical_params["page"] = page_obj.number
+    canonical_url = build_canonical_url(
+        request,
+        path=request.path,
+        query_params=canonical_params,
+    )
+    meta_robots = "noindex,follow" if has_non_category_filters else "index,follow"
+
+    crumbs = [("Home", request.build_absolute_uri("/")), ("Shop", request.build_absolute_uri(request.path))]
+    if selected_cat_obj is not None:
+        crumbs.append((selected_cat_obj.name, build_canonical_url(request, query_params={"category": selected_cat_obj.slug})))
+
     return render(
         request,
         "storefront/pages/shop.html",
         {
             "page_obj": page_obj,
-            "categories": get_public_categories(),
+            "categories": categories_list,
+            "selected_category_obj": selected_cat_obj,
             "search": search,
             "selected_category": category,
             "min_price": min_price,
@@ -88,6 +153,9 @@ def shop(request):
             "sort": sort,
             "filter_query": filters.urlencode(),
             "product_count": paginator.count,
+            "canonical_url": canonical_url,
+            "meta_robots": meta_robots,
+            "structured_data_json": [safe_json_ld(build_breadcrumb_schema(request, crumbs))],
         },
     )
 
@@ -120,7 +188,7 @@ def product_detail(request, slug):
                 "size": variant.size,
                 "material": variant.get_material_display(),
                 "price": str(variant.effective_price),
-                "original_price": str(product.price) if variant.price_override is None and product.offer_price is not None else None,
+                "original_price": str(product.price) if variant.price_override is None and product.is_offer_active else None,
                 "discount": product.discount_percentage if variant.price_override is None else 0,
                 "available": (
                     made_to_order
@@ -144,6 +212,40 @@ def product_detail(request, slug):
 
         available = product.is_in_stock
 
+    rating_summary = get_product_rating_summary(product)
+    approved_reviews = get_approved_product_reviews(product)
+    reviews_page = Paginator(approved_reviews, 5).get_page(
+        request.GET.get("review_page")
+    )
+
+    customer_review = None
+    can_review = False
+    review_form = None
+    if is_customer_user(request.user):
+        customer_review = get_customer_product_review(request.user, product)
+        if customer_review is not None:
+            if customer_review.can_customer_edit:
+                review_form = ProductReviewForm(
+                    initial={
+                        "rating": customer_review.rating,
+                        "title": customer_review.title,
+                        "description": customer_review.description,
+                    }
+                )
+        elif get_qualifying_order_item(request.user, product) is not None:
+            can_review = True
+            review_form = ProductReviewForm()
+
+    product_images = list(product.images.all())
+    og_image = request.build_absolute_uri(product_images[0].image.url) if product_images else None
+    crumbs = [
+        ("Home", "/"),
+        ("Shop", "/shop/"),
+    ]
+    if product.category_id:
+        crumbs.append((product.category.name, f"/shop/?category={product.category.slug}"))
+    crumbs.append((product.name, None))
+
     return render(
         request,
         "storefront/pages/product_detail.html",
@@ -155,5 +257,75 @@ def product_detail(request, slug):
             "related_products": get_related_products(
                 product
             ),
+            "rating_summary": rating_summary,
+            "reviews_page": reviews_page,
+            "customer_review": customer_review,
+            "can_review": can_review,
+            "review_form": review_form,
+            "canonical_url": build_canonical_url(request),
+            "meta_robots": "index,follow",
+            "og_type": "product",
+            "og_image": og_image,
+            "structured_data_json": [
+                safe_json_ld(
+                    build_product_schema(
+                        request,
+                        product=product,
+                        available=available,
+                        rating_summary=rating_summary,
+                    )
+                ),
+                safe_json_ld(build_breadcrumb_schema(request, crumbs)),
+            ],
         },
     )
+
+
+@require_safe
+def cms_page(request, slug):
+    normalized_slug = slug.strip().lower()
+    if not request.user.is_authenticated and request.GET.get("preview") != "1":
+        from apps.cms.signals import CMS_PAGE_CACHE_PREFIX
+
+        cache_key = f"{CMS_PAGE_CACHE_PREFIX}{normalized_slug}"
+        cached_html = cache.get(cache_key)
+        if cached_html is not None:
+            response = HttpResponse(cached_html)
+            response["Cache-Control"] = "public, max-age=120"
+            response["Vary"] = "Cookie"
+            return response
+
+    page = get_object_or_404(CmsPage, slug=normalized_slug)
+    is_staff_preview = (
+        request.GET.get("preview") == "1"
+        and request.user.is_authenticated
+        and request.user.is_active
+        and request.user.is_staff
+        and request.user.has_perm("cms.view_cmspage")
+    )
+    if page.status != CmsPageStatus.PUBLISHED and not is_staff_preview:
+        raise Http404
+    crumbs = [("Home", "/"), (page.title, None)]
+    biz = get_public_site_settings()
+    request._site_settings = biz
+    context = {
+        "cms_page": page,
+        "sanitized_content": sanitize_cms_html(page.content),
+        "is_preview": is_staff_preview and page.status != CmsPageStatus.PUBLISHED,
+        "business": biz,
+        "canonical_url": build_canonical_url(request),
+        "meta_robots": "noindex,nofollow" if page.status != CmsPageStatus.PUBLISHED else "index,follow",
+        "structured_data_json": [safe_json_ld(build_breadcrumb_schema(request, crumbs))],
+    }
+    if not request.user.is_authenticated and page.status == CmsPageStatus.PUBLISHED:
+        from apps.cms.signals import CMS_PAGE_CACHE_PREFIX
+
+        html = render_to_string("storefront/pages/cms_page.html", context, request=request)
+        cache.set(f"{CMS_PAGE_CACHE_PREFIX}{normalized_slug}", html, 120)
+        response = HttpResponse(html)
+        response["Cache-Control"] = "public, max-age=120"
+        response["Vary"] = "Cookie"
+        return response
+    response = render(request, "storefront/pages/cms_page.html", context)
+    response["Cache-Control"] = "private, no-store"
+    return response

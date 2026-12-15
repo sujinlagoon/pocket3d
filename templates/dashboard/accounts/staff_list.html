@@ -1,0 +1,108 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Staff & Roles{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Staff &amp; Roles</h1>
+        <p>Manage studio staff accounts, roles, Django groups, and granular permissions.</p>
+    </div>
+
+    <div class="table-actions">
+        {% if can_view_groups %}
+        <a href="{% url 'dashboard:group_list' %}" class="btn btn-secondary">Permission Groups</a>
+        {% endif %}
+        {% if can_manage %}
+        <a href="{% url 'dashboard:staff_create' %}" class="btn btn-primary">+ Add Staff Member</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="crud-panel">
+    <form method="GET" class="filter-bar">
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search staff name or email..."
+               aria-label="Search staff">
+
+        <select name="role" class="form-control" aria-label="Role">
+            <option value="">All roles</option>
+            <option value="staff" {% if role == "staff" %}selected{% endif %}>Staff</option>
+            <option value="admin" {% if role == "admin" %}selected{% endif %}>Admin</option>
+        </select>
+
+        <select name="status" class="form-control" aria-label="Status">
+            <option value="">All statuses</option>
+            <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+        </select>
+
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a href="{% url 'dashboard:staff_list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Staff Member</th>
+                    <th>Role</th>
+                    <th>Groups</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in page_obj %}
+                <tr>
+                    <td>
+                        <strong>{{ s.get_full_name|default:s.email }}</strong>
+                        <div><small>{{ s.email }}</small></div>
+                    </td>
+                    <td>
+                        {{ s.get_role_display }}
+                        {% if s.is_superuser %}<small>(Superuser)</small>{% endif %}
+                    </td>
+                    <td>
+                        {% for g in s.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}
+                    </td>
+                    <td>
+                        {% if s.is_active %}
+                            <span class="status-active">Active</span>
+                        {% else %}
+                            <span class="status-inactive">Inactive</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'dashboard:staff_detail' s.pk %}" class="btn btn-secondary btn-sm">Inspect</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        {% include "dashboard/components/empty_state.html" with title="No staff accounts found" description="Adjust filters or create a staff account." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&role={{ role|urlencode }}&status={{ status|urlencode }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&role={{ role|urlencode }}&status={{ status|urlencode }}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}

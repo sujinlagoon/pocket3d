@@ -22,6 +22,9 @@ def cleanup_paid_cart(order):
             if item and item.quantity == line['quantity'] and item.updated_at.isoformat() == line['updated_at']:
                 item.delete()
                 removed += 1
+        if removed > 0 and cart.applied_coupon_id is not None:
+            cart.applied_coupon = None
+            cart.save(update_fields=['applied_coupon', 'updated_at'])
     snapshot.cleaned_at = timezone.now()
     snapshot.removed_lines = removed
     snapshot.save(update_fields=['cleaned_at','removed_lines','updated_at'])

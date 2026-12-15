@@ -1,7 +1,7 @@
 from .services import available_methods
 
 def checkout_options(summary, address):
-    if address is None:
+    if address is None or summary is None or summary.total <= 0:
         return []
     options = []
     for method in available_methods():

@@ -47,7 +47,11 @@ My Profile | Pocket3D
                 </div>
 
                 <small class="muted">
-                    Email changes are not available yet.
+                    {% if request.user.is_email_verified %}
+                        Verified email address.
+                    {% else %}
+                        Email not verified yet.
+                    {% endif %}
                 </small>
 
             </div>
@@ -76,6 +80,22 @@ My Profile | Pocket3D
             </button>
 
         </form>
+
+        <div style="margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--color-border); display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+            <a href="{% url 'customer:password_change' %}" class="button button-outline">
+                Change password
+            </a>
+
+            {% if not request.user.is_email_verified %}
+            <form method="post" action="{% url 'customer:resend_verification' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="/account/profile/">
+                <button type="submit" class="button button-outline">
+                    Resend verification email
+                </button>
+            </form>
+            {% endif %}
+        </div>
 
     </div>
 

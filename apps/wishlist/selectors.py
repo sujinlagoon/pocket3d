@@ -59,7 +59,16 @@ def get_wishlist_count(user):
 
 def get_wishlist_page_items(user):
 
-    items = list(get_wishlist_items(user))
+    if not is_wishlist_customer(user):
+
+        return []
+
+    items = list(
+        WishlistItem.objects
+        .filter(user=user)
+        .select_related("product", "product__category")
+        .order_by("-created_at", "-pk")
+    )
 
     product_ids = [
         item.product_id
@@ -77,15 +86,6 @@ def get_wishlist_page_items(user):
         )
     }
 
-    from apps.catalog.models import ProductVariant
-
-    variant_product_ids = set(
-        ProductVariant.objects
-        .filter(product_id__in=product_ids)
-        .values_list("product_id", flat=True)
-        .distinct()
-    )
-
     for item in items:
 
         product = public_products.get(
@@ -95,7 +95,9 @@ def get_wishlist_page_items(user):
         item.is_public = product is not None
 
         item.requires_variant = (
-            item.product_id in variant_product_ids
+            bool(getattr(product, "pricing_has_variants", False))
+            if product is not None
+            else False
         )
 
         item.has_active_variants = False

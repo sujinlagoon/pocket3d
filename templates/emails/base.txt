@@ -1,0 +1,5 @@
+{% block email_body %}{% endblock %}
+
+--
+{{ app_name|default:"Pocket3D" }}
+Thoughtfully designed, 3D printed with care.

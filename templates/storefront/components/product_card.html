@@ -1,4 +1,4 @@
-<article class="product-card" data-pricing-version="68a2-fix1">
+{% load media_opt %}<article class="product-card" data-pricing-version="68a2-fix1">
 
     <div class="wishlist-card-media">
 
@@ -7,22 +7,50 @@
             class="product-card-media"
         >
 
-            {% with image=product.images.all.0 %}
+            {% with image=product.images.all.0 alt_image=product.images.all.1 %}
 
                 {% if image %}
-
+                    {% webp_url image.image as card_webp %}
+                    {% if card_webp %}
+                    <picture class="product-card-img-primary">
+                        <source srcset="{{ card_webp }}" type="image/webp">
+                        <img
+                            src="{{ image.image.url }}"
+                            alt="{{ image.alt_text|default:product.name }}"
+                            loading="lazy"
+                            decoding="async"
+                            width="400"
+                            height="500"
+                        >
+                    </picture>
+                    {% else %}
                     <img
+                        class="product-card-img-primary"
                         src="{{ image.image.url }}"
                         alt="{{ image.alt_text|default:product.name }}"
                         loading="lazy"
+                        decoding="async"
                         width="400"
                         height="500"
                     >
+                    {% endif %}
+
+                    {% if alt_image %}
+                    <img
+                        class="product-card-img-alt"
+                        src="{{ alt_image.image.url }}"
+                        alt="{{ alt_image.alt_text|default:product.name }}"
+                        loading="lazy"
+                        decoding="async"
+                        width="400"
+                        height="500"
+                    >
+                    {% endif %}
 
                 {% else %}
 
-                    <div class="product-placeholder">
-                        P3D.
+                    <div class="image-placeholder product-placeholder">
+                        <span>P3D.</span>
                     </div>
 
                 {% endif %}
@@ -41,7 +69,7 @@
                 class="product-card-arrow"
                 aria-hidden="true"
             >
-                ↗
+                &#8599;
             </span>
 
         </a>
@@ -77,6 +105,16 @@
             {% endif %}
 
         </div>
+
+        {% if product.approved_review_count %}
+
+            <p class="product-card-rating" aria-label="Rated {{ product.approved_avg_rating|floatformat:1 }} out of 5">
+                <span aria-hidden="true">&#9733;</span>
+                <strong>{{ product.approved_avg_rating|floatformat:1 }}</strong>
+                <span>({{ product.approved_review_count }})</span>
+            </p>
+
+        {% endif %}
 
         {% if product.public_variants %}
 

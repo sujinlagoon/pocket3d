@@ -22,10 +22,14 @@ def request_cancellation(order_id, user, reason):
         raise ValidationError('Cancellation request unavailable or invalid reason.')
     order.cancellation_reason = reason
     order.save(update_fields=['cancellation_reason', 'updated_at'])
-    OrderActivity.objects.create(order=order, actor=user, action='cancel_request', before='none', after='requested')
+    activity = OrderActivity.objects.create(order=order, actor=user, action='cancel_request', before='none', after='requested')
+    from apps.notifications.events import notify_cancellation_requested
+    notify_cancellation_requested(order, activity.pk)
 
 
+@transaction.atomic
 def decide(order, actor, approve):
+    order = Order.objects.select_for_update().get(pk=order.pk)
     if not eligible(order) or not pending(order):
         raise ValidationError('No eligible cancellation request.')
     if order.payment_method != 'cod':
@@ -37,4 +41,6 @@ def decide(order, actor, approve):
         order.status = 'cancelled'
         order.cancelled_at = timezone.now()
         order.save(update_fields=['status', 'cancelled_at', 'updated_at'])
-    OrderActivity.objects.create(order=order, actor=actor, action='cancel_approve' if approve else 'cancel_reject', before='requested', after='cancelled' if approve else 'rejected')
+    activity = OrderActivity.objects.create(order=order, actor=actor, action='cancel_approve' if approve else 'cancel_reject', before='requested', after='cancelled' if approve else 'rejected')
+    from apps.notifications.events import notify_cancellation_decision
+    notify_cancellation_decision(order, approved=approve, activity_id=activity.pk)

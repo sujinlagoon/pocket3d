@@ -1,0 +1,63 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:email_log_list' %}">&larr; All Email Logs</a>
+        <h1>Email #{{ log.pk }} — {{ log.event_type }}</h1>
+        <p>Recipient: {{ log.recipient_email }} · Category: {{ log.get_category_display }}</p>
+    </div>
+
+    {% if can_retry %}
+    <form method="post" action="{% url 'dashboard:email_log_retry' log.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Retry Delivery</button>
+    </form>
+    {% endif %}
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Status" value=log.get_status_display only %}
+    {% include "dashboard/components/stat_card.html" with label="Attempts" value=log.attempt_count only %}
+    {% include "dashboard/components/stat_card.html" with label="Sent At" value=log.sent_at|date:"d M Y H:i"|default:"Not sent" only %}
+</div>
+
+<section class="crud-panel" style="margin-bottom:24px;">
+    <h2>Delivery Details</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <tbody>
+                <tr>
+                    <th>Subject</th>
+                    <td>{{ log.subject }}</td>
+                    <th>Template</th>
+                    <td>{{ log.template_name|default:"—" }}</td>
+                </tr>
+                <tr>
+                    <th>Dedup Key</th>
+                    <td>{{ log.dedup_key|default:"—" }}</td>
+                    <th>Next Retry</th>
+                    <td>{{ log.next_retry_at|date:"d M Y H:i"|default:"—" }}</td>
+                </tr>
+                <tr>
+                    <th>Last Error</th>
+                    <td colspan="3">{{ log.last_error|default:"None" }}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="crud-panel">
+    <h2>Payload Metadata</h2>
+    {% if show_context %}
+        <pre style="white-space:pre-wrap;font-size:13px;">{{ log.context_data }}</pre>
+    {% else %}
+        <p>Payload details for security token emails are withheld from logs to protect user credentials.</p>
+    {% endif %}
+</section>
+
+{% endblock %}

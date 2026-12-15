@@ -5,53 +5,114 @@
         <small>STUDIO</small>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" aria-label="Studio sidebar">
 
         <p class="nav-label">WORKSPACE</p>
 
         <a href="{% url 'dashboard:overview' %}"
-           class="nav-link {% if request.resolver_match.url_name == 'overview' %}active{% endif %}">
-            Overview
-        </a>
+           data-icon="overview"
+           class="nav-link {% if request.resolver_match.url_name == 'overview' %}active{% endif %}">Overview</a>
 
         {% if perms.catalog.view_product %}
-
-        
-<a href="{% url 'dashboard:product_list' %}"
-   class="nav-link {% if 'product_' in request.resolver_match.url_name %}active{% endif %}">
-
-    <span>Products</span>
-
-</a>
-
-{% endif %}
+        <a href="{% url 'dashboard:product_list' %}"
+           data-icon="products"
+           class="nav-link {% if 'product_' in request.resolver_match.url_name %}active{% endif %}">Products</a>
+        {% endif %}
 
         {% if perms.catalog.view_category %}
         <a href="{% url 'dashboard:category_list' %}"
-           class="nav-link {% if 'category_' in request.resolver_match.url_name %}active{% endif %}">
-             Categories
-        </a>
+           data-icon="categories"
+           class="nav-link {% if 'category_' in request.resolver_match.url_name %}active{% endif %}">Categories</a>
         {% endif %}
+
         {% if perms.orders.view_order %}
         <a href="{% url 'studio_orders:list' %}"
+           data-icon="orders"
            class="nav-link {% if request.resolver_match.namespace == 'studio_orders' and request.resolver_match.url_name != 'refund_list' %}active{% endif %}">Orders</a>
         <a href="{% url 'studio_orders:refund_list' %}"
+           data-icon="refunds"
            class="nav-link {% if request.resolver_match.namespace == 'studio_orders' and request.resolver_match.url_name == 'refund_list' %}active{% endif %}">Refunds</a>
         {% endif %}
-        <span class="nav-link disabled">Customers</span>
-        <span class="nav-link disabled">Inventory</span>
+
+        {% if perms.reviews.view_productreview %}
+        <a href="{% url 'dashboard:review_list' %}"
+           data-icon="reviews"
+           class="nav-link {% if 'review_' in request.resolver_match.url_name %}active{% endif %}">Reviews</a>
+        {% endif %}
+
+        {% if perms.accounts.view_customer_account %}
+        <a href="{% url 'dashboard:customer_list' %}"
+           data-icon="customers"
+           class="nav-link {% if 'customer_' in request.resolver_match.url_name %}active{% endif %}">Customers</a>
+        {% endif %}
+
+        <span class="nav-link disabled" data-icon="inventory">Inventory</span>
 
         <p class="nav-label">MANUFACTURING</p>
 
-        <span class="nav-link disabled">Print Queue</span>
-        <span class="nav-link disabled">Custom Requests</span>
+        <span class="nav-link disabled" data-icon="print">Print Queue</span>
+        <span class="nav-link disabled" data-icon="custom">Custom Requests</span>
 
         <p class="nav-label">MANAGEMENT</p>
 
-        <span class="nav-link disabled">Discounts</span>
-        {% if perms.orders.view_order %}<a href="{% url 'dashboard:analytics' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">Analytics</a>{% endif %}
+        {% if perms.promotions.view_coupon %}
+        <a href="{% url 'dashboard:coupon_list' %}"
+           data-icon="coupons"
+           class="nav-link {% if 'coupon_' in request.resolver_match.url_name %}active{% endif %}">Coupons</a>
+        {% endif %}
+
+        {% if perms.promotions.view_promotionalbanner %}
+        <a href="{% url 'dashboard:banner_list' %}"
+           data-icon="banners"
+           class="nav-link {% if 'banner_' in request.resolver_match.url_name %}active{% endif %}">Banners</a>
+        {% endif %}
+
+        {% if perms.orders.view_order %}
+        <a href="{% url 'dashboard:analytics' %}"
+           data-icon="analytics"
+           class="nav-link {% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">Analytics</a>
+        {% endif %}
+
+        {% if perms.notifications.view_emailnotification %}
+        <a href="{% url 'dashboard:email_log_list' %}"
+           data-icon="emails"
+           class="nav-link {% if 'email_log_' in request.resolver_match.url_name %}active{% endif %}">Email Logs</a>
+        {% endif %}
+
+        {% if perms.accounts.view_staff_account %}
+        <a href="{% url 'dashboard:staff_list' %}"
+           data-icon="staff"
+           class="nav-link {% if 'staff_' in request.resolver_match.url_name and 'notification' not in request.resolver_match.url_name %}active{% endif %}">Staff</a>
+        {% endif %}
+
+        {% if perms.auth.view_group %}
+        <a href="{% url 'dashboard:group_list' %}"
+           data-icon="groups"
+           class="nav-link {% if 'group_' in request.resolver_match.url_name %}active{% endif %}">Groups</a>
+        {% endif %}
+
+        {% if perms.accounts.view_staff_account or perms.accounts.view_customer_account %}
+        <a href="{% url 'dashboard:account_audit_list' %}"
+           data-icon="audit"
+           class="nav-link {% if request.resolver_match.url_name == 'account_audit_list' %}active{% endif %}">Audit Log</a>
+        {% endif %}
+
+        {% if perms.cms.view_businesssettings %}
+        <a href="{% url 'dashboard:business_settings' %}"
+           data-icon="settings"
+           class="nav-link {% if request.resolver_match.url_name == 'business_settings' or request.resolver_match.url_name == 'tax_settings' %}active{% endif %}">Business Settings</a>
+        {% endif %}
+
+        {% if perms.cms.view_cmspage %}
+        <a href="{% url 'dashboard:cms_page_list' %}"
+           data-icon="cms"
+           class="nav-link {% if 'cms_page_' in request.resolver_match.url_name or request.resolver_match.url_name == 'legal_acceptances' %}active{% endif %}">CMS Pages</a>
+        {% endif %}
+
         {% if request.user.is_superuser or perms.payments.change_paymentmethod %}
-        <a href="{% url 'payment_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'payment_settings' %}active{% endif %}">Payment Settings</a>
+        <a href="{% url 'payment_settings' %}"
+           data-icon="payments"
+           class="nav-link {% if request.resolver_match.url_name == 'payment_settings' %}active{% endif %}">Payment Settings</a>
         {% endif %}
 
     </nav>

@@ -1,0 +1,66 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}GST &amp; Tax Configuration{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>GST &amp; Tax Configuration</h1>
+        <p>Configure Indian GST registration, pricing mode, rounding, and tax invoice / credit note rules.</p>
+    </div>
+    <a href="{% url 'dashboard:business_settings' %}" class="btn btn-secondary">Back to Business Settings</a>
+</div>
+
+<section class="crud-panel">
+    <div class="studio-actions-row">
+        <strong>Tax Engine Status:</strong>
+        {% if settings_obj.is_gst_active %}
+            <span class="status-badge status-success">GST Active ({{ settings_obj.gstin }} &middot; State: {{ settings_obj.business_state }})</span>
+        {% else %}
+            <span class="status-badge status-warning">GST Disabled</span>
+            <span class="field-help" style="margin:0;">Order statements remain non-tax records until valid GSTIN, registered address/state, product HSN/GST rates, and business tax rules are confirmed.</span>
+        {% endif %}
+    </div>
+    <p class="field-help">
+        Confirm pricing mode (inclusive vs exclusive), shipping tax treatment, rounding, interstate IGST split, and per-product HSN codes / GST rates with a qualified tax advisor before enabling live GST calculation or credit notes.
+    </p>
+</section>
+
+<section class="crud-panel form-panel">
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="product-form-grid">
+            {% for field in form %}
+            <div class="crud-field">
+                {% if field.field.widget.input_type == "checkbox" %}
+                    <label class="checkbox-label">
+                        {{ field }}
+                        {{ field.label }}
+                    </label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                        {% if field.field.required %}<span class="required">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                {% endif %}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if can_edit %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save GST &amp; Tax Settings</button>
+        </div>
+        {% else %}
+        <p class="field-help">Read-only access. Change permission is required to save tax settings.</p>
+        {% endif %}
+    </form>
+</section>
+
+{% endblock %}

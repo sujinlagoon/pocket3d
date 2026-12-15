@@ -39,6 +39,10 @@ class User(AbstractUser, TimeStampedModel):
         default=False
     )
 
+    email_marketing_consent = models.BooleanField(
+        default=False
+    )
+
     USERNAME_FIELD = "email"
 
     REQUIRED_FIELDS = []
@@ -48,6 +52,12 @@ class User(AbstractUser, TimeStampedModel):
     class Meta:
         db_table = "users"
         ordering = ["-created_at"]
+        permissions = [
+            ("view_customer_account", "Can view customer accounts"),
+            ("manage_customer_account", "Can activate or deactivate customer accounts"),
+            ("view_staff_account", "Can view staff accounts"),
+            ("manage_staff_account", "Can create and manage staff accounts and permissions"),
+        ]
 
     def __str__(self):
         return self.email

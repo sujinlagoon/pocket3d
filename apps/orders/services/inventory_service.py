@@ -19,8 +19,13 @@ def reserve_inventory(product, variant, quantity):
     if product.fulfillment_type == FulfillmentType.MADE_TO_ORDER:
         return 0
     model, pk = (ProductVariant, variant.pk) if variant else (Product, product.pk)
+    current = variant.stock_quantity if variant else product.stock_quantity
     if model.objects.filter(pk=pk, stock_quantity__gte=quantity).update(stock_quantity=F('stock_quantity')-quantity, updated_at=timezone.now()) != 1:
         raise OrderStockError('Insufficient stock.')
+    remaining = current - quantity
+    if remaining <= product.low_stock_threshold:
+        from apps.notifications.events import notify_low_stock
+        notify_low_stock(product, variant, remaining)
     return quantity
 
 def release_order_inventory(order):

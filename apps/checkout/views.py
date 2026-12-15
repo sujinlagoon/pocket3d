@@ -21,6 +21,16 @@ from apps.addresses.selectors import (
 
 from apps.payments.checkout_options import checkout_options
 from apps.payments.cod_service import make_cod_token
+from apps.cart.exceptions import CartError
+from apps.cart.session import get_request_cart
+from apps.cms.selectors import get_checkout_legal_pages
+from apps.cms.services import get_business_settings
+from apps.promotions.exceptions import CouponValidationError
+from apps.promotions.forms import ApplyCouponForm
+from apps.promotions.services import (
+    apply_coupon_to_cart,
+    remove_coupon_from_cart,
+)
 
 from .exceptions import CheckoutError
 
@@ -50,6 +60,12 @@ def checkout_detail(request):
         )
 
         return redirect("cart:detail")
+
+    if summary.coupon_notice:
+        messages.warning(
+            request,
+            summary.coupon_notice,
+        )
 
     addresses = list(
         get_customer_addresses(request.user)
@@ -98,6 +114,8 @@ def checkout_detail(request):
 
     from .cashfree_views import token
     options = checkout_options(summary, selected_address)
+    biz = get_business_settings()
+    checkout_legal_pages = get_checkout_legal_pages()
     return render(
         request,
         "storefront/checkout/page.html",
@@ -114,6 +132,8 @@ def checkout_detail(request):
                 len(addresses)
                 < MAX_ADDRESSES_PER_CUSTOMER
             ),
+            "checkout_legal_pages": checkout_legal_pages,
+            "require_legal_consent": bool(biz.require_legal_consent and checkout_legal_pages),
         },
     )
 
@@ -130,6 +150,11 @@ from apps.orders.exceptions import OrderError
 @require_POST
 def place_cod(request):
     try:
+        biz = get_business_settings()
+        if biz.require_legal_consent and get_checkout_legal_pages():
+            if request.POST.get("accept_policies") != "on":
+                messages.error(request, "Please accept the published legal policies to place your order.")
+                return redirect("checkout:detail")
         data = signing.loads(request.POST.get('cod_token', ''), salt='pocket3d.cod', max_age=900)
         if data['user'] != request.user.pk or request.POST.get('payment_preview') != 'cod':
             raise signing.BadSignature('Invalid checkout')
@@ -145,3 +170,43 @@ def place_cod(request):
 def order_success(request, number):
     order = get_object_or_404(Order, user=request.user, order_number=number, payment_method='cod')
     return render(request, 'storefront/checkout/success.html', {'order': order})
+
+
+@never_cache
+@customer_required
+@require_POST
+def checkout_apply_coupon(request):
+    cart = get_request_cart(request, create=False)
+    if cart is None or not cart.items.exists():
+        messages.error(request, "Your shopping bag is empty.")
+        return redirect("cart:detail")
+    form = ApplyCouponForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, " ".join(str(e) for errs in form.errors.values() for e in errs))
+        return redirect("checkout:detail")
+    try:
+        evaluation = apply_coupon_to_cart(
+            cart=cart,
+            code=form.cleaned_data["code"],
+            user=request.user,
+        )
+    except (CouponValidationError, CartError) as error:
+        messages.error(request, str(error))
+    else:
+        messages.success(request, f"Coupon {evaluation.coupon_code} applied.")
+    return redirect("checkout:detail")
+
+
+@never_cache
+@customer_required
+@require_POST
+def checkout_remove_coupon(request):
+    cart = get_request_cart(request, create=False)
+    if cart is not None:
+        try:
+            remove_coupon_from_cart(cart)
+        except CartError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, "Coupon removed.")
+    return redirect("checkout:detail")

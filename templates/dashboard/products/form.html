@@ -48,6 +48,9 @@
 
             {% for field in form %}
 
+            {% if field.is_hidden %}
+                {{ field }}
+            {% else %}
             <div class="crud-field
                 {% if field.name == 'description' or field.name == 'short_description' or field.name == 'production_notes' %}
                     full-width
@@ -83,6 +86,7 @@
                 {{ field.errors }}
 
             </div>
+            {% endif %}
 
             {% endfor %}
 

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block email_title %}{{ app_name|default:"Pocket3D" }}{% endblock %}</title>
+</head>
+<body style="margin:0;padding:24px;background:#faf8f4;color:#171717;font-family:'Segoe UI',Arial,sans-serif;line-height:1.6;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;margin:0 auto;background:#ffffff;border:1px solid #e5e0d8;border-radius:16px;overflow:hidden;">
+<tr>
+<td style="padding:22px 28px;background:#171717;color:#ffffff;font-size:22px;font-weight:800;letter-spacing:-0.8px;">
+Pocket<span style="color:#ff6b35;">3D</span><small style="color:#ff6b35;">.</small>
+</td>
+</tr>
+<tr>
+<td style="padding:28px;">
+{% block email_body %}{% endblock %}
+</td>
+</tr>
+<tr>
+<td style="padding:18px 28px;background:#eee9e0;color:#716e68;font-size:12px;">
+Sent by {{ app_name|default:"Pocket3D" }}. Thoughtfully designed, 3D printed with care.
+</td>
+</tr>
+</table>
+</body>
+</html>

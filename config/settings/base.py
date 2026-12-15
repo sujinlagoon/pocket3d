@@ -64,6 +64,10 @@ LOCAL_APPS = [
     "apps.checkout.apps.CheckoutConfig",
     "apps.orders.apps.OrdersConfig",
     "apps.payments.apps.PaymentsConfig",
+    "apps.promotions.apps.PromotionsConfig",
+    "apps.reviews.apps.ReviewsConfig",
+    "apps.notifications.apps.NotificationsConfig",
+    "apps.cms.apps.CmsConfig",
 ]
 
 INSTALLED_APPS = (
@@ -79,6 +83,7 @@ INSTALLED_APPS = (
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "apps.storefront.middleware.PublicAssetCacheMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -115,6 +120,9 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.cart.context_processors.cart_context",
                 "apps.wishlist.context_processors.wishlist_context",
+                "apps.promotions.context_processors.promotions_context",
+                "apps.notifications.context_processors.notifications_context",
+                "apps.cms.context_processors.site_context",
             ],
         },
     },
@@ -220,3 +228,94 @@ CHECKOUT_CURRENCY = "INR"
 CHECKOUT_STANDARD_SHIPPING = "49.00"
 
 CHECKOUT_FREE_SHIPPING_THRESHOLD = "999.00"
+
+
+# Email & notification configuration
+
+EMAIL_BACKEND = config(
+    "EMAIL_BACKEND",
+    default="django.core.mail.backends.smtp.EmailBackend",
+)
+EMAIL_HOST = config("EMAIL_HOST", default="")
+EMAIL_PORT = config("EMAIL_PORT", default=587, cast=int)
+EMAIL_HOST_USER = config("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = config("EMAIL_HOST_PASSWORD", default="")
+EMAIL_USE_TLS = config("EMAIL_USE_TLS", default=True, cast=bool)
+EMAIL_USE_SSL = config("EMAIL_USE_SSL", default=False, cast=bool)
+EMAIL_TIMEOUT = config("EMAIL_TIMEOUT", default=15, cast=int)
+DEFAULT_FROM_EMAIL = config(
+    "DEFAULT_FROM_EMAIL",
+    default="Pocket3D <no-reply@pocket3d.local>",
+)
+SERVER_EMAIL = config("SERVER_EMAIL", default=DEFAULT_FROM_EMAIL)
+
+EMAIL_VERIFICATION_MAX_AGE = config(
+    "EMAIL_VERIFICATION_MAX_AGE",
+    default=86400,
+    cast=int,
+)
+EMAIL_VERIFICATION_RESEND_COOLDOWN = config(
+    "EMAIL_VERIFICATION_RESEND_COOLDOWN",
+    default=60,
+    cast=int,
+)
+EMAIL_VERIFICATION_MAX_PER_HOUR = config(
+    "EMAIL_VERIFICATION_MAX_PER_HOUR",
+    default=5,
+    cast=int,
+)
+PASSWORD_RESET_TIMEOUT = config(
+    "PASSWORD_RESET_TIMEOUT",
+    default=3600,
+    cast=int,
+)
+
+# Customer segmentation thresholds
+HIGH_VALUE_CUSTOMER_THRESHOLD = config(
+    "HIGH_VALUE_CUSTOMER_THRESHOLD",
+    default="2000.00",
+)
+INACTIVE_CUSTOMER_DAYS = config(
+    "INACTIVE_CUSTOMER_DAYS",
+    default=90,
+    cast=int,
+)
+
+# Security defaults shared safely across environments
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+X_FRAME_OPTIONS = "DENY"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
+
+LOGIN_RATE_LIMIT_MAX_ATTEMPTS = config("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", default=5, cast=int)
+LOGIN_RATE_LIMIT_WINDOW_SECONDS = config("LOGIN_RATE_LIMIT_WINDOW_SECONDS", default=300, cast=int)
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "%(asctime)s %(levelname)s %(name)s %(message)s",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "loggers": {
+        "pocket3d": {
+            "handlers": ["console"],
+            "level": config("LOG_LEVEL", default="INFO"),
+            "propagate": False,
+        },
+        "django.security": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+    },
+}

@@ -1,0 +1,111 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:review_list' %}" class="studio-back-link">&larr; All Reviews</a>
+        <h1>Review #{{ review.pk }} &mdash; {{ review.product.name }}</h1>
+        <p>Customer: {{ review.user.email }} &middot; Verified purchase: {{ review.is_verified_purchase|yesno:"Yes,No" }}</p>
+    </div>
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Rating" value=review.rating only %}
+    {% include "dashboard/components/stat_card.html" with label="Status" value=review.get_status_display only %}
+    {% include "dashboard/components/stat_card.html" with label="Submitted" value=review.created_at|date:"d M Y" only %}
+</div>
+
+<section class="crud-panel" style="margin-bottom: 24px;">
+    <h2>Customer-Authored Content (Read-Only)</h2>
+    <p><strong>Title:</strong> {{ review.title }}</p>
+    <p style="margin-top: 8px;">{{ review.description|linebreaksbr }}</p>
+
+    {% if review.images.all %}
+    <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+        {% for img in review.images.all %}
+        <a href="{{ img.image.url }}" target="_blank" rel="noopener">
+            <img src="{{ img.image.url }}" alt="Review upload" style="width: 110px; height: 110px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e7eb;">
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    {% if review.order_item %}
+    <p style="margin-top: 12px;">
+        <small>
+            Qualifying order:
+            <a href="{% url 'studio_orders:detail' review.order_item.order_id %}">
+                {{ review.order_item.order.order_number }}
+            </a>
+        </small>
+    </p>
+    {% endif %}
+</section>
+
+<section class="crud-panel form-panel" style="margin-bottom: 24px;">
+    <h2>Moderation &amp; Official Response</h2>
+    {% if can_moderate %}
+    <form method="post" action="{% url 'dashboard:review_moderate' review.pk %}">
+        {% csrf_token %}
+        <div class="crud-field">
+            {{ form.moderation_reason.label_tag }}
+            {{ form.moderation_reason }}
+        </div>
+        <div class="crud-field">
+            {{ form.merchant_response.label_tag }}
+            {{ form.merchant_response }}
+        </div>
+        <div class="form-actions">
+            <button type="submit" name="action" value="approve" class="btn btn-primary">Approve Review</button>
+            <button type="submit" name="action" value="reject" class="btn btn-danger">Reject Review</button>
+            <button type="submit" name="action" value="respond" class="btn btn-secondary">Save Official Response</button>
+        </div>
+    </form>
+    {% else %}
+    <p>Read-only access.</p>
+    {% endif %}
+</section>
+
+<section class="crud-panel">
+    <h2>Moderation Audit History</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Status Change</th>
+                    <th>Reason / Response Snapshot</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for audit in review.moderation_audits.all %}
+                <tr>
+                    <td>{{ audit.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ audit.actor.email }}</td>
+                    <td>{{ audit.action }}</td>
+                    <td>{{ audit.previous_status }} &rarr; {{ audit.new_status }}</td>
+                    <td>
+                        {{ audit.reason|default:"—" }}
+                        {% if audit.merchant_response_snapshot %}
+                        <div><small>Response: {{ audit.merchant_response_snapshot|truncatechars:100 }}</small></div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        {% include "dashboard/components/empty_state.html" with title="No moderation actions yet" description="Approvals, rejections, and response updates will be logged here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Reviews{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Product Reviews</h1>
+        <p>Moderate customer feedback and publish official responses.</p>
+    </div>
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Total Reviews" value=stats.total only %}
+    {% include "dashboard/components/stat_card.html" with label="Pending Moderation" value=stats.pending only %}
+    {% include "dashboard/components/stat_card.html" with label="Approved" value=stats.approved only %}
+</div>
+
+<section class="crud-panel">
+
+    <form method="GET" class="filter-bar">
+
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search product, title, customer..."
+               aria-label="Search reviews">
+
+        <select name="status" class="form-control" aria-label="Moderation status">
+            <option value="">All statuses</option>
+            {% for val, label in statuses %}
+            <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="rating" class="form-control" aria-label="Rating">
+            <option value="">All ratings</option>
+            <option value="5" {% if rating == "5" %}selected{% endif %}>5 Stars</option>
+            <option value="4" {% if rating == "4" %}selected{% endif %}>4 Stars</option>
+            <option value="3" {% if rating == "3" %}selected{% endif %}>3 Stars</option>
+            <option value="2" {% if rating == "2" %}selected{% endif %}>2 Stars</option>
+            <option value="1" {% if rating == "1" %}selected{% endif %}>1 Star</option>
+        </select>
+
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a href="{% url 'dashboard:review_list' %}" class="btn btn-secondary">Reset</a>
+
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Rating &amp; Title</th>
+                    <th>Customer</th>
+                    <th>Verified</th>
+                    <th>Status</th>
+                    <th>Submitted</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for review in page_obj %}
+                <tr>
+                    <td>
+                        <strong>{{ review.product.name }}</strong>
+                        <div><small class="studio-mono">{{ review.product.sku }}</small></div>
+                    </td>
+                    <td>
+                        <strong>{{ review.rating }} ★ &mdash; {{ review.title }}</strong>
+                        <div class="studio-break"><small>{{ review.description|truncatechars:80 }}</small></div>
+                    </td>
+                    <td class="studio-break">{{ review.user.email }}</td>
+                    <td>
+                        {% if review.is_verified_purchase %}
+                            <span class="status-badge status-info">Verified</span>
+                        {% else %}
+                            <span class="status-badge status-neutral">Unverified</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if review.status == "approved" %}
+                            <span class="status-badge status-success">Approved</span>
+                        {% elif review.status == "rejected" %}
+                            <span class="status-badge status-danger">Rejected</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ review.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums">{{ review.created_at|date:"d M Y H:i" }}</td>
+                    <td class="text-right">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'dashboard:review_detail' review.pk %}">
+                            Review
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        {% include "dashboard/components/empty_state.html" with title="No reviews found" description="Customer product reviews will appear here for moderation." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        <span class="tabular-nums">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <div class="pagination-controls">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-secondary btn-sm"
+               href="?page={{ page_obj.previous_page_number }}&amp;search={{ search|urlencode }}&amp;status={{ status|urlencode }}&amp;rating={{ rating|urlencode }}">
+                &larr; Previous
+            </a>
+            {% else %}
+            <span class="btn btn-secondary btn-sm" aria-disabled="true">&larr; Previous</span>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-secondary btn-sm"
+               href="?page={{ page_obj.next_page_number }}&amp;search={{ search|urlencode }}&amp;status={{ status|urlencode }}&amp;rating={{ rating|urlencode }}">
+                Next &rarr;
+            </a>
+            {% else %}
+            <span class="btn btn-secondary btn-sm" aria-disabled="true">Next &rarr;</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

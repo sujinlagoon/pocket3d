@@ -1,0 +1,36 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}Email Verification | Pocket3D{% endblock %}
+
+{% block content %}
+<section class="account-auth-section">
+    <div class="auth-card">
+        <span class="eyebrow">ACCOUNT SECURITY</span>
+        {% if outcome == "verified" %}
+            <h1>Email verified.</h1>
+            <p class="auth-description">Your email address is now verified. You can continue shopping or manage your account.</p>
+        {% elif outcome == "already_verified" %}
+            <h1>Already verified.</h1>
+            <p class="auth-description">Your email address was already verified.</p>
+        {% else %}
+            <h1>Link invalid or expired.</h1>
+            <p class="auth-description">This verification link is invalid or has expired. You can request a fresh verification email below.</p>
+            <form method="post" action="{% url 'customer:resend_verification' %}" class="account-form">
+                {% csrf_token %}
+                <div class="field">
+                    <label for="resend-email">Email address</label>
+                    <input id="resend-email" type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+                </div>
+                <button type="submit" class="button button-dark auth-submit">Resend verification email</button>
+            </form>
+        {% endif %}
+        <div class="auth-footer">
+            {% if request.user.is_authenticated %}
+                <a href="{% url 'customer:dashboard' %}">Go to my account</a>
+            {% else %}
+                <a href="{% url 'customer:login' %}">Sign in</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

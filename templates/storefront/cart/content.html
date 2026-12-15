@@ -220,13 +220,74 @@
 
         <div class="cart-summary-row cart-discount">
 
-            <span>Discount</span>
+            <span>Product discount</span>
 
             <strong>
-                −₹{{ summary.discount|floatformat:2 }}
+                −₹{{ summary.product_discount|floatformat:2 }}
             </strong>
 
         </div>
+
+        {% if summary.applied_coupon %}
+
+        <div class="cart-summary-row cart-discount cart-coupon-row">
+
+            <span>
+                Coupon (<strong>{{ summary.coupon_code }}</strong>)
+            </span>
+
+            <strong>
+                −₹{{ summary.coupon_discount|floatformat:2 }}
+            </strong>
+
+        </div>
+
+        <form
+            method="post"
+            action="{% url 'cart:remove_coupon' %}"
+            class="cart-coupon-remove-form"
+            data-cart-form
+        >
+            {% csrf_token %}
+            <button type="submit" class="cart-text-button">
+                Remove coupon
+            </button>
+        </form>
+
+        {% endif %}
+
+        <form
+            method="post"
+            action="{% url 'cart:apply_coupon' %}"
+            class="cart-coupon-form"
+            data-cart-form
+        >
+            {% csrf_token %}
+            <label for="cart-coupon-code" class="cart-coupon-label">Promo code</label>
+            <div class="cart-coupon-controls">
+                <input
+                    id="cart-coupon-code"
+                    type="text"
+                    name="code"
+                    value="{{ summary.coupon_code }}"
+                    placeholder="Enter coupon code"
+                    maxlength="40"
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" class="button button-outline cart-coupon-button">
+                    Apply
+                </button>
+            </div>
+        </form>
+
+        {% if summary.coupon_notice %}
+
+            <p class="cart-stock-error" role="status">
+                {{ summary.coupon_notice }}
+            </p>
+
+        {% endif %}
 
         <div class="cart-summary-row">
 
@@ -246,6 +307,14 @@
 
         </div>
 
+        {% if summary.total <= 0 %}
+
+            <p class="cart-stock-error" role="alert">
+                Payable total must exceed ₹0.00 to proceed to checkout.
+            </p>
+
+        {% endif %}
+
         {% if summary.has_unavailable_items %}
 
             <p class="cart-stock-error">
@@ -255,7 +324,7 @@
 
         {% endif %}
 
-        {% if summary.has_unavailable_items %}
+        {% if summary.has_unavailable_items or summary.total <= 0 %}
 
             <button
                 type="button"

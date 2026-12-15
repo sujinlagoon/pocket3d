@@ -1,1 +1,171 @@
-{% extends "dashboard/layouts/base.html" %}{% load static %}{% block title %}Refund management{% endblock %}{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/orders.css' %}">{% endblock %}{% block content %}<section class="ord"><header><a href="{% url 'studio_orders:list' %}">Back to orders</a><h1>Refund management</h1></header><form method="get" class="ord-filters"><input name="q" value="{{ q }}" aria-label="Search" placeholder="Order or email"><select name="state" aria-label="Refund status"><option value="">All refunds</option><option value="open" {% if state == 'open' %}selected{% endif %}>Unresolved</option><option value="success" {% if state == 'success' %}selected{% endif %}>Successful</option></select><button>Filter</button></form>{% for order,refund in rows %}<article style="padding:16px;border-bottom:1px solid #ddd;overflow-wrap:anywhere"><a href="{% url 'studio_orders:detail' order.pk %}">{{ order.order_number }}</a><p>{{ refund.state }} · ₹{{ refund.amount }}</p><p>{{ refund.reference }}</p></article>{% empty %}<p>No refunds found.</p>{% endfor %}<p>Page {{ page.number }} of {{ page.paginator.num_pages }}</p>{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}&amp;state={{ state|urlencode }}">Previous</a>{% endif %} {% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}&amp;state={{ state|urlencode }}">Next</a>{% endif %}</section>{% endblock %}
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Refund Management{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Refund Management</h1>
+        <p>Track refund status, gateway references, and unresolved refund ledgers.</p>
+    </div>
+</div>
+
+<section class="crud-panel">
+
+    <form method="get" class="filter-bar">
+        <input type="search"
+               name="q"
+               value="{{ q }}"
+               class="form-control"
+               placeholder="Search order reference or customer email..."
+               aria-label="Search refunds">
+
+        <select name="state" class="form-control" aria-label="Refund status">
+            <option value="">All refunds</option>
+            <option value="open" {% if state == "open" %}selected{% endif %}>Unresolved</option>
+            <option value="success" {% if state == "success" %}selected{% endif %}>Successful</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if q or state %}
+        <a href="{% url 'studio_orders:refund_list' %}" class="btn btn-secondary">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if q or state %}
+    <div class="filter-active-bar" aria-label="Active filters">
+        <span>Active filters:</span>
+        {% if q %}<span class="filter-pill">Search: &ldquo;{{ q }}&rdquo;</span>{% endif %}
+        {% if state %}<span class="filter-pill">Status: {% if state == "open" %}Unresolved{% elif state == "success" %}Successful{% else %}{{ state }}{% endif %}</span>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="table-responsive table-responsive-cards">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Refund Ref</th>
+                    <th>Customer</th>
+                    <th>Status</th>
+                    <th class="text-right">Amount</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order, refund in rows %}
+                <tr>
+                    <td data-label="Order">
+                        <div class="studio-cell-stack">
+                            <div class="studio-ref-wrap">
+                                <a href="{% url 'studio_orders:detail' order.pk %}"
+                                   class="studio-mono studio-truncate"
+                                   title="{{ order.order_number }}">
+                                    {{ order.order_number }}
+                                </a>
+                                <button type="button"
+                                        class="studio-copy-btn"
+                                        data-copy-text="{{ order.order_number }}"
+                                        title="Copy order reference"
+                                        aria-label="Copy order reference {{ order.order_number }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                        <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            <small class="tabular-nums">#{{ order.pk }} &middot; {{ order.created_at|date:"d M Y, H:i" }}</small>
+                        </div>
+                    </td>
+
+                    <td data-label="Refund Ref">
+                        <div class="studio-cell-stack">
+                            {% if refund.reference %}
+                            <div class="studio-ref-wrap">
+                                <span class="studio-mono studio-truncate" title="{{ refund.reference }}">{{ refund.reference }}</span>
+                                <button type="button"
+                                        class="studio-copy-btn"
+                                        data-copy-text="{{ refund.reference }}"
+                                        title="Copy refund reference"
+                                        aria-label="Copy refund reference {{ refund.reference }}">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+                                        <rect x="9" y="9" width="13" height="13" rx="2"/>
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                                    </svg>
+                                </button>
+                            </div>
+                            {% else %}
+                            <small>Pending reference</small>
+                            {% endif %}
+                            <small>{{ order.get_payment_method_display|default:order.payment_method|upper }}</small>
+                        </div>
+                    </td>
+
+                    <td data-label="Customer">
+                        <div class="studio-cell-stack">
+                            <strong>{{ order.shipping_full_name|default:"Customer" }}</strong>
+                            <small class="studio-truncate-email" title="{{ order.customer_email }}">{{ order.customer_email }}</small>
+                        </div>
+                    </td>
+
+                    <td data-label="Status">
+                        <div class="studio-cell-stack">
+                            {% if refund.state == "SUCCESS" or order.payment_status == "refunded" %}
+                                <span class="status-badge status-success">{{ refund.state }}</span>
+                            {% elif refund.state == "FAILED" %}
+                                <span class="status-badge status-danger">{{ refund.state }}</span>
+                            {% else %}
+                                <span class="status-badge status-warning">{{ refund.state }}</span>
+                            {% endif %}
+                            <small class="tabular-nums">Updated {{ order.updated_at|date:"d M Y, H:i" }}</small>
+                        </div>
+                    </td>
+
+                    <td data-label="Amount" class="text-right">
+                        <strong>₹{{ refund.amount|floatformat:2 }}</strong>
+                    </td>
+
+                    <td data-label="Action" class="text-right">
+                        <a href="{% url 'studio_orders:detail' order.pk %}" class="btn btn-secondary btn-sm">
+                            Inspect
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        {% include "dashboard/components/empty_state.html" with title="No refunds found" description="Refund requests and gateway refund records matching your current filters will appear here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination">
+        <span class="tabular-nums">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <div class="pagination-controls">
+            {% if page.has_previous %}
+                <a class="btn btn-secondary btn-sm"
+                   href="?page={{ page.previous_page_number }}&amp;q={{ q|urlencode }}&amp;state={{ state|urlencode }}">
+                    &larr; Previous
+                </a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">&larr; Previous</span>
+            {% endif %}
+
+            {% if page.has_next %}
+                <a class="btn btn-secondary btn-sm"
+                   href="?page={{ page.next_page_number }}&amp;q={{ q|urlencode }}&amp;state={{ state|urlencode }}">
+                    Next &rarr;
+                </a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">Next &rarr;</span>
+            {% endif %}
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}

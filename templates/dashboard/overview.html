@@ -10,39 +10,133 @@
 
 {% block content %}
 
-<section class="page-heading">
-
+<section class="crud-heading">
     <div>
         <h1>Business overview</h1>
-        <p>Manage your Pocket3D business.</p>
+        <p>Live store metrics and operational readiness alerts.</p>
     </div>
-
+    {% if can_orders %}
+    <div class="studio-actions-row">
+        <a href="{% url 'studio_orders:list' %}" class="btn btn-secondary btn-sm">View Orders</a>
+        <a href="{% url 'studio_orders:refund_list' %}" class="btn btn-secondary btn-sm">Refunds</a>
+    </div>
+    {% endif %}
 </section>
 
 <section class="stats-grid">
-
     {% for stat in stats %}
-
         {% include "dashboard/components/stat_card.html" with label=stat.label value=stat.value description=stat.description only %}
-
     {% endfor %}
-
 </section>
 
-<section class="dashboard-panel">
-
-    <h2>Sales overview</h2>
-
-    {% include "dashboard/components/empty_state.html" with title="No sales data" description="Sales analytics will be available after the orders module is configured." only %}
-
+<section class="crud-panel">
+    <h2>Operational monitoring</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Signal</th>
+                    <th class="text-right">Count</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if can_orders %}
+                <tr>
+                    <td>Overdue pending-payment orders</td>
+                    <td class="text-right"><strong>{{ ops.overdue_pending }}</strong></td>
+                    <td class="text-right"><a class="btn btn-secondary btn-sm" href="{% url 'studio_orders:list' %}?status=pending_payment">Inspect pending orders</a></td>
+                </tr>
+                <tr>
+                    <td>Unreconciled payment attempts</td>
+                    <td class="text-right"><strong>{{ ops.unresolved_attempts }}</strong></td>
+                    <td class="text-right"><a class="btn btn-secondary btn-sm" href="{% url 'studio_orders:list' %}?status=pending_payment">Review reconciliation</a></td>
+                </tr>
+                <tr>
+                    <td>Open or failed refund ledgers</td>
+                    <td class="text-right"><strong>{{ ops.pending_refunds }}</strong></td>
+                    <td class="text-right"><a class="btn btn-secondary btn-sm" href="{% url 'studio_orders:refund_list' %}">Review refunds</a></td>
+                </tr>
+                {% endif %}
+                {% if can_emails %}
+                <tr>
+                    <td>Failed / retrying outbox emails</td>
+                    <td class="text-right"><strong>{{ ops.failed_emails }} failed &middot; {{ ops.retrying_emails }} retrying</strong></td>
+                    <td class="text-right"><a class="btn btn-secondary btn-sm" href="{% url 'dashboard:email_log_list' %}">Inspect email logs</a></td>
+                </tr>
+                {% endif %}
+                {% if not can_orders and not can_emails %}
+                <tr>
+                    <td colspan="3">Operational signals require order or notification view permissions.</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
 </section>
 
-<section class="dashboard-panel">
+<section class="crud-panel">
+    <div class="studio-section-head">
+        <h2>Recent Orders</h2>
+        {% if can_orders and recent_orders %}
+        <a href="{% url 'studio_orders:list' %}" class="btn btn-secondary btn-sm">All orders &rarr;</a>
+        {% endif %}
+    </div>
 
-    <h2>Recent orders</h2>
-
-    {% include "dashboard/components/empty_state.html" with title="No orders yet" description="Customer orders will appear here." only %}
-
+    {% if recent_orders %}
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Status</th>
+                    <th>Payment</th>
+                    <th class="text-right">Total</th>
+                    <th>Created</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in recent_orders %}
+                <tr>
+                    <td>
+                        <a href="{% url 'studio_orders:detail' order.pk %}" class="studio-mono">
+                            {{ order.order_number }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if order.status == "delivered" or order.status == "confirmed" %}
+                            <span class="status-badge status-success">{{ order.get_status_display }}</span>
+                        {% elif order.status == "shipped" %}
+                            <span class="status-badge status-info">{{ order.get_status_display }}</span>
+                        {% elif order.status == "cancelled" or order.status == "expired" %}
+                            <span class="status-badge status-danger">{{ order.get_status_display }}</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ order.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if order.payment_status == "paid" %}
+                            <span class="status-badge status-success">{{ order.get_payment_status_display }}</span>
+                        {% elif order.payment_status == "refunded" %}
+                            <span class="status-badge status-info">{{ order.get_payment_status_display }}</span>
+                        {% elif order.payment_status == "failed" %}
+                            <span class="status-badge status-danger">{{ order.get_payment_status_display }}</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ order.get_payment_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right"><strong>₹{{ order.total }}</strong></td>
+                    <td class="tabular-nums">{{ order.created_at|date:"d M Y H:i" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% elif can_orders %}
+        {% include "dashboard/components/empty_state.html" with title="No orders yet" description="Customer orders will appear here." only %}
+    {% else %}
+        <p class="field-help">Order visibility requires <code>orders.view_order</code> permission.</p>
+    {% endif %}
 </section>
 
 {% endblock %}

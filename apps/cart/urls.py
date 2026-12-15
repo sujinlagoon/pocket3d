@@ -37,4 +37,16 @@ urlpatterns = [
         views.cart_clear,
         name="clear",
     ),
+
+    path(
+        "coupon/apply/",
+        views.cart_apply_coupon,
+        name="apply_coupon",
+    ),
+
+    path(
+        "coupon/remove/",
+        views.cart_remove_coupon,
+        name="remove_coupon",
+    ),
 ]

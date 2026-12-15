@@ -30,6 +30,15 @@ class CartSummary:
     discount: Decimal
     total: Decimal
     has_unavailable_items: bool
+    product_discount: Decimal = ZERO
+    coupon_discount: Decimal = ZERO
+    applied_coupon: object = None
+    coupon_code: str = ""
+    coupon_notice: str = ""
+
+    @property
+    def merchandise_before_coupon(self):
+        return max(ZERO, self.subtotal - self.product_discount)
 
 
 def get_cart_items(cart):
@@ -62,13 +71,13 @@ def get_cart_count(cart):
     return result["total"] or 0
 
 
-def get_cart_summary(cart):
+def get_cart_summary(cart, user=None):
 
     lines = []
 
     subtotal = ZERO
-    discount = ZERO
-    total = ZERO
+    product_discount = ZERO
+    merchandise_before_coupon = ZERO
 
     item_count = 0
 
@@ -143,18 +152,46 @@ def get_cart_summary(cart):
             original_price * item.quantity
         )
 
-        discount += (
+        product_discount += (
             (original_price - unit_price)
             * item.quantity
         )
 
-        total += line_total
+        merchandise_before_coupon += line_total
+
+    coupon_discount = ZERO
+    applied_coupon = None
+    coupon_code = ""
+    coupon_notice = getattr(cart, "_last_coupon_notice", "") if cart is not None else ""
+
+    if cart is not None and cart.applied_coupon_id is not None:
+        from apps.promotions.services import revalidate_cart_coupon
+
+        evaluation, notice = revalidate_cart_coupon(
+            cart,
+            user=user,
+            items=lines,
+        )
+        if notice:
+            coupon_notice = notice
+        if evaluation is not None:
+            coupon_discount = evaluation.discount_amount
+            applied_coupon = evaluation.coupon
+            coupon_code = evaluation.coupon_code
+
+    total_discount = product_discount + coupon_discount
+    total = max(ZERO, merchandise_before_coupon - coupon_discount)
 
     return CartSummary(
         lines=lines,
         item_count=item_count,
         subtotal=subtotal,
-        discount=discount,
+        discount=total_discount,
         total=total,
         has_unavailable_items=has_unavailable_items,
+        product_discount=product_discount,
+        coupon_discount=coupon_discount,
+        applied_coupon=applied_coupon,
+        coupon_code=coupon_code,
+        coupon_notice=coupon_notice,
     )

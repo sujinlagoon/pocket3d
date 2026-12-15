@@ -27,6 +27,11 @@ class CustomerRegistrationForm(forms.ModelForm):
         ),
     )
 
+    accept_policies = forms.BooleanField(
+        label="I accept the published legal policies",
+        required=False,
+    )
+
     class Meta:
 
         model = User
@@ -49,11 +54,16 @@ class CustomerRegistrationForm(forms.ModelForm):
             ),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, require_policies=False, **kwargs):
 
         super().__init__(*args, **kwargs)
 
         self.fields["first_name"].required = True
+        self.fields["accept_policies"].required = bool(require_policies)
+        if require_policies:
+            self.fields["accept_policies"].error_messages["required"] = (
+                "Please accept the Terms and Conditions and Privacy Policy to create an account."
+            )
 
     def clean_email(self):
 
@@ -139,7 +149,12 @@ class CustomerProfileForm(forms.ModelForm):
             "first_name",
             "last_name",
             "phone_number",
+            "email_marketing_consent",
         ]
+
+        labels = {
+            "email_marketing_consent": "Receive optional promotional emails and offers",
+        }
 
         widgets = {
             "first_name": forms.TextInput(
@@ -169,3 +184,30 @@ class CustomerProfileForm(forms.ModelForm):
         ) or ""
 
         return phone.strip()
+
+
+class CustomerPasswordResetRequestForm(forms.Form):
+
+    email = forms.EmailField(
+        label="Email address",
+        widget=forms.EmailInput(
+            attrs={"autocomplete": "email", "placeholder": "you@example.com"}
+        ),
+    )
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class ResendVerificationForm(forms.Form):
+
+    email = forms.EmailField(
+        label="Email address",
+        required=False,
+        widget=forms.EmailInput(
+            attrs={"autocomplete": "email", "placeholder": "you@example.com"}
+        ),
+    )
+
+    def clean_email(self):
+        return (self.cleaned_data.get("email") or "").strip().lower()

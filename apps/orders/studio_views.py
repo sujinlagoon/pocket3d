@@ -83,5 +83,9 @@ def order_action(request,pk):
         messages.error(request,'Action unavailable or order already changed.'); return redirect('studio_orders:detail',pk=pk)
     order.save(update_fields=[field,'updated_at'])
     OrderActivity.objects.create(order=order,actor=request.user,action=action,before=before,after=after)
+    if action == 'advance':
+        from apps.notifications.events import notify_order_status
+        shipment = getattr(order, 'shipment', None) if after == 'shipped' else None
+        notify_order_status(order, shipment=shipment)
     messages.success(request,'Order updated.')
     return redirect('studio_orders:detail',pk=pk)

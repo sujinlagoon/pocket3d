@@ -1,0 +1,9 @@
+{% extends "emails/base.txt" %}
+{% block email_body %}Verify your email address
+
+Hi {{ first_name|default:"there" }},
+
+Please verify your email address for your {{ app_name }} account using the link below:
+{{ verification_url }}
+
+This link expires automatically and can only be used once. If you did not create a {{ app_name }} account, you can safely ignore this message.{% endblock %}

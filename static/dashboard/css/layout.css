@@ -1,6 +1,6 @@
 .studio-page {
-    background: #f6f5f2;
-    color: #101114;
+    background: var(--saas-bg);
+    color: var(--saas-ink);
 }
 
 .studio-layout {
@@ -11,21 +11,32 @@
 .studio-main {
     flex: 1;
     min-width: 0;
-    margin-left: 250px;
+    margin-left: 256px;
+    transition: margin-left 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.studio-page.is-sidebar-collapsed .studio-main {
+    margin-left: 0;
 }
 
 .studio-content {
-    padding: 32px;
-    max-width: 1600px;
+    padding: 28px 32px 48px;
+    max-width: 1580px;
     margin: 0 auto;
 }
 
 @media (max-width: 900px) {
     .studio-main {
-        margin-left: 0;
+        margin-left: 0 !important;
     }
 
     .studio-content {
-        padding: 20px;
+        padding: 20px 16px 36px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .studio-main {
+        transition: none;
     }
 }

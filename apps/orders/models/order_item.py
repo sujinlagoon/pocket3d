@@ -1,3 +1,4 @@
+from decimal import Decimal
 from django.db import models
 from django.db.models import F, Q
 from core.models import TimeStampedModel
@@ -19,6 +20,13 @@ class OrderItem(TimeStampedModel):
     unit_price = models.DecimalField(max_digits=12, decimal_places=2)
     line_total = models.DecimalField(max_digits=18, decimal_places=2)
     reserved_quantity = models.PositiveIntegerField(default=0)
+    hsn_code = models.CharField(max_length=8, blank=True, default="")
+    gst_rate = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    taxable_value = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    cgst_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    sgst_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    igst_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
+    tax_amount = models.DecimalField(max_digits=18, decimal_places=2, default=Decimal("0.00"))
     class Meta:
         db_table = 'order_items'
         ordering = ['pk']

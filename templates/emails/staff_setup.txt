@@ -1,0 +1,9 @@
+{% extends "emails/base.txt" %}
+{% block email_body %}Welcome to {{ app_name }} Studio
+
+Hi {{ first_name|default:"there" }},
+
+A {{ role_label|default:"Staff" }} account has been created for you in {{ app_name }} Studio. Open the link below to set your password:
+{{ setup_url }}
+
+This setup link expires automatically and becomes invalid once used.{% endblock %}

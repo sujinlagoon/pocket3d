@@ -1,0 +1,154 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:customer_list' %}">&larr; All Customers</a>
+        <h1>{{ customer.get_full_name|default:customer.email }}</h1>
+        <p>{{ customer.email }}{% if customer.phone_number %} · {{ customer.phone_number }}{% endif %} · Joined {{ customer.date_joined|date:"d M Y" }}</p>
+    </div>
+
+    {% if can_manage %}
+    <form method="post" action="{% url 'dashboard:customer_toggle' customer.pk %}">
+        {% csrf_token %}
+        {% if customer.is_active %}
+            <button type="submit" name="action" value="deactivate" class="btn btn-danger">Deactivate Customer</button>
+        {% else %}
+            <button type="submit" name="action" value="activate" class="btn btn-primary">Activate Customer</button>
+        {% endif %}
+    </form>
+    {% endif %}
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Paid Purchase Total" value=customer.paid_spend|floatformat:2 only %}
+    {% include "dashboard/components/stat_card.html" with label="Completed / Total Orders" value=customer.completed_order_count only %}
+    {% include "dashboard/components/stat_card.html" with label="Cancelled / Refunded" value=customer.cancelled_count only %}
+</div>
+
+<section class="crud-panel" style="margin-bottom:24px;">
+    <h2>Profile &amp; Account Summary</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <tbody>
+                <tr>
+                    <th>Account Status</th>
+                    <td>{{ customer.is_active|yesno:"Active,Deactivated" }}</td>
+                    <th>Email Verification</th>
+                    <td>{{ customer.is_email_verified|yesno:"Verified,Unverified" }}</td>
+                </tr>
+                <tr>
+                    <th>Marketing Consent</th>
+                    <td>{{ customer.email_marketing_consent|yesno:"Opted in,Not opted in" }}</td>
+                    <th>Segments</th>
+                    <td>{{ segments|join:", "|default:"None" }}</td>
+                </tr>
+                <tr>
+                    <th>Total Orders</th>
+                    <td>{{ customer.total_order_count }}</td>
+                    <th>Refunded Orders / Total</th>
+                    <td>{{ customer.refunded_count }} (₹{{ customer.refunded_total|floatformat:2 }})</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="crud-panel" style="margin-bottom:24px;">
+    <h2>Saved Addresses</h2>
+    {% if can_view_addresses %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Recipient</th>
+                        <th>Address</th>
+                        <th>City / State / PIN</th>
+                        <th>Phone</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for addr in addresses %}
+                    <tr>
+                        <td>{{ addr.full_name }} ({{ addr.get_address_type_display }})</td>
+                        <td>{{ addr.address_line_1 }}{% if addr.address_line_2 %}, {{ addr.address_line_2 }}{% endif %}</td>
+                        <td>{{ addr.city }}, {{ addr.state }} {{ addr.postal_code }}</td>
+                        <td>{{ addr.phone_number }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="4">No saved addresses.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Address view permission (`addresses.view_customeraddress`) is required to inspect saved delivery addresses.</p>
+    {% endif %}
+</section>
+
+<section class="crud-panel" style="margin-bottom:24px;">
+    <h2>Order History</h2>
+    {% if can_view_orders %}
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Order</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Payment</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr>
+                        <td><a href="{% url 'studio_orders:detail' order.pk %}"><strong>{{ order.order_number }}</strong></a></td>
+                        <td>{{ order.created_at|date:"d M Y H:i" }}</td>
+                        <td>{{ order.get_status_display }}</td>
+                        <td>{{ order.payment_method|upper }} · {{ order.get_payment_status_display }}</td>
+                        <td>₹{{ order.total|floatformat:2 }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5">No orders placed yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Order view permission (`orders.view_order`) is required to view customer orders.</p>
+    {% endif %}
+</section>
+
+<section class="crud-panel">
+    <h2>Account Audit History</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audits %}
+                <tr>
+                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ log.actor.email }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.summary }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No account moderation actions recorded.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

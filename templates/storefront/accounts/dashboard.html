@@ -33,7 +33,21 @@ My Account | Pocket3D
 
         <small>
             Member since {{ request.user.date_joined|date:"F Y" }}
+            &middot;
+            {% if request.user.is_email_verified %}
+                Email verified
+            {% else %}
+                Email unverified
+            {% endif %}
         </small>
+
+        {% if not request.user.is_email_verified %}
+        <form method="post" action="{% url 'customer:resend_verification' %}" style="margin-top: 10px;">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="/account/">
+            <button type="submit" class="button button-outline">Resend verification email</button>
+        </form>
+        {% endif %}
 
     </div>
 
@@ -80,16 +94,17 @@ My Account | Pocket3D
             href="{% url 'wishlist:detail' %}"
             class="account-option"
         >
+            <span class="account-option-number">04</span>
 
-            <h3>My Wishlist</h3>
+            <h2>My Wishlist</h2>
 
             <p>
                 View and manage your saved products.
             </p>
 
-            <span>
-                {{ wishlist_count }} saved products →
-            </span>
+            <strong>
+                {{ wishlist_count }} saved products &#8599;
+            </strong>
 
         </a>
 
@@ -97,17 +112,32 @@ My Account | Pocket3D
             href="{% url 'addresses:list' %}"
             class="account-option"
         >
+            <span class="account-option-number">05</span>
 
-            <h3>My Addresses</h3>
+            <h2>My Addresses</h2>
 
             <p>
                 Manage your saved shipping addresses.
             </p>
 
-            <span>
-                Manage addresses →
-            </span>
+            <strong>
+                Manage addresses &#8599;
+            </strong>
 
+        </a>
+
+        <a href="{% url 'reviews:my_reviews' %}" class="account-option">
+            <span class="account-option-number">06</span>
+            <h2>My Reviews</h2>
+            <p>Track and update your product reviews.</p>
+            <strong>View reviews &#8599;</strong>
+        </a>
+
+        <a href="{% url 'notifications:list' %}" class="account-option">
+            <span class="account-option-number">07</span>
+            <h2>Notifications</h2>
+            <p>Order updates, security notices, and account alerts.</p>
+            <strong>{{ unread_notification_count }} unread &#8599;</strong>
         </a>
 
     </div>

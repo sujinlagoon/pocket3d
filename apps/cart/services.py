@@ -36,6 +36,7 @@ from .session import is_customer_user
 class MergeResult:
     merged_quantity: int = 0
     skipped_quantity: int = 0
+    coupon_notice: str = ""
 
 
 def validate_quantity(quantity):
@@ -220,6 +221,7 @@ def add_to_cart(
 
     validate_quantity(quantity)
 
+    original_cart = cart
     cart = lock_cart(cart)
 
     product = get_product(product_id)
@@ -259,6 +261,8 @@ def add_to_cart(
             ],
         )
 
+        _revalidate_cart_after_change(cart, original_cart)
+
         return item
 
     if cart.items.count() >= MAX_CART_LINES:
@@ -284,6 +288,8 @@ def add_to_cart(
     item.full_clean()
     item.save()
 
+    _revalidate_cart_after_change(cart, original_cart)
+
     return item
 
 
@@ -292,6 +298,7 @@ def update_cart_item(cart, item_id, quantity):
 
     validate_quantity(quantity)
 
+    original_cart = cart
     cart = lock_cart(cart)
 
     item = CartItem.objects.select_related(
@@ -325,12 +332,15 @@ def update_cart_item(cart, item_id, quantity):
         ],
     )
 
+    _revalidate_cart_after_change(cart, original_cart)
+
     return item
 
 
 @transaction.atomic
 def remove_cart_item(cart, item_id):
 
+    original_cart = cart
     cart = lock_cart(cart)
 
     deleted, _ = CartItem.objects.filter(
@@ -344,6 +354,8 @@ def remove_cart_item(cart, item_id):
             "Cart item not found."
         )
 
+    _revalidate_cart_after_change(cart, original_cart)
+
 
 @transaction.atomic
 def clear_cart(cart):
@@ -351,6 +363,10 @@ def clear_cart(cart):
     cart = lock_cart(cart)
 
     cart.items.all().delete()
+
+    if cart.applied_coupon_id is not None:
+        cart.applied_coupon = None
+        cart.save(update_fields=["applied_coupon", "updated_at"])
 
 
 @transaction.atomic
@@ -486,6 +502,32 @@ def merge_guest_cart(user, guest_token):
             guest_item.quantity - merge_quantity
         )
 
+    if (
+        customer_cart.applied_coupon_id is None
+        and guest_cart.applied_coupon_id is not None
+    ):
+        customer_cart.applied_coupon = guest_cart.applied_coupon
+        customer_cart.save(update_fields=["applied_coupon", "updated_at"])
+
+    if customer_cart.applied_coupon_id is not None:
+        from apps.promotions.services import revalidate_cart_coupon
+
+        _, notice = revalidate_cart_coupon(customer_cart, user=user)
+        if notice:
+            result.coupon_notice = notice
+
     guest_cart.delete()
 
     return result
+
+
+def _revalidate_cart_after_change(cart, target_cart=None):
+    if cart.applied_coupon_id is None:
+        return
+    from apps.promotions.services import revalidate_cart_coupon
+
+    _, notice = revalidate_cart_coupon(cart)
+    if notice:
+        cart._last_coupon_notice = notice
+        if target_cart is not None:
+            target_cart._last_coupon_notice = notice

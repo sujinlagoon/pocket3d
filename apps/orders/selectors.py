@@ -12,5 +12,12 @@ def get_customer_order(user,order_number):
 def get_pending_order(user):
     return get_customer_orders(user).filter(status=OrderStatus.PENDING_PAYMENT).first()
 
-def get_expired_order_ids():
-    return Order.objects.filter(status=OrderStatus.PENDING_PAYMENT,payment_status=PaymentStatus.PENDING,expires_at__lte=timezone.now()).order_by('pk').values_list('pk',flat=True)
+def get_expired_order_ids(limit=None):
+    qs = Order.objects.filter(
+        status=OrderStatus.PENDING_PAYMENT,
+        payment_status=PaymentStatus.PENDING,
+        expires_at__lte=timezone.now(),
+    ).order_by('pk').values_list('pk', flat=True)
+    if limit is not None:
+        qs = qs[:limit]
+    return qs

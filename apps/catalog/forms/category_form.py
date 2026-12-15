@@ -15,6 +15,8 @@ class CategoryForm(forms.ModelForm):
             "image",
             "sort_order",
             "is_active",
+            "seo_title",
+            "seo_description",
         ]
 
         widgets = {

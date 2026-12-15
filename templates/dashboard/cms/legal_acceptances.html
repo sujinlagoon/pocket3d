@@ -1,0 +1,69 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Legal Policy Acceptances{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:cms_page_list' %}" class="studio-back-link">&larr; Back to CMS Pages</a>
+        <h1>Legal Policy Acceptances</h1>
+        <p>Audit log of customer policy acceptances with policy version and timestamp.</p>
+    </div>
+    <div class="studio-actions-row">
+        <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">All CMS Pages</a>
+    </div>
+</div>
+
+<section class="crud-panel">
+    <form method="GET" class="filter-bar">
+        <select name="source" class="form-control" aria-label="Consent source">
+            <option value="">All sources</option>
+            <option value="registration" {% if source == "registration" %}selected{% endif %}>Registration</option>
+            <option value="checkout" {% if source == "checkout" %}selected{% endif %}>Checkout</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a href="{% url 'dashboard:legal_acceptances' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Policy</th>
+                    <th>Version</th>
+                    <th>Source</th>
+                    <th>Order Reference</th>
+                    <th>Accepted At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in page_obj %}
+                <tr>
+                    <td class="studio-break">{{ row.user.email }}</td>
+                    <td>{{ row.policy_title }} <small class="studio-mono">({{ row.page_slug }})</small></td>
+                    <td class="tabular-nums">v{{ row.policy_version }}</td>
+                    <td><span class="status-badge status-info">{{ row.get_source_display }}</span></td>
+                    <td>
+                        {% if row.order %}
+                        <span class="studio-mono studio-truncate" title="{{ row.order.order_number }}">{{ row.order.order_number }}</span>
+                        {% else %}
+                        &mdash;
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums">{{ row.accepted_at|date:"d M Y H:i:s" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        {% include "dashboard/components/empty_state.html" with title="No policy acceptances recorded" description="Customer policy acceptance logs from registration and checkout will appear here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

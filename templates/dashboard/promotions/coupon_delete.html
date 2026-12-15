@@ -1,0 +1,41 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>{{ page_title }}</h1>
+        <p>Confirm removal of unused coupon.</p>
+    </div>
+
+    <a href="{% url 'dashboard:coupon_detail' coupon.pk %}" class="btn btn-secondary">
+        Back
+    </a>
+</div>
+
+<section class="crud-panel form-panel">
+
+    {% if in_use %}
+        <p>
+            Coupon <strong>{{ coupon.code }}</strong> is referenced by existing orders and cannot be deleted.
+            Deactivate it instead to prevent future redemptions while preserving order history.
+        </p>
+        <div class="form-actions">
+            <a href="{% url 'dashboard:coupon_detail' coupon.pk %}" class="btn btn-secondary">Back</a>
+        </div>
+    {% else %}
+        <p>Are you sure you want to permanently delete coupon <strong>{{ coupon.code }}</strong> ({{ coupon.name }})?</p>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-actions">
+                <a href="{% url 'dashboard:coupon_detail' coupon.pk %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-danger">Delete Coupon</button>
+            </div>
+        </form>
+    {% endif %}
+
+</section>
+
+{% endblock %}

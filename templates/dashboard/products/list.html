@@ -52,7 +52,7 @@
 
     <div class="crud-panel">
 
-        <form method="get" class="product-filters">
+        <form method="get" class="filter-bar">
 
             <input type="search"
                    name="search"
@@ -208,8 +208,8 @@
                     {% empty %}
 
                     <tr>
-                        <td colspan="7" class="product-empty">
-                            No products found.
+                        <td colspan="7">
+                            {% include "dashboard/components/empty_state.html" with title="No products found" description="Add a product or adjust your search and filter selections." only %}
                         </td>
                     </tr>
 
@@ -224,24 +224,30 @@
         {% if page_obj.paginator.num_pages > 1 %}
 
         <div class="pagination">
-
-            {% if page_obj.has_previous %}
-            <a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">
-                Previous
-            </a>
-            {% endif %}
-
-            <span>
+            <span class="tabular-nums">
                 Page {{ page_obj.number }}
                 of {{ page_obj.paginator.num_pages }}
             </span>
 
-            {% if page_obj.has_next %}
-            <a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">
-                Next
-            </a>
-            {% endif %}
+            <div class="pagination-controls">
+                {% if page_obj.has_previous %}
+                <a class="btn btn-secondary btn-sm"
+                   href="?{{ filter_query }}&amp;page={{ page_obj.previous_page_number }}">
+                    &larr; Previous
+                </a>
+                {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">&larr; Previous</span>
+                {% endif %}
 
+                {% if page_obj.has_next %}
+                <a class="btn btn-secondary btn-sm"
+                   href="?{{ filter_query }}&amp;page={{ page_obj.next_page_number }}">
+                    Next &rarr;
+                </a>
+                {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">Next &rarr;</span>
+                {% endif %}
+            </div>
         </div>
 
         {% endif %}

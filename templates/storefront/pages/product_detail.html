@@ -1,11 +1,12 @@
 {% extends "storefront/layouts/base.html" %}
-{% load l10n %}
+{% load l10n media_opt %}
 
-{% block title %}
-{{ product.name }} | Pocket3D
-{% endblock %}
-
-{% block meta_description %}{{ product.short_description|default:product.name }}{% endblock %}
+{% block title %}{{ product.effective_seo_title }} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block meta_description %}{{ product.effective_seo_description }}{% endblock %}
+{% block og_title %}{{ product.effective_seo_title }} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block og_description %}{{ product.effective_seo_description }}{% endblock %}
+{% block twitter_title %}{{ product.effective_seo_title }} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block twitter_description %}{{ product.effective_seo_description }}{% endblock %}
 
 {% block content %}
 
@@ -18,15 +19,21 @@
             Home
         </a>
 
-        <span>/</span>
+        <span aria-hidden="true">/</span>
 
         <a href="{% url 'storefront:shop' %}">
             Shop
         </a>
 
-        <span>/</span>
+        <span aria-hidden="true">/</span>
 
-        <span>{{ product.name }}</span>
+        <a href="{% url 'storefront:shop' %}?category={{ product.category.slug|urlencode }}">
+            {{ product.category.name }}
+        </a>
+
+        <span aria-hidden="true">/</span>
+
+        <span aria-current="page">{{ product.name }}</span>
 
     </nav>
 
@@ -34,17 +41,47 @@
 
         <div class="product-gallery">
 
-            <div class="main-product-image">
+            <div class="main-product-image" id="product-gallery-stage">
 
                 {% with image=product.images.all.0 %}
 
                     {% if image %}
-
+                    {% webp_url image.image as main_webp %}
+                    {% if main_webp %}
+                    <picture>
+                        <source id="main-product-source" srcset="{{ main_webp }}" type="image/webp">
+                        <img id="main-product-image"
+                             src="{{ image.image.url }}"
+                             alt="{{ image.alt_text|default:product.name }}"
+                             fetchpriority="high"
+                             decoding="async"
+                             width="700"
+                             height="700">
+                    </picture>
+                    {% else %}
                     <img id="main-product-image"
                          src="{{ image.image.url }}"
                          alt="{{ image.alt_text|default:product.name }}"
+                         fetchpriority="high"
+                         decoding="async"
                          width="700"
                          height="700">
+                    {% endif %}
+
+                    <button type="button"
+                            class="gallery-zoom-btn"
+                            id="gallery-lightbox-trigger"
+                            aria-label="Inspect image fullscreen">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                        </svg>
+                    </button>
+
+                    {% if product.images.all|length > 1 %}
+                    <span class="gallery-counter tabular-nums" id="gallery-counter" aria-live="polite">
+                        1 / {{ product.images.all|length }}
+                    </span>
+                    {% endif %}
 
                     {% else %}
 
@@ -58,20 +95,24 @@
 
             </div>
 
-            <div class="gallery-thumbnails">
+            {% if product.images.all %}
+            <div class="gallery-thumbnails" role="list" aria-label="Product angles">
 
                 {% for image in product.images.all %}
 
                 <button type="button"
                         class="gallery-thumbnail {% if forloop.first %}selected{% endif %}"
                         data-gallery-image="{{ image.image.url }}"
+                        data-gallery-webp="{% webp_url image.image %}"
                         data-gallery-alt="{{ image.alt_text|default:product.name }}"
+                        data-gallery-index="{{ forloop.counter }}"
                         aria-label="View product image {{ forloop.counter }}"
                         aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
 
                     <img src="{{ image.image.url }}"
                          alt=""
                          loading="lazy"
+                         decoding="async"
                          width="90"
                          height="90">
 
@@ -80,6 +121,7 @@
                 {% endfor %}
 
             </div>
+            {% endif %}
 
         </div>
 
@@ -88,7 +130,7 @@
              data-base-price="{{ product.effective_price|unlocalize }}">
 
             <a href="{% url 'storefront:shop' %}?category={{ product.category.slug|urlencode }}"
-               class="eyebrow">
+               class="eyebrow detail-category-link">
 
                 {{ product.category.name }}
 
@@ -96,7 +138,15 @@
 
             <h1>{{ product.name }}</h1>
 
-            <div class="detail-price">
+            {% if rating_summary.total_count %}
+            <a href="#reviews" class="detail-rating-link">
+                <span aria-hidden="true">&#9733;</span>
+                <strong>{{ rating_summary.average_rating }}</strong>
+                <span>({{ rating_summary.total_count }} review{{ rating_summary.total_count|pluralize }})</span>
+            </a>
+            {% endif %}
+
+            <div class="detail-price tabular-nums">
 
                 <strong id="selected-price">
                     {{ product.price_label }}
@@ -131,8 +181,12 @@
                     Choose an option
                 </label>
 
-                <select 
-                
+                <div class="variant-visual-picker"
+                     id="variant-visual-picker"
+                     role="group"
+                     aria-label="Quick variant options"></div>
+
+                <select
                      id="variant-select"
                      name="variant_id"
                      form="product-add-cart"
@@ -208,7 +262,7 @@
 
             </div>
 
-            <div class="product-notice">
+            <div class="product-notice" id="product-purchase-box">
 
                 <div class="product-purchase-actions">
 
@@ -228,25 +282,57 @@
                 </div>
 
                 <div>
-                    <strong>Unique Design</strong>
-                    <span>Thoughtfully created objects</span>
+                    <strong>
+                        {% if product.fulfillment_type == "made_to_order" %}
+                        Made to Order
+                        {% else %}
+                        Studio Stock
+                        {% endif %}
+                    </strong>
+                    <span>
+                        {% if product.fulfillment_type == "made_to_order" %}
+                        Printed fresh upon confirmation
+                        {% else %}
+                        Inspected and ready to dispatch
+                        {% endif %}
+                    </span>
                 </div>
 
             </div>
 
-            {% if product.description %}
+            <div class="product-accordions">
 
-            <details class="product-description" open>
+                {% if product.description %}
+                <details class="product-description" open>
+                    <summary>Product description</summary>
+                    <div class="product-accordion-body">
+                        {{ product.description|linebreaks }}
+                    </div>
+                </details>
+                {% endif %}
 
-                <summary>Product description</summary>
+                <details class="product-description">
+                    <summary>Craft &amp; care</summary>
+                    <div class="product-accordion-body">
+                        <p>Precision-printed layer by layer in our studio. Wipe gently with a soft dry cloth and keep away from high direct heat sources.</p>
+                    </div>
+                </details>
 
-                <div>
-                    {{ product.description|linebreaks }}
-                </div>
+                <details class="product-description">
+                    <summary>Shipping &amp; returns</summary>
+                    <div class="product-accordion-body">
+                        <p>
+                            Carefully cushioned and packaged prior to dispatch.
+                            {% for cms_item in cms_footer_pages %}
+                                {% if cms_item.slug == "shipping-policy" or cms_item.slug == "return-and-refund-policy" %}
+                                    <a href="{{ cms_item.get_absolute_url }}" class="text-link">{{ cms_item.title }}</a>
+                                {% endif %}
+                            {% endfor %}
+                        </p>
+                    </div>
+                </details>
 
-            </details>
-
-            {% endif %}
+            </div>
 
         </div>
 
@@ -254,7 +340,217 @@
 
 </section>
 
+<!-- Mobile Sticky Purchase Bar -->
+<div class="p3d-sticky-bar" id="p3d-sticky-bar" aria-hidden="true">
+    <div class="p3d-sticky-bar-meta">
+        <strong>{{ product.name }}</strong>
+        <span id="sticky-bar-price" class="tabular-nums">{{ product.price_label }}</span>
+    </div>
+    <button type="button"
+            class="button button-dark button-sm"
+            id="sticky-bar-cta"
+            {% if not available %}disabled{% endif %}>
+        {% if available %}Add to bag{% else %}Unavailable{% endif %}
+    </button>
+</div>
+
+<!-- Fullscreen Gallery Lightbox -->
+<div id="p3d-lightbox"
+     class="p3d-lightbox"
+     role="dialog"
+     aria-modal="true"
+     aria-label="Product image preview"
+     hidden>
+    <div class="p3d-lightbox-backdrop" data-lightbox-close></div>
+    <div class="p3d-lightbox-dialog">
+        <div class="p3d-lightbox-toolbar">
+            <span id="p3d-lightbox-counter" class="p3d-lightbox-counter tabular-nums">1 / {{ product.images.all|length }}</span>
+            <div class="p3d-lightbox-actions">
+                <button type="button" class="p3d-lightbox-btn" id="p3d-lightbox-zoom" aria-pressed="false" aria-label="Toggle zoom">
+                    Zoom
+                </button>
+                <button type="button" class="p3d-lightbox-btn" data-lightbox-close aria-label="Close preview">
+                    Close &times;
+                </button>
+            </div>
+        </div>
+        <div class="p3d-lightbox-stage" id="p3d-lightbox-stage">
+            <button type="button" class="p3d-lightbox-nav prev" id="p3d-lightbox-prev" aria-label="Previous image">&larr;</button>
+            <img id="p3d-lightbox-img" src="" alt="{{ product.name }}">
+            <button type="button" class="p3d-lightbox-nav next" id="p3d-lightbox-next" aria-label="Next image">&rarr;</button>
+        </div>
+    </div>
+</div>
+
 {{ variant_data|json_script:"product-variants-data" }}
+
+<section class="section container product-reviews-section" id="reviews" aria-labelledby="reviews-heading">
+
+    <div class="section-heading">
+        <div>
+            <span class="eyebrow">CUSTOMER FEEDBACK</span>
+            <h2 id="reviews-heading">Reviews &amp; ratings.</h2>
+        </div>
+    </div>
+
+    <div class="reviews-layout">
+
+        <aside class="reviews-summary-card">
+            <div class="reviews-average">
+                <strong class="tabular-nums">{{ rating_summary.average_rating }}</strong>
+                <div>
+                    <span class="reviews-stars" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                    <p>{{ rating_summary.total_count }} approved review{{ rating_summary.total_count|pluralize }}</p>
+                </div>
+            </div>
+
+            <div class="reviews-distribution">
+                {% for row in rating_summary.distribution %}
+                <div class="distribution-row tabular-nums">
+                    <span>{{ row.stars }}&#9733;</span>
+                    <div class="distribution-bar" aria-hidden="true">
+                        <span style="width: {{ row.percent }}%;"></span>
+                    </div>
+                    <small>{{ row.count }}</small>
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if customer_review %}
+            <div class="customer-review-box">
+                <h3>Your review ({{ customer_review.get_status_display }})</h3>
+                {% if customer_review.status == "pending" %}
+                    <p class="muted">Your review is awaiting moderation before appearing publicly.</p>
+                {% elif customer_review.status == "rejected" %}
+                    <p class="cart-stock-error">
+                        Not published{% if customer_review.moderation_reason %}: {{ customer_review.moderation_reason }}{% endif %}.
+                    </p>
+                {% endif %}
+
+                {% if review_form %}
+                <form method="post" action="{% url 'reviews:edit' customer_review.pk %}" enctype="multipart/form-data" class="review-form">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="id_rating">Rating</label>
+                        {{ review_form.rating }}
+                    </div>
+                    <div class="field">
+                        <label for="id_title">Title</label>
+                        {{ review_form.title }}
+                    </div>
+                    <div class="field">
+                        <label for="id_description">Review</label>
+                        {{ review_form.description }}
+                    </div>
+                    {% if customer_review.images.all %}
+                    <div class="field">
+                        <span class="review-images-label">Current images (check to remove)</span>
+                        <div class="review-edit-thumbs">
+                            {% for img in customer_review.images.all %}
+                            <label class="review-edit-thumb">
+                                <img src="{{ img.image.url }}" alt="Review image">
+                                <input type="checkbox" name="remove_images" value="{{ img.pk }}"> Remove
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="field">
+                        <label for="id_images">Add images (optional, max 4 total)</label>
+                        {{ review_form.images }}
+                    </div>
+                    <button type="submit" class="button button-dark">Update review</button>
+                </form>
+                {% endif %}
+            </div>
+            {% elif can_review and review_form %}
+            <div class="customer-review-box">
+                <h3>Write a review</h3>
+                <p class="muted">Verified purchase eligible</p>
+                <form method="post" action="{% url 'reviews:submit' product.pk %}" enctype="multipart/form-data" class="review-form">
+                    {% csrf_token %}
+                    <div class="field">
+                        <label for="id_rating">Rating</label>
+                        {{ review_form.rating }}
+                    </div>
+                    <div class="field">
+                        <label for="id_title">Title</label>
+                        {{ review_form.title }}
+                    </div>
+                    <div class="field">
+                        <label for="id_description">Review</label>
+                        {{ review_form.description }}
+                    </div>
+                    <div class="field">
+                        <label for="id_images">Photos (optional, max 4)</label>
+                        {{ review_form.images }}
+                    </div>
+                    <button type="submit" class="button button-dark">Submit review</button>
+                </form>
+            </div>
+            {% endif %}
+        </aside>
+
+        <div class="reviews-list-col">
+            {% for rev in reviews_page %}
+            <article class="review-card">
+                <header class="review-card-header">
+                    <div>
+                        <span class="review-rating-pill" aria-label="{{ rev.rating }} out of 5 stars">{{ rev.rating }} &#9733;</span>
+                        <strong>{{ rev.title }}</strong>
+                    </div>
+                    <div class="review-meta">
+                        <span>{{ rev.author_display_name }}</span>
+                        {% if rev.is_verified_purchase %}
+                        <span class="verified-badge">Verified Purchase</span>
+                        {% endif %}
+                        <time datetime="{{ rev.created_at|date:'c' }}">{{ rev.created_at|date:"d M Y" }}</time>
+                        {% if rev.customer_edited_at %}<small>(Edited)</small>{% endif %}
+                    </div>
+                </header>
+
+                <p class="review-body">{{ rev.description|linebreaksbr }}</p>
+
+                {% if rev.images.all %}
+                <div class="review-photos">
+                    {% for img in rev.images.all %}
+                    <a href="{{ img.image.url }}" target="_blank" rel="noopener">
+                        <img src="{{ img.image.url }}" alt="Customer photo for {{ product.name }}" loading="lazy">
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% if rev.merchant_response %}
+                <div class="merchant-response">
+                    <strong>Pocket3D Response</strong>
+                    <p>{{ rev.merchant_response|linebreaksbr }}</p>
+                </div>
+                {% endif %}
+            </article>
+            {% empty %}
+            <div class="reviews-empty-state">
+                <h3>No reviews yet.</h3>
+                <p>Customers with a delivered purchase of this product can share their feedback.</p>
+            </div>
+            {% endfor %}
+
+            {% if reviews_page.has_other_pages %}
+            <nav class="pagination" aria-label="Review pagination">
+                {% if reviews_page.has_previous %}
+                <a href="?review_page={{ reviews_page.previous_page_number }}#reviews">&larr; Previous</a>
+                {% endif %}
+                <span class="tabular-nums">{{ reviews_page.number }} / {{ reviews_page.paginator.num_pages }}</span>
+                {% if reviews_page.has_next %}
+                <a href="?review_page={{ reviews_page.next_page_number }}#reviews">Next &rarr;</a>
+                {% endif %}
+            </nav>
+            {% endif %}
+        </div>
+
+    </div>
+
+</section>
 
 {% if related_products %}
 

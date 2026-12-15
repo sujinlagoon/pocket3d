@@ -38,4 +38,46 @@ urlpatterns = [
         name="profile",
     ),
 
+    path(
+        "verify-email/resend/",
+        customer_views.resend_verification_view,
+        name="resend_verification",
+    ),
+
+    path(
+        "verify-email/<str:token>/",
+        customer_views.verify_email_view,
+        name="verify_email",
+    ),
+
+    path(
+        "password-change/",
+        customer_views.password_change_view,
+        name="password_change",
+    ),
+
+    path(
+        "password-reset/",
+        customer_views.password_reset_request_view,
+        name="password_reset",
+    ),
+
+    path(
+        "password-reset/done/",
+        customer_views.password_reset_done_view,
+        name="password_reset_done",
+    ),
+
+    path(
+        "password-reset/confirm/<uidb64>/<token>/",
+        customer_views.password_reset_confirm_view,
+        name="password_reset_confirm",
+    ),
+
+    path(
+        "password-reset/complete/",
+        customer_views.password_reset_complete_view,
+        name="password_reset_complete",
+    ),
+
 ]

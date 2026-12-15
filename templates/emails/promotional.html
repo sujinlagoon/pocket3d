@@ -1,0 +1,7 @@
+{% extends "emails/base.html" %}
+{% block email_title %}{{ headline }} | {{ app_name }}{% endblock %}
+{% block email_body %}
+<h1 style="margin:0 0 12px;font-size:22px;">{{ headline }}</h1>
+<p style="margin:0 0 16px;">{{ body_message }}</p>
+{% if cta_url %}<p style="margin:0;"><a href="{{ cta_url }}" style="display:inline-block;padding:10px 18px;background:#171717;color:#ffffff;text-decoration:none;border-radius:50px;font-weight:600;">{{ cta_text|default:"Explore Pocket3D" }}</a></p>{% endif %}
+{% endblock %}

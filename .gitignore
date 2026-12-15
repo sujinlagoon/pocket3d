@@ -1,44 +1,8 @@
 # Python
 __pycache__/
 *.py[cod]
-*.egg-info/
-
-# Virtual environment
-.venv/
-venv/
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Database
-*.sqlite3
-*.sqlite3-journal
-
-# Generated files
-media/
-staticfiles/
-logs/
-*.log
-
-# Testing
-.pytest_cache/
-.coverage
-htmlcov/
-
-# IDE
-.vscode/
-.idea/
-
-# Operating system
-.DS_Store
-Thumbs.db
-
-# Python generated files
-__pycache__/
-*.py[cod]
 *$py.class
+*.egg-info/
 
 # Virtual environments
 .venv/
@@ -50,56 +14,49 @@ env/
 .env.*
 !.env.example
 
-# Test generated output
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-htmlcov/
-.tox/
-.nox/
-
-# Django generated files
-/media/
-/staticfiles/
+# Database & backups
 *.sqlite3
 *.sqlite3-journal
-
-# Logs
-*.log
-
-# Database backups
 /backups/
 /db_backups/
 *.sql
 *.sql.gz
 
-# Pocket3D temporary phase artifacts
+# Django generated & media files
+/media/
+/staticfiles/
+/logs/
+*.log
+
+# Testing, coverage & linters
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+test-results/
+playwright-report/
+
+# Temporary phase & backup artifacts
 /phase*_backup_*/
 /phase*_source.zip
 /phase*_source.txt
 /Install-Phase*.ps1
-
-# Temporary files
+*.bak
+*.backup
+*.backup_*
+*.orig
 *.tmp
 *.temp
 *.swp
 
-# Local IDE settings
+# IDE & OS files
+.vscode/
 .idea/
-
-# Operating system files
 .DS_Store
 Thumbs.db
 Desktop.ini
-
-# Generated source backups
-*.bak
-*.backup
-*.backup_*
-
-# Generated source backups
-*.bak
-*.backup
-*.backup_*

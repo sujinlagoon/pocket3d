@@ -9,14 +9,26 @@
                 <a href="{% url 'storefront:home' %}"
                    class="brand">
 
+                    {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
                     Pocket<span>3D</span><small>.</small>
+                    {% else %}
+                    {{ site_settings.store_name }}
+                    {% endif %}
 
                 </a>
 
                 <p>
-                    Bringing imagination to life,
-                    one layer at a time.
+                    {{ site_settings.tagline|default:"Bringing imagination to life, one layer at a time." }}
                 </p>
+
+                <div class="footer-contact-links">
+                    {% if site_settings.effective_support_email %}
+                    <a href="mailto:{{ site_settings.effective_support_email }}">{{ site_settings.effective_support_email }}</a>
+                    {% endif %}
+                    {% if site_settings.support_phone %}
+                    <span>{{ site_settings.support_phone }}</span>
+                    {% endif %}
+                </div>
 
             </div>
 
@@ -32,6 +44,10 @@
                     All Products
                 </a>
 
+                <a href="{% url 'storefront:shop' %}?sort=newest">
+                    New Arrivals
+                </a>
+
                 <a href="{% url 'storefront:home' %}#collections">
                     Collections
                 </a>
@@ -40,13 +56,36 @@
 
             <div>
 
-                <h3>Pocket3D</h3>
+                <h3>{{ site_settings.store_name|default:"Pocket3D" }}</h3>
 
+                {% if not cms_about_page %}
                 <a href="{% url 'storefront:home' %}#our-story">
                     Our Story
                 </a>
+                {% endif %}
 
-                <p>Designed for everyday life.</p>
+                {% for cms_item in cms_footer_pages %}
+                <a href="{{ cms_item.get_absolute_url }}">
+                    {{ cms_item.title }}
+                </a>
+                {% endfor %}
+
+                {% if site_settings.instagram_url or site_settings.facebook_url or site_settings.youtube_url or site_settings.x_url %}
+                <div class="footer-socials">
+                    {% if site_settings.instagram_url %}
+                    <a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener noreferrer">Instagram</a>
+                    {% endif %}
+                    {% if site_settings.facebook_url %}
+                    <a href="{{ site_settings.facebook_url }}" target="_blank" rel="noopener noreferrer">Facebook</a>
+                    {% endif %}
+                    {% if site_settings.youtube_url %}
+                    <a href="{{ site_settings.youtube_url }}" target="_blank" rel="noopener noreferrer">YouTube</a>
+                    {% endif %}
+                    {% if site_settings.x_url %}
+                    <a href="{{ site_settings.x_url }}" target="_blank" rel="noopener noreferrer">X</a>
+                    {% endif %}
+                </div>
+                {% endif %}
 
             </div>
 
@@ -55,11 +94,11 @@
         <div class="footer-bottom">
 
             <span>
-                &copy; {% now "Y" %} Pocket3D.
+                &copy; {% now "Y" %} {{ site_settings.store_name|default:"Pocket3D" }}.
                 All rights reserved.
             </span>
 
-            <span>Made with imagination.</span>
+            <span>Crafted layer by layer.</span>
 
         </div>
 

@@ -1,8 +1,11 @@
 {% extends "storefront/layouts/base.html" %}
 
-{% block title %}
-Shop 3D Printed Products | Pocket3D
-{% endblock %}
+{% block title %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_title }}{% else %}Shop 3D Printed Products{% endif %} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block meta_description %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_description }}{% else %}Explore all 3D printed decor, gifts, and accessories from {{ site_settings.store_name|default:"Pocket3D" }}.{% endif %}{% endblock %}
+{% block og_title %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_title }}{% else %}Shop 3D Printed Products{% endif %} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block og_description %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_description }}{% else %}Explore all 3D printed decor, gifts, and accessories from {{ site_settings.store_name|default:"Pocket3D" }}.{% endif %}{% endblock %}
+{% block twitter_title %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_title }}{% else %}Shop 3D Printed Products{% endif %} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
+{% block twitter_description %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_description }}{% else %}Explore all 3D printed decor, gifts, and accessories from {{ site_settings.store_name|default:"Pocket3D" }}.{% endif %}{% endblock %}
 
 {% block content %}
 
@@ -10,11 +13,23 @@ Shop 3D Printed Products | Pocket3D
 
     <div class="container">
 
-        <span class="eyebrow">THE POCKET3D COLLECTION</span>
+        <nav class="breadcrumb shop-breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'storefront:home' %}">Home</a>
+            <span aria-hidden="true">/</span>
+            {% if selected_category_obj %}
+                <a href="{% url 'storefront:shop' %}">Shop</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ selected_category_obj.name }}</span>
+            {% else %}
+                <span aria-current="page">Shop</span>
+            {% endif %}
+        </nav>
 
-        <h1>Explore our collection.</h1>
+        <span class="eyebrow">THE {{ site_settings.store_name|default:"POCKET3D"|upper }} COLLECTION</span>
 
-        <p>Find something uniquely yours.</p>
+        <h1>{% if selected_category_obj %}{{ selected_category_obj.name }}{% else %}Explore our collection.{% endif %}</h1>
+
+        <p>{% if selected_category_obj and selected_category_obj.description %}{{ selected_category_obj.description }}{% else %}Find something uniquely yours.{% endif %}</p>
 
     </div>
 
@@ -22,13 +37,41 @@ Shop 3D Printed Products | Pocket3D
 
 <section class="container section shop-layout">
 
-    <aside class="shop-sidebar">
+    <div class="shop-mobile-bar">
+        <span class="shop-mobile-count">
+            {{ product_count }} product{{ product_count|pluralize }}
+        </span>
+        <button type="button"
+                class="button button-outline button-sm"
+                id="shop-filter-open"
+                aria-controls="shop-filter-sidebar"
+                aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4"/>
+            </svg>
+            Filters &amp; Sort
+        </button>
+    </div>
+
+    <div class="shop-filter-backdrop" id="shop-filter-backdrop" hidden></div>
+
+    <aside class="shop-sidebar" id="shop-filter-sidebar" aria-label="Catalog filters">
 
         <form method="get"
               action="{% url 'storefront:shop' %}"
               class="filter-form">
 
-            <h2>Filters</h2>
+            <div class="filter-form-head">
+                <h2>Filters</h2>
+                <button type="button"
+                        class="icon-button filter-close-btn"
+                        id="shop-filter-close"
+                        aria-label="Close filters">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M18 6 6 18M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
 
             <div class="field">
 
@@ -55,7 +98,7 @@ Shop 3D Printed Products | Pocket3D
                     <option value="{{ category.slug }}"
                         {% if selected_category == category.slug %}selected{% endif %}>
 
-                        {% if category.parent %}— {% endif %}
+                        {% if category.parent %}&#8212; {% endif %}
                         {{ category.name }}
 
                     </option>
@@ -66,36 +109,28 @@ Shop 3D Printed Products | Pocket3D
 
             </div>
 
-            <div class="field">
+            <div class="filter-price-pair">
+                <div class="field">
+                    <label for="min-price">Min price (₹)</label>
+                    <input type="number"
+                           id="min-price"
+                           name="min_price"
+                           value="{{ min_price }}"
+                           min="0"
+                           step="0.01"
+                           placeholder="0">
+                </div>
 
-                <label for="min-price">
-                    Minimum price (₹)
-                </label>
-
-                <input type="number"
-                       id="min-price"
-                       name="min_price"
-                       value="{{ min_price }}"
-                       min="0"
-                       step="0.01"
-                       placeholder="0">
-
-            </div>
-
-            <div class="field">
-
-                <label for="max-price">
-                    Maximum price (₹)
-                </label>
-
-                <input type="number"
-                       id="max-price"
-                       name="max_price"
-                       value="{{ max_price }}"
-                       min="0"
-                       step="0.01"
-                       placeholder="Any price">
-
+                <div class="field">
+                    <label for="max-price">Max price (₹)</label>
+                    <input type="number"
+                           id="max-price"
+                           name="max_price"
+                           value="{{ max_price }}"
+                           min="0"
+                           step="0.01"
+                           placeholder="Any">
+                </div>
             </div>
 
             <div class="field">
@@ -150,10 +185,30 @@ Shop 3D Printed Products | Pocket3D
 
         <div class="results-heading">
 
-            <p>
-                {{ product_count }}
+            <p class="tabular-nums">
+                <strong>{{ product_count }}</strong>
                 product{{ product_count|pluralize }} found
             </p>
+
+            {% if search or selected_category or min_price or max_price or sort and sort != "newest" %}
+            <div class="active-filters" aria-label="Active filters">
+                {% if search %}
+                    <span class="filter-chip">Search: &ldquo;{{ search }}&rdquo;</span>
+                {% endif %}
+                {% if selected_category_obj %}
+                    <span class="filter-chip">Category: {{ selected_category_obj.name }}</span>
+                {% elif selected_category %}
+                    <span class="filter-chip">Category: {{ selected_category }}</span>
+                {% endif %}
+                {% if min_price %}
+                    <span class="filter-chip">Min ₹{{ min_price }}</span>
+                {% endif %}
+                {% if max_price %}
+                    <span class="filter-chip">Max ₹{{ max_price }}</span>
+                {% endif %}
+                <a href="{% url 'storefront:shop' %}" class="filter-chip-clear">Clear all &#215;</a>
+            </div>
+            {% endif %}
 
         </div>
 
@@ -192,21 +247,19 @@ Shop 3D Printed Products | Pocket3D
             {% if page_obj.has_previous %}
 
             <a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">
-                Previous
+                &larr; Previous
             </a>
 
             {% endif %}
 
-            <span>
-                {{ page_obj.number }}
-                /
-                {{ page_obj.paginator.num_pages }}
+            <span class="tabular-nums">
+                Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
             </span>
 
             {% if page_obj.has_next %}
 
             <a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">
-                Next
+                Next &rarr;
             </a>
 
             {% endif %}

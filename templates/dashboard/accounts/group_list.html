@@ -1,0 +1,54 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Permission Groups{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Permission Groups</h1>
+        <p>Manage reusable Django permission groups for studio roles.</p>
+    </div>
+
+    <div class="table-actions">
+        <a href="{% url 'dashboard:staff_list' %}" class="btn btn-secondary">Back to Staff</a>
+        {% if can_add %}
+        <a href="{% url 'dashboard:group_create' %}" class="btn btn-primary">+ Create Group</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="crud-panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Group Name</th>
+                    <th>Permissions</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for group in groups %}
+                <tr>
+                    <td><strong>{{ group.name }}</strong></td>
+                    <td>{{ group.permissions.count }} permission{{ group.permissions.count|pluralize }}</td>
+                    <td>
+                        {% if can_change %}
+                        <a href="{% url 'dashboard:group_update' group.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">
+                        {% include "dashboard/components/empty_state.html" with title="No permission groups yet" description="Create a group to bundle studio permissions." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

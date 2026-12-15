@@ -10,6 +10,7 @@ from apps.orders.models import Order, OrderActivity
 from apps.orders.services.inventory_service import restore_committed_inventory
 from .models import PaymentAttempt, RefundLedger
 from .gateways.cashfree_checkout import call, validate, GatewayError
+from .gateways.config import active_gateway_mode, gateway_runtime_allowed
 
 
 def approved(order):
@@ -17,7 +18,8 @@ def approved(order):
 
 
 def eligible(order):
-    return (settings.DEBUG and order.payment_method == 'cashfree' and order.payment_status == 'paid'
+    mode = active_gateway_mode('cashfree', default='test')
+    return (gateway_runtime_allowed('cashfree', mode) and order.payment_method == 'cashfree' and order.payment_status == 'paid'
             and order.currency == 'INR' and order.status in ('confirmed','processing')
             and order.inventory_status == 'committed')
 
@@ -42,6 +44,8 @@ def prepare(pk, actor, start):
     pid, rid, key = identity(order)
     if start and not approved(order):
         OrderActivity.objects.create(order=order, actor=actor, action='refund_start', before='requested', after='initiated')
+        from apps.notifications.events import notify_refund_initiated
+        notify_refund_initiated(order)
     elif not approved(order):
         raise ValidationError('Refund has not been approved.')
     RefundLedger.objects.get_or_create(order=order, defaults=dict(reference=rid, provider_order_id=pid, amount=order.total))
@@ -71,8 +75,12 @@ def apply_result(pk, actor, result):
         order.status='cancelled'; order.payment_status='refunded'; order.cancelled_at=timezone.now()
         order.save(update_fields=['status','payment_status','cancelled_at','updated_at'])
         OrderActivity.objects.create(order=order,actor=actor,action='cancel_approve',before='requested',after='cancelled')
+        from apps.orders.invoice_service import issue_credit_note_for_order
+        issue_credit_note_for_order(order, reason=order.cancellation_reason or 'Full refund after cancellation')
     if not order.studio_activity.filter(action='refund_status',after=state).exists():
         OrderActivity.objects.create(order=order,actor=actor,action='refund_status',before='initiated',after=state)
+        from apps.notifications.events import notify_refund_result
+        notify_refund_result(order, state=state)
     RefundLedger.objects.update_or_create(order=order, defaults=dict(reference=rid, provider_order_id=pid, amount=order.total, state=state))
     return state
 

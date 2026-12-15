@@ -1,0 +1,5 @@
+{% extends "emails/base.txt" %}
+{% block email_body %}{{ headline }}
+
+{{ body_message }}{% if cta_url %}
+{{ cta_text|default:"Explore Pocket3D" }}: {{ cta_url }}{% endif %}{% endblock %}

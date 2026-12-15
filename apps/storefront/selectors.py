@@ -10,6 +10,7 @@ from django.db.models.functions import Coalesce
 
 from apps.catalog.constants import ProductStatus
 from apps.catalog.pricing import with_prices, filter_prices
+from apps.reviews.selectors import with_review_stats
 
 from apps.catalog.models import (
     Category,
@@ -43,7 +44,7 @@ def get_home_categories():
 def get_public_products():
 
     return (
-        with_prices(Product.objects.all())
+        with_review_stats(with_prices(Product.objects.all()))
         .filter(
             status=ProductStatus.ACTIVE,
             category__is_active=True,

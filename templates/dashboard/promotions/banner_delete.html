@@ -1,0 +1,30 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>{{ page_title }}</h1>
+        <p>Confirm removal of promotional banner.</p>
+    </div>
+
+    <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">
+        Back
+    </a>
+</div>
+
+<section class="crud-panel form-panel">
+    <p>Are you sure you want to delete banner <strong>{{ banner.title }}</strong>?</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-danger">Delete Banner</button>
+        </div>
+    </form>
+</section>
+
+{% endblock %}

@@ -1,35 +1,47 @@
 .stat-card,
 .dashboard-panel {
-    background: #ffffff;
-    border: 1px solid #e5e7eb;
+    background: var(--saas-surface);
+    border: 1px solid var(--saas-border);
     border-radius: var(--radius-md);
-    padding: 24px;
+    padding: 22px 24px;
+    box-shadow: var(--saas-shadow-xs);
 }
 
 .stat-card {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.stat-card:hover {
+    border-color: #d4d4d8;
+    box-shadow: var(--saas-shadow-sm);
 }
 
 .stat-label {
-    color: #71717a;
-    font-size: 14px;
+    color: var(--saas-muted);
+    font-size: 13px;
+    font-weight: 500;
 }
 
 .stat-value {
-    font-size: 30px;
+    font-family: var(--font-heading);
+    font-size: 28px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+    color: var(--saas-ink);
 }
 
 .stat-description {
-    color: #71717a;
+    color: var(--saas-muted);
     font-size: 12px;
 }
 
 .dashboard-panel h2 {
-    font-size: 18px;
-    margin: 0 0 20px;
+    font-size: 17px;
+    margin: 0 0 18px;
 }
 
 .empty-state {
@@ -38,7 +50,7 @@
 }
 
 .empty-icon {
-    font-size: 40px;
+    font-size: 38px;
     color: var(--color-primary);
 }
 
@@ -49,6 +61,6 @@
 
 .empty-state p {
     font-size: 14px;
-    color: #71717a;
+    color: var(--saas-muted);
     line-height: 1.6;
 }

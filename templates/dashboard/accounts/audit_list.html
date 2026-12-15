@@ -1,0 +1,67 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Account &amp; Permission Audit{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Account &amp; Permission Audit</h1>
+        <p>Immutable log of customer status, staff role, and permission group changes.</p>
+    </div>
+</div>
+
+<section class="crud-panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Timestamp</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in page_obj %}
+                <tr>
+                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ log.actor.email }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>
+                        {% if log.target_user %}
+                            {{ log.target_user.email }}
+                        {% elif log.target_group %}
+                            Group: {{ log.target_group.name }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ log.summary }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        {% include "dashboard/components/empty_state.html" with title="No audit logs yet" description="Account and permission changes will be recorded here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Coupons{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+
+    <div>
+        <h1>Coupons</h1>
+        <p>Manage promotional discount codes and usage limits.</p>
+    </div>
+
+    {% if perms.promotions.add_coupon %}
+    <a href="{% url 'dashboard:coupon_create' %}" class="btn btn-primary">
+        + Add Coupon
+    </a>
+    {% endif %}
+
+</div>
+
+<div class="crud-stats">
+
+    {% include "dashboard/components/stat_card.html" with label="Total Coupons" value=stats.total only %}
+    {% include "dashboard/components/stat_card.html" with label="Active Now" value=stats.active only %}
+    {% include "dashboard/components/stat_card.html" with label="Completed Redemptions" value=stats.redemptions only %}
+
+</div>
+
+<section class="crud-panel">
+
+    <form method="GET" class="filter-bar">
+
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search code or name..."
+               aria-label="Search coupons">
+
+        <select name="status" class="form-control" aria-label="Coupon status">
+            <option value="">All statuses</option>
+            <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+            <option value="scheduled" {% if status == "scheduled" %}selected{% endif %}>Scheduled</option>
+            <option value="expired" {% if status == "expired" %}selected{% endif %}>Expired</option>
+            <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+        </select>
+
+        <button class="btn btn-primary" type="submit">Search</button>
+
+        <a href="{% url 'dashboard:coupon_list' %}" class="btn btn-secondary">Reset</a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Discount</th>
+                    <th>Eligibility</th>
+                    <th>Usage</th>
+                    <th>Schedule</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for coupon in page_obj %}
+
+                <tr>
+
+                    <td>
+                        <strong>
+                            <a href="{% url 'dashboard:coupon_detail' coupon.pk %}">{{ coupon.code }}</a>
+                        </strong>
+                        <div><small>{{ coupon.name }}</small></div>
+                    </td>
+
+                    <td>
+                        {% if coupon.discount_type == "percentage" %}
+                            {{ coupon.discount_value|floatformat:2 }}%
+                        {% else %}
+                            ₹{{ coupon.discount_value|floatformat:2 }}
+                        {% endif %}
+                        {% if coupon.maximum_discount_amount %}
+                            <div><small>Max ₹{{ coupon.maximum_discount_amount|floatformat:2 }}</small></div>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ coupon.get_eligibility_scope_display }}
+                        {% if coupon.minimum_purchase_amount %}
+                            <div><small>Min ₹{{ coupon.minimum_purchase_amount|floatformat:2 }}</small></div>
+                        {% endif %}
+                        {% if coupon.first_order_only %}
+                            <div><small>First order only</small></div>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <strong>{{ coupon.redeemed_count }}</strong> redeemed
+                        {% if coupon.reserved_count %}
+                            <div><small>{{ coupon.reserved_count }} reserved</small></div>
+                        {% endif %}
+                        {% if coupon.global_usage_limit %}
+                            <div><small>Limit {{ coupon.global_usage_limit }}</small></div>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if coupon.starts_at %}
+                            <div><small>From {{ coupon.starts_at|date:"d M Y H:i" }}</small></div>
+                        {% endif %}
+                        {% if coupon.expires_at %}
+                            <div><small>Until {{ coupon.expires_at|date:"d M Y H:i" }}</small></div>
+                        {% else %}
+                            <small>No expiry</small>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if coupon.status_label == "Active" %}
+                            <span class="status-badge status-success">Active</span>
+                        {% elif coupon.status_label == "Scheduled" %}
+                            <span class="status-badge status-info">Scheduled</span>
+                        {% elif coupon.status_label == "Expired" %}
+                            <span class="status-badge status-danger">Expired</span>
+                        {% else %}
+                            <span class="status-badge status-neutral">{{ coupon.status_label }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="table-actions">
+                            <a class="btn btn-secondary btn-sm"
+                               href="{% url 'dashboard:coupon_detail' coupon.pk %}">
+                                View
+                            </a>
+
+                            {% if perms.promotions.change_coupon %}
+                            <a class="btn btn-secondary btn-sm"
+                               href="{% url 'dashboard:coupon_update' coupon.pk %}">
+                                Edit
+                            </a>
+
+                            <form method="post" action="{% url 'dashboard:coupon_toggle' coupon.pk %}">
+                                {% csrf_token %}
+                                {% if coupon.is_active %}
+                                    <button type="submit" name="action" value="deactivate" class="btn btn-secondary btn-sm">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit" name="action" value="activate" class="btn btn-primary btn-sm">
+                                        Activate
+                                    </button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="7">
+                        {% include "dashboard/components/empty_state.html" with title="No coupons found" description="Create a promotional coupon or adjust your search filters." only %}
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+            Previous
+        </a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}">
+            Next
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

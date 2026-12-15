@@ -1,8 +1,10 @@
 {% extends "storefront/layouts/base.html" %}
+{% load media_opt %}
 
-{% block title %}
-Pocket3D | Unique 3D Printed Products
-{% endblock %}
+{% block title %}{{ site_settings.store_name|default:"Pocket3D" }} | Unique 3D Printed Products{% endblock %}
+{% block meta_description %}{{ site_settings.tagline|default:"Discover unique 3D printed home decor, gifts and everyday objects from Pocket3D." }}{% endblock %}
+{% block og_title %}{{ site_settings.store_name|default:"Pocket3D" }} | Unique 3D Printed Products{% endblock %}
+{% block twitter_title %}{{ site_settings.store_name|default:"Pocket3D" }} | Unique 3D Printed Products{% endblock %}
 
 {% block content %}
 
@@ -27,33 +29,54 @@ Pocket3D | Unique 3D Printed Products
                 and creativity to everyday life.
             </p>
 
-            <a href="{% url 'storefront:shop' %}"
-               class="button button-dark">
-
-                Explore Collection
-                <span aria-hidden="true">&#8599;</span>
-
-            </a>
+            <div class="hero-cta-row">
+                <a href="{% url 'storefront:shop' %}"
+                   class="button button-dark">
+                    Explore Collection
+                    <span aria-hidden="true">&#8599;</span>
+                </a>
+                <a href="#collections"
+                   class="button button-outline">
+                    Browse Collections
+                </a>
+            </div>
 
             <div class="hero-note">
-                Designed with purpose. Printed with care.
+                <span>Precision studio craft</span>
+                <span class="hero-note-dot" aria-hidden="true"></span>
+                <span>Printed layer by layer with care</span>
             </div>
 
         </div>
 
         <div class="hero-visual">
 
+            <div class="hero-backdrop-grid" aria-hidden="true"></div>
+
             {% if hero_product %}
 
                 {% with image=hero_product.images.all.0 %}
 
                     {% if image %}
-
+                    {% webp_url image.image as hero_webp %}
+                    {% if hero_webp %}
+                    <picture class="hero-picture">
+                        <source srcset="{{ hero_webp }}" type="image/webp">
+                        <img src="{{ image.image.url }}"
+                             alt="{{ image.alt_text|default:hero_product.name }}"
+                             fetchpriority="high"
+                             decoding="async"
+                             width="700"
+                             height="800">
+                    </picture>
+                    {% else %}
                     <img src="{{ image.image.url }}"
                          alt="{{ image.alt_text|default:hero_product.name }}"
                          fetchpriority="high"
+                         decoding="async"
                          width="700"
                          height="800">
+                    {% endif %}
 
                     {% else %}
 
@@ -69,11 +92,14 @@ Pocket3D | Unique 3D Printed Products
                    class="hero-product-label">
 
                     <div>
-                        <small>DISCOVER</small>
+                        <small>STUDIO SPOTLIGHT</small>
                         <strong>{{ hero_product.name }}</strong>
+                        {% if hero_product.price %}
+                        <span class="hero-product-price tabular-nums">₹{{ hero_product.price|floatformat:0 }}</span>
+                        {% endif %}
                     </div>
 
-                    <span>&#8599;</span>
+                    <span class="hero-product-arrow" aria-hidden="true">&#8599;</span>
 
                 </a>
 
@@ -91,19 +117,57 @@ Pocket3D | Unique 3D Printed Products
 
 </section>
 
-<section class="brand-strip">
+<section class="brand-strip" aria-label="Studio principles">
 
     <div class="container strip-content">
 
-        <span>Unique Designs</span>
-        <span class="strip-dot"></span>
-        <span>3D Printed</span>
-        <span class="strip-dot"></span>
+        <span>Original Form</span>
+        <span class="strip-dot" aria-hidden="true"></span>
+        <span>Layer-by-Layer Precision</span>
+        <span class="strip-dot" aria-hidden="true"></span>
+        <span>Tactile Finishes</span>
+        <span class="strip-dot" aria-hidden="true"></span>
         <span>Made with Care</span>
 
     </div>
 
 </section>
+
+{% if promo_banners %}
+<section class="section container promo-banners-section" aria-label="Promotions">
+    <div class="promo-banners-grid {% if promo_banners|length == 1 %}promo-banners-single{% endif %}">
+        {% for banner in promo_banners %}
+        <article class="promo-banner-card" data-reveal>
+            {% if banner.image %}
+            <div class="promo-banner-media">
+                {% webp_url banner.image as banner_webp %}
+                {% if banner_webp %}
+                <picture>
+                    <source srcset="{{ banner_webp }}" type="image/webp">
+                    <img src="{{ banner.image.url }}" alt="{{ banner.title }}" width="1200" height="420" loading="lazy" decoding="async">
+                </picture>
+                {% else %}
+                <img src="{{ banner.image.url }}" alt="{{ banner.title }}" width="1200" height="420" loading="lazy" decoding="async">
+                {% endif %}
+            </div>
+            {% endif %}
+            <div class="promo-banner-body">
+                <span class="eyebrow">FEATURED OFFER</span>
+                <h2>{{ banner.title }}</h2>
+                {% if banner.description %}
+                <p>{{ banner.description }}</p>
+                {% endif %}
+                {% if banner.destination_url %}
+                <a href="{{ banner.destination_url }}" class="button button-dark">
+                    {{ banner.cta_text|default:"Shop now" }} <span aria-hidden="true">&#8599;</span>
+                </a>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 
 <section class="section container"
          id="collections">
@@ -125,7 +189,7 @@ Pocket3D | Unique 3D Printed Products
 
     </div>
 
-    <div class="category-grid" data-reveal>
+    <div class="category-grid category-bento" data-reveal>
 
         {% for category in categories %}
 
@@ -226,9 +290,16 @@ Pocket3D | Unique 3D Printed Products
 
         <div class="story-art" data-reveal>
 
-            <span>01</span>
+            <div class="story-art-top">
+                <span>01</span>
+                <span class="story-layers" aria-hidden="true">
+                    <i></i><i></i><i></i>
+                </span>
+            </div>
 
             <strong>Layer<br>by layer.</strong>
+
+            <p class="story-art-caption">Studio-finished 3D objects designed for tactile everyday living.</p>
 
         </div>
 

@@ -1,11 +1,12 @@
 from uuid import uuid4
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Max
 from django.utils.text import slugify
 
 from apps.catalog.constants import ProductStatus
-from apps.catalog.models import Product, ProductImage
+from apps.catalog.models import Product, ProductImage, ProductVariant
 
 
 def generate_product_slug(name):
@@ -23,6 +24,22 @@ def generate_product_slug(name):
 def save_product(form):
 
     product = form.save(commit=False)
+
+    if product.pk:
+        locked = Product.objects.select_for_update().get(pk=product.pk)
+        if "stock_quantity" not in form.changed_data or locked.variants.exists():
+            product.stock_quantity = locked.stock_quantity
+        else:
+            expected = form.cleaned_data.get("expected_stock_quantity")
+            if expected is None:
+                expected = form.initial.get("stock_quantity")
+            if expected is not None and locked.stock_quantity != expected:
+                raise ValidationError({
+                    "stock_quantity": (
+                        f"Stock changed concurrently (database has {locked.stock_quantity}, "
+                        f"form loaded {expected}). Refresh and review current inventory before saving."
+                    )
+                })
 
     if not product.slug:
         product.slug = generate_product_slug(
@@ -123,6 +140,22 @@ def save_product_variant(form, product):
 
     variant = form.save(commit=False)
     variant.product = product
+
+    if variant.pk:
+        locked = ProductVariant.objects.select_for_update().get(pk=variant.pk)
+        if "stock_quantity" not in form.changed_data:
+            variant.stock_quantity = locked.stock_quantity
+        else:
+            expected = form.cleaned_data.get("expected_stock_quantity")
+            if expected is None:
+                expected = form.initial.get("stock_quantity")
+            if expected is not None and locked.stock_quantity != expected:
+                raise ValidationError({
+                    "stock_quantity": (
+                        f"Variant stock changed concurrently (database has {locked.stock_quantity}, "
+                        f"form loaded {expected}). Refresh and review current inventory before saving."
+                    )
+                })
 
     variant.full_clean()
     variant.save()

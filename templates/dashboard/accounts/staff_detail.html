@@ -1,0 +1,75 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:staff_list' %}" class="studio-back-link">&larr; All Staff</a>
+        <h1>{{ staff_user.get_full_name|default:staff_user.email }}</h1>
+        <p>{{ staff_user.email }} &middot; {{ staff_user.get_role_display }}{% if staff_user.is_superuser %} (Superuser){% endif %}</p>
+    </div>
+
+    {% if can_manage %}
+    <div class="table-actions">
+        <a href="{% url 'dashboard:staff_update' staff_user.pk %}" class="btn btn-primary">Edit Role &amp; Permissions</a>
+
+        <form method="post" action="{% url 'dashboard:staff_resend_setup' staff_user.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Send Password Setup Link</button>
+        </form>
+
+        <form method="post" action="{% url 'dashboard:staff_toggle' staff_user.pk %}">
+            {% csrf_token %}
+            {% if staff_user.is_active %}
+                <button type="submit" name="action" value="deactivate" class="btn btn-danger">Deactivate</button>
+            {% else %}
+                <button type="submit" name="action" value="activate" class="btn btn-primary">Activate</button>
+            {% endif %}
+        </form>
+    </div>
+    {% endif %}
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Role" value=staff_user.get_role_display only %}
+    {% include "dashboard/components/stat_card.html" with label="Status" value=staff_user.is_active|yesno:"Active,Inactive" only %}
+    {% include "dashboard/components/stat_card.html" with label="Password Configured" value=staff_user.has_usable_password|yesno:"Yes,Pending setup" only %}
+</div>
+
+<section class="crud-panel" style="margin-bottom:24px;">
+    <h2>Assigned Groups &amp; Direct Permissions</h2>
+    <p><strong>Groups:</strong> {% for g in staff_user.groups.all %}{{ g.name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</p>
+    <p style="margin-top:8px;"><strong>Direct permissions:</strong> {% for p in staff_user.user_permissions.all %}{{ p.content_type.app_label }}.{{ p.codename }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</p>
+</section>
+
+<section class="crud-panel">
+    <h2>Account &amp; Permission Audit History</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Action</th>
+                    <th>Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audits %}
+                <tr>
+                    <td>{{ log.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ log.actor.email }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.summary }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No audit events recorded yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

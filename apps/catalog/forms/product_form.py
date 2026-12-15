@@ -25,6 +25,11 @@ class StyledModelForm(forms.ModelForm):
 
 class ProductForm(StyledModelForm):
 
+    expected_stock_quantity = forms.IntegerField(
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+
     class Meta:
         model = Product
 
@@ -36,11 +41,17 @@ class ProductForm(StyledModelForm):
             "description",
             "price",
             "offer_price",
+            "offer_starts_at",
+            "offer_ends_at",
             "stock_quantity",
             "low_stock_threshold",
             "fulfillment_type",
             "status",
             "is_featured",
+            "hsn_code",
+            "gst_rate",
+            "seo_title",
+            "seo_description",
         ]
 
         widgets = {
@@ -50,14 +61,42 @@ class ProductForm(StyledModelForm):
             "description": forms.Textarea(
                 attrs={"rows": 6}
             ),
+            "offer_starts_at": forms.DateTimeInput(
+                attrs={"type": "datetime-local"},
+                format="%Y-%m-%dT%H:%M",
+            ),
+            "offer_ends_at": forms.DateTimeInput(
+                attrs={"type": "datetime-local"},
+                format="%Y-%m-%dT%H:%M",
+            ),
+            "hsn_code": forms.TextInput(attrs={"placeholder": "e.g. 39269099 (optional)"}),
+            "gst_rate": forms.NumberInput(attrs={"step": "0.01", "min": "0", "max": "100", "placeholder": "e.g. 18.00 (optional)"}),
+        }
+        help_texts = {
+            "hsn_code": "4, 6, or 8-digit HSN code once applicable GST classification is confirmed.",
+            "gst_rate": "Applicable GST rate (%) for this product once GST billing is enabled.",
+            "seo_title": "Optional search engine title (max 70 chars). Uses product name if blank.",
+            "seo_description": "Optional meta description (max 160 chars). Uses short description if blank.",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
+        if self.instance.pk:
+            self.fields["expected_stock_quantity"].initial = self.instance.stock_quantity
+
         if self.instance.pk and self.instance.variants.exists():
             self.fields["stock_quantity"].disabled = True
             self.fields["stock_quantity"].help_text = "Base stock is retained but not sellable. Manage stock in Product Variants."
+
+        for dt_field in ("offer_starts_at", "offer_ends_at"):
+            if dt_field in self.fields:
+                self.fields[dt_field].input_formats = [
+                    "%Y-%m-%dT%H:%M",
+                    "%Y-%m-%d %H:%M:%S",
+                    "%Y-%m-%d %H:%M",
+                    "%Y-%m-%d",
+                ]
 
         self.fields["category"].queryset = (
             Category.objects
@@ -136,6 +175,11 @@ class ProductImageForm(StyledModelForm):
 
 class ProductVariantForm(StyledModelForm):
 
+    expected_stock_quantity = forms.IntegerField(
+        required=False,
+        widget=forms.HiddenInput(),
+    )
+
     class Meta:
         model = ProductVariant
 
@@ -155,6 +199,11 @@ class ProductVariantForm(StyledModelForm):
                 attrs={"placeholder": "#FF6B35"}
             ),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["expected_stock_quantity"].initial = self.instance.stock_quantity
 
     def clean_sku(self):
         return self.cleaned_data["sku"].strip().upper()

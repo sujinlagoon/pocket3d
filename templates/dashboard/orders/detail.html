@@ -1,1 +1,359 @@
-{% extends "dashboard/layouts/base.html" %}{% load static %}{% block title %}Orders{% endblock %}{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/orders.css' %}">{% endblock %}{% block content %}<section class="ord"><a href="{% url 'studio_orders:list' %}">← All orders</a><h1>Order #{{ order.pk }}</h1><p class="ord-break">{{ order.order_number }}</p><div class="ord-stats"><article>Status<strong>{{ order.get_status_display }}</strong></article><article>Payment<strong>{{ order.get_payment_status_display }}</strong>{{ order.payment_method|upper }}</article><article>Inventory<strong>{{ order.get_inventory_status_display }}</strong></article><article>Total<strong>₹{{ order.total }}</strong></article></div><div class="ord-panel"><h2>Actions</h2>{% if order.inventory_status == 'committed' %}{% if order.status == 'confirmed' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}{% if order.payment_status == 'paid' or order.payment_method == 'cod' and order.payment_status == 'pending' %}<p class="order-document-links"><a href="{% url 'studio_orders:document' order.pk %}">Print order statement</a> &middot; <a href="{% url 'studio_orders:document' order.pk %}?format=pdf">Download PDF</a> &middot; <a href="{% url 'studio_orders:packing' order.pk %}">Packing slip</a></p>{% endif %}{% endif %}{% endif %}{% if cancel_pending %}<p>Cancellation requested: {{ order.cancellation_reason }}</p>{% if can_change %}{% if order.payment_method == 'cashfree' %}<form method="post" action="{% url 'studio_orders:refund' order.pk %}">{% csrf_token %}<p>Full sandbox refund: ₹{{ order.total }}. Dispatch remains blocked until resolved.</p>{% if refund_started %}<button name="action" value="check">Check refund status</button> <button name="action" value="start">Retry same refund reference</button>{% else %}<button name="action" value="start">Approve and initiate refund</button>{% endif %}</form>{% endif %}{% if not refund_started %}<form method="post" action="{% url 'studio_orders:action' order.pk %}">{% csrf_token %}{% if order.payment_method == 'cod' %}<button name="action" value="cancel_approve">Approve cancellation</button> {% endif %}<button name="action" value="cancel_reject">Reject cancellation</button></form>{% endif %}{% endif %}{% endif %}{% if can_change %}{% if next_status and order.inventory_status == 'committed' %}{% if order.payment_status == 'paid' or order.payment_method == 'cod' %}<form method="post" action="{% url 'studio_orders:action' order.pk %}">{% csrf_token %}<input type="hidden" name="action" value="advance"><input type="hidden" name="expected" value="{{ order.status }}">{% if next_status == 'shipped' %}<p><label>Courier <input name="courier" maxlength="100" required></label></p><p><label>AWB / tracking number <input name="awb" maxlength="100" required></label></p><p><label>Tracking URL (optional) <input name="tracking_url" type="url" maxlength="500" placeholder="https://"></label></p>{% endif %}<button>Move to {{ next_status|title }}</button></form>{% endif %}{% endif %}{% if order.payment_method == 'cod' and order.payment_status == 'pending' and order.inventory_status == 'committed' %}{% if order.status == 'shipped' or order.status == 'delivered' %}<form method="post" action="{% url 'studio_orders:action' order.pk %}">{% csrf_token %}<input type="hidden" name="action" value="receive_cod"><input type="hidden" name="expected" value="pending"><label><input type="checkbox" required> I confirm cash was received.</label> <button>Record COD payment</button></form>{% endif %}{% endif %}{% else %}<p>Read-only access.</p>{% endif %}<p>Online payments are verified by the gateway only.</p></div><div class="ord-grid"><article class="ord-panel"><h2>Customer & shipping</h2>{% include "dashboard/orders/shipment.html" %}<p>{{ order.shipping_full_name }}<br>{{ order.customer_email }}<br>{{ order.shipping_phone_number }}</p><p>{{ order.shipping_address_line_1 }}<br>{{ order.shipping_address_line_2 }}<br>{{ order.shipping_landmark }}<br>{{ order.shipping_city }}, {{ order.shipping_district }} {{ order.shipping_state }} {{ order.shipping_postal_code }}<br>{{ order.shipping_country }}</p></article><article class="ord-panel"><h2>Payment breakdown</h2><p>Subtotal ₹{{ order.subtotal }}</p><p>Discount ₹{{ order.discount }}</p><p>Shipping ₹{{ order.shipping_charge }}</p><p>Payment fee ₹{{ order.payment_fee }}</p><strong>Total ₹{{ order.total }}</strong></article></div><div class="ord-panel ord-scroll"><h2>Purchased items</h2><table><thead><tr><th>Product</th><th>Variant</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>{% for item in order.items.all %}<tr><td>{{ item.product_name }}<small>{{ item.product_sku }}</small></td><td>{{ item.variant_sku }} {{ item.color }} {{ item.size }} {{ item.material }}</td><td>{{ item.quantity }}</td><td>₹{{ item.unit_price }}</td><td>₹{{ item.line_total }}</td></tr>{% endfor %}</tbody></table></div><div class="ord-grid"><article class="ord-panel"><h2>Payment attempts</h2>{% for a in order.payment_attempts.all %}<p>{{ a.gateway }} · {{ a.status }} · ₹{{ a.amount }}<small class="ord-break">{{ a.provider_order_id }}</small></p>{% empty %}<p>No online attempts.</p>{% endfor %}</article><article class="ord-panel"><h2>Admin activity</h2>{% for a in order.studio_activity.all %}<p>{{ a.action }}: {{ a.before }} → {{ a.after }}<small>{{ a.actor.email }} · {{ a.created_at }}</small></p>{% empty %}<p>No admin actions yet.</p>{% endfor %}</article></div></section>{% endblock %}
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Order #{{ order.pk }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'studio_orders:list' %}" class="studio-back-link">&larr; All orders</a>
+        <h1>Order #{{ order.pk }}</h1>
+        <div class="studio-ref-wrap">
+            <span class="studio-mono studio-break">{{ order.order_number }}</span>
+            <button type="button"
+                    class="studio-copy-btn"
+                    data-copy-text="{{ order.order_number }}"
+                    aria-label="Copy order number">
+                Copy
+            </button>
+        </div>
+    </div>
+
+    <div class="studio-actions-row">
+        {% if order.invoice %}
+            <a href="{% url 'studio_orders:document' order.pk %}" class="btn btn-secondary btn-sm">Tax Invoice ({{ order.invoice.invoice_number }})</a>
+            <a href="{% url 'studio_orders:document' order.pk %}?format=pdf" class="btn btn-secondary btn-sm">Download Invoice PDF</a>
+            {% if order.credit_note %}
+            <a href="{% url 'studio_orders:document' order.pk %}?doc=credit_note" class="btn btn-secondary btn-sm">Credit Note ({{ order.credit_note.credit_note_number }})</a>
+            {% endif %}
+            {% if order.inventory_status == 'committed' %}
+            <a href="{% url 'studio_orders:packing' order.pk %}" class="btn btn-secondary btn-sm">Packing slip</a>
+            {% endif %}
+        {% elif order.inventory_status == 'committed' %}
+            {% if order.status == 'confirmed' or order.status == 'processing' or order.status == 'shipped' or order.status == 'delivered' %}
+                {% if order.payment_status == 'paid' or order.payment_method == 'cod' and order.payment_status == 'pending' %}
+                <a href="{% url 'studio_orders:document' order.pk %}" class="btn btn-secondary btn-sm">Print order statement</a>
+                <a href="{% url 'studio_orders:document' order.pk %}?format=pdf" class="btn btn-secondary btn-sm">Download PDF</a>
+                <a href="{% url 'studio_orders:packing' order.pk %}" class="btn btn-secondary btn-sm">Packing slip</a>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="crud-stats">
+    <article class="stat-card">
+        <span class="stat-label">Order Status</span>
+        <div>
+            {% if order.status == "delivered" or order.status == "confirmed" %}
+                <span class="status-badge status-success">{{ order.get_status_display }}</span>
+            {% elif order.status == "shipped" %}
+                <span class="status-badge status-info">{{ order.get_status_display }}</span>
+            {% elif order.status == "cancelled" or order.status == "expired" %}
+                <span class="status-badge status-danger">{{ order.get_status_display }}</span>
+            {% else %}
+                <span class="status-badge status-warning">{{ order.get_status_display }}</span>
+            {% endif %}
+        </div>
+    </article>
+
+    <article class="stat-card">
+        <span class="stat-label">Payment</span>
+        <div>
+            {% if order.payment_status == "paid" %}
+                <span class="status-badge status-success">{{ order.get_payment_status_display }}</span>
+            {% elif order.payment_status == "refunded" %}
+                <span class="status-badge status-info">{{ order.get_payment_status_display }}</span>
+            {% elif order.payment_status == "failed" %}
+                <span class="status-badge status-danger">{{ order.get_payment_status_display }}</span>
+            {% else %}
+                <span class="status-badge status-warning">{{ order.get_payment_status_display }}</span>
+            {% endif %}
+        </div>
+        <span class="stat-description">{{ order.payment_method|upper }}</span>
+    </article>
+
+    {% include "dashboard/components/stat_card.html" with label="Inventory" value=order.get_inventory_status_display only %}
+
+    <article class="stat-card">
+        <span class="stat-label">Order Total</span>
+        <strong class="stat-value tabular-nums">₹{{ order.total }}</strong>
+    </article>
+</div>
+
+<section class="crud-panel">
+    <h2>Fulfilment &amp; Order Actions</h2>
+
+    {% if cancel_pending %}
+    <div class="alert alert-warning" role="status">
+        <div>
+            <strong>Cancellation requested:</strong> {{ order.cancellation_reason }}
+        </div>
+    </div>
+
+    {% if can_change %}
+        {% if order.payment_method == 'cashfree' %}
+        <form method="post" action="{% url 'studio_orders:refund' order.pk %}" style="margin-bottom:14px;">
+            {% csrf_token %}
+            <p class="field-help" style="margin-bottom:10px;">
+                Full sandbox refund: ₹{{ order.total }}. Dispatch remains blocked until resolved.
+            </p>
+            <div class="studio-actions-row">
+                {% if refund_started %}
+                <button name="action" value="check" class="btn btn-primary">Check refund status</button>
+                <button name="action" value="start" class="btn btn-secondary">Retry same refund reference</button>
+                {% else %}
+                <button name="action" value="start" class="btn btn-primary">Approve and initiate refund</button>
+                {% endif %}
+            </div>
+        </form>
+        {% endif %}
+
+        {% if not refund_started %}
+        <form method="post" action="{% url 'studio_orders:action' order.pk %}" style="margin-bottom:14px;">
+            {% csrf_token %}
+            <div class="studio-actions-row">
+                {% if order.payment_method == 'cod' %}
+                <button name="action" value="cancel_approve" class="btn btn-danger">Approve cancellation</button>
+                {% endif %}
+                <button name="action" value="cancel_reject" class="btn btn-secondary">Reject cancellation</button>
+            </div>
+        </form>
+        {% endif %}
+    {% endif %}
+    {% endif %}
+
+    {% if can_change %}
+        {% if next_status and order.inventory_status == 'committed' %}
+            {% if order.payment_status == 'paid' or order.payment_method == 'cod' %}
+            <form method="post" action="{% url 'studio_orders:action' order.pk %}" class="form-panel">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="advance">
+                <input type="hidden" name="expected" value="{{ order.status }}">
+
+                {% if next_status == 'shipped' %}
+                <div class="studio-detail-grid">
+                    <div class="crud-field">
+                        <label for="id_courier">Courier <span class="required">*</span></label>
+                        <input id="id_courier" name="courier" maxlength="100" required placeholder="e.g., Delhivery / BlueDart">
+                    </div>
+                    <div class="crud-field">
+                        <label for="id_awb">AWB / tracking number <span class="required">*</span></label>
+                        <input id="id_awb" name="awb" maxlength="100" required>
+                    </div>
+                </div>
+                <div class="crud-field">
+                    <label for="id_tracking_url">Tracking URL (optional)</label>
+                    <input id="id_tracking_url" name="tracking_url" type="url" maxlength="500" placeholder="https://">
+                </div>
+                {% endif %}
+
+                <button type="submit" class="btn btn-primary">Move to {{ next_status|title }}</button>
+            </form>
+            {% endif %}
+        {% endif %}
+
+        {% if order.payment_method == 'cod' and order.payment_status == 'pending' and order.inventory_status == 'committed' %}
+            {% if order.status == 'shipped' or order.status == 'delivered' %}
+            <form method="post" action="{% url 'studio_orders:action' order.pk %}" style="margin-top:16px;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="receive_cod">
+                <input type="hidden" name="expected" value="pending">
+                <div class="studio-actions-row">
+                    <label class="checkbox-label">
+                        <input type="checkbox" required>
+                        I confirm cash was received.
+                    </label>
+                    <button type="submit" class="btn btn-primary">Record COD payment</button>
+                </div>
+            </form>
+            {% endif %}
+        {% endif %}
+    {% else %}
+        <p class="field-help">Read-only access. Order modification permissions are required for state changes.</p>
+    {% endif %}
+
+    <p class="field-help">Online payments are verified by the payment gateway only.</p>
+</section>
+
+<div class="studio-detail-grid">
+
+    <article class="crud-panel">
+        <h2>Customer &amp; Shipping</h2>
+        {% include "dashboard/orders/shipment.html" %}
+        <dl class="studio-kv-list">
+            <div class="studio-kv-row">
+                <dt>Recipient</dt>
+                <dd>{{ order.shipping_full_name }}</dd>
+            </div>
+            <div class="studio-kv-row">
+                <dt>Email</dt>
+                <dd class="studio-break">{{ order.customer_email }}</dd>
+            </div>
+            <div class="studio-kv-row">
+                <dt>Phone</dt>
+                <dd>{{ order.shipping_phone_number }}</dd>
+            </div>
+            <div class="studio-kv-row">
+                <dt>Delivery Address</dt>
+                <dd class="studio-break">
+                    {{ order.shipping_address_line_1 }}{% if order.shipping_address_line_2 %}, {{ order.shipping_address_line_2 }}{% endif %}
+                    {% if order.shipping_landmark %}<br>{{ order.shipping_landmark }}{% endif %}
+                    <br>{{ order.shipping_city }}, {{ order.shipping_district }} {{ order.shipping_state }} {{ order.shipping_postal_code }}
+                    <br>{{ order.shipping_country }}
+                </dd>
+            </div>
+        </dl>
+    </article>
+
+    <article class="crud-panel">
+        <h2>Payment Breakdown</h2>
+        <dl class="studio-kv-list">
+            <div class="studio-kv-row">
+                <dt>Subtotal</dt>
+                <dd>₹{{ order.subtotal }}</dd>
+            </div>
+            <div class="studio-kv-row">
+                <dt>Product discount</dt>
+                <dd>₹{{ order.product_discount }}</dd>
+            </div>
+            {% if order.coupon_code or order.coupon_discount %}
+            <div class="studio-kv-row">
+                <dt>Coupon ({{ order.coupon_code|default:"Discount" }})</dt>
+                <dd>&minus;₹{{ order.coupon_discount }}</dd>
+            </div>
+            {% endif %}
+            <div class="studio-kv-row">
+                <dt>Shipping</dt>
+                <dd>₹{{ order.shipping_charge }}</dd>
+            </div>
+            <div class="studio-kv-row">
+                <dt>Payment fee</dt>
+                <dd>₹{{ order.payment_fee }}</dd>
+            </div>
+            {% if order.tax_enabled %}
+            <div class="studio-kv-row">
+                <dt>Taxable value</dt>
+                <dd>₹{{ order.taxable_value }}</dd>
+            </div>
+            {% if order.igst_amount %}
+            <div class="studio-kv-row">
+                <dt>IGST</dt>
+                <dd>₹{{ order.igst_amount }}</dd>
+            </div>
+            {% else %}
+            <div class="studio-kv-row">
+                <dt>CGST &amp; SGST</dt>
+                <dd>₹{{ order.cgst_amount }} + ₹{{ order.sgst_amount }}</dd>
+            </div>
+            {% endif %}
+            <div class="studio-kv-row">
+                <dt>Tax ({{ order.tax_pricing_mode|title }})</dt>
+                <dd>₹{{ order.tax_amount }}</dd>
+            </div>
+            {% endif %}
+            <div class="studio-kv-row studio-kv-total">
+                <dt><strong>Total</strong></dt>
+                <dd><strong>₹{{ order.total }}</strong></dd>
+            </div>
+        </dl>
+    </article>
+
+</div>
+
+<section class="crud-panel">
+    <h2>Purchased Items</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Variant</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Unit price</th>
+                    <th class="text-right">Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in order.items.all %}
+                <tr>
+                    <td>
+                        <strong>{{ item.product_name }}</strong>
+                        <div><small class="studio-mono">{{ item.product_sku }}</small></div>
+                    </td>
+                    <td>{{ item.variant_sku }} {{ item.color }} {{ item.size }} {{ item.material }}</td>
+                    <td class="text-right">{{ item.quantity }}</td>
+                    <td class="text-right">₹{{ item.unit_price }}</td>
+                    <td class="text-right"><strong>₹{{ item.line_total }}</strong></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<div class="studio-detail-grid">
+
+    <article class="crud-panel">
+        <h2>Payment Attempts</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Gateway</th>
+                        <th>Status</th>
+                        <th class="text-right">Amount</th>
+                        <th>Provider Order ID</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in order.payment_attempts.all %}
+                    <tr>
+                        <td>{{ a.gateway|upper }}</td>
+                        <td><span class="status-badge status-neutral">{{ a.status }}</span></td>
+                        <td class="text-right">₹{{ a.amount }}</td>
+                        <td><span class="studio-mono studio-break">{{ a.provider_order_id }}</span></td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">No online payment attempts recorded.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <article class="crud-panel">
+        <h2>Admin Activity</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Transition</th>
+                        <th>Actor</th>
+                        <th>When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in order.studio_activity.all %}
+                    <tr>
+                        <td><strong>{{ a.action }}</strong></td>
+                        <td>{{ a.before }} &rarr; {{ a.after }}</td>
+                        <td class="studio-break">{{ a.actor.email }}</td>
+                        <td class="tabular-nums">{{ a.created_at|date:"d M Y H:i" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="4">No admin actions recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+</div>
+
+{% endblock %}

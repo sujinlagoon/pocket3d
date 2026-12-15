@@ -102,14 +102,28 @@
 
         </div>
 
-        {% if summary.discount %}
+        {% if summary.product_discount %}
 
             <div class="checkout-price-row checkout-discount">
 
                 <span>Product discount</span>
 
                 <strong>
-                    −₹{{ summary.discount|floatformat:2 }}
+                    −₹{{ summary.product_discount|floatformat:2 }}
+                </strong>
+
+            </div>
+
+        {% endif %}
+
+        {% if summary.coupon_code %}
+
+            <div class="checkout-price-row checkout-discount">
+
+                <span>Coupon ({{ summary.coupon_code }})</span>
+
+                <strong>
+                    −₹{{ summary.coupon_discount|floatformat:2 }}
                 </strong>
 
             </div>
@@ -136,6 +150,35 @@
 
         </div>
 
+        {% if summary.tax_enabled %}
+
+            <div class="checkout-price-row">
+
+                <span>Taxable value</span>
+
+                <strong>₹{{ summary.taxable_value|floatformat:2 }}</strong>
+
+            </div>
+
+            {% if summary.igst_amount %}
+            <div class="checkout-price-row">
+                <span>IGST{% if summary.place_of_supply %} ({{ summary.place_of_supply }}){% endif %}</span>
+                <strong>₹{{ summary.igst_amount|floatformat:2 }}</strong>
+            </div>
+            {% else %}
+            <div class="checkout-price-row">
+                <span>CGST + SGST{% if summary.place_of_supply %} ({{ summary.place_of_supply }}){% endif %}</span>
+                <strong>₹{{ summary.cgst_amount|floatformat:2 }} + ₹{{ summary.sgst_amount|floatformat:2 }}</strong>
+            </div>
+            {% endif %}
+
+            <div class="checkout-price-row">
+                <span>GST ({{ summary.tax_pricing_mode|title }})</span>
+                <strong>₹{{ summary.tax_amount|floatformat:2 }}</strong>
+            </div>
+
+        {% endif %}
+
     </div>
 
     {% if summary.has_free_shipping %}
@@ -155,6 +198,37 @@
 
         </div>
 
+    {% endif %}
+
+    <div class="checkout-coupon-box">
+        {% if summary.coupon_code %}
+            <div class="checkout-coupon-applied">
+                <span>Applied: <strong>{{ summary.coupon_code }}</strong></span>
+                <form method="post" action="{% url 'checkout:remove_coupon' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="cart-text-button">Remove</button>
+                </form>
+            </div>
+        {% endif %}
+        <form method="post" action="{% url 'checkout:apply_coupon' %}" class="checkout-coupon-form">
+            {% csrf_token %}
+            <label for="checkout-coupon-code" class="checkout-visually-hidden">Coupon code</label>
+            <input
+                id="checkout-coupon-code"
+                type="text"
+                name="code"
+                value="{{ summary.coupon_code }}"
+                placeholder="Enter promo code"
+                maxlength="40"
+                autocomplete="off"
+                required
+            >
+            <button type="submit" class="button button-outline">Apply</button>
+        </form>
+    </div>
+
+    {% if summary.zero_payable_error %}
+        <p class="cart-stock-error" role="alert">{{ summary.zero_payable_error }}</p>
     {% endif %}
 
     <div class="checkout-total">
@@ -183,6 +257,28 @@
     {% for option in payment_options %}<label class="p3d-payment-option"><input type="radio" name="payment_preview" value="{{ option.code }}" data-total="{{ option.total|floatformat:2 }}" {% if option.default %}checked{% endif %}><span><strong>{{ option.name }}</strong><small>{% if option.code == 'cod' %}COD fee: ₹{{ option.fee|floatformat:2 }}{% else %}Online payment{% endif %}</small></span></label>{% endfor %}
     <p>Selected method total: <strong id="p3d-payment-total"></strong></p>
     </fieldset>{% endif %}
+    {% if checkout_legal_pages %}
+    <div class="checkout-legal-box" style="margin:12px 0;font-size:0.88rem;">
+        {% if require_legal_consent %}
+        <label style="display:flex;gap:8px;align-items:flex-start;">
+            <input type="checkbox" name="accept_policies" value="on" id="checkout-accept-policies" required>
+            <span>
+                I have read and agree to the
+                {% for policy in checkout_legal_pages %}
+                    <a href="{{ policy.get_absolute_url }}" target="_blank" rel="noopener noreferrer">{{ policy.title }}</a>{% if not forloop.last %}, {% endif %}
+                {% endfor %}.
+            </span>
+        </label>
+        {% else %}
+        <p>
+            Policies:
+            {% for policy in checkout_legal_pages %}
+                <a href="{{ policy.get_absolute_url }}" target="_blank" rel="noopener noreferrer">{{ policy.title }}</a>{% if not forloop.last %} &middot; {% endif %}
+            {% endfor %}
+        </p>
+        {% endif %}
+    </div>
+    {% endif %}
     <button
         type="submit"
         id="p3d-place-order"

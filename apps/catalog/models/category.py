@@ -35,10 +35,19 @@ class Category(TimeStampedModel):
 
     sort_order = models.PositiveIntegerField(default=0)
 
+    seo_title = models.CharField(max_length=70, blank=True, default="")
+    seo_description = models.CharField(max_length=160, blank=True, default="")
+
     class Meta:
         db_table = "categories"
         ordering = ["sort_order", "name"]
         verbose_name_plural = "Categories"
+        indexes = [
+            models.Index(
+                fields=["is_active", "sort_order"],
+                name="category_active_sort_idx",
+            ),
+        ]
 
     def clean(self):
         super().clean()
@@ -62,6 +71,18 @@ class Category(TimeStampedModel):
     @property
     def is_subcategory(self):
         return self.parent_id is not None
+
+    @property
+    def effective_seo_title(self):
+        return (self.seo_title or "").strip() or self.name
+
+    @property
+    def effective_seo_description(self):
+        if (self.seo_description or "").strip():
+            return self.seo_description.strip()
+        if (self.description or "").strip():
+            return self.description.strip()[:160]
+        return f"Explore {self.name} 3D printed products."
 
     def __str__(self):
         return self.name

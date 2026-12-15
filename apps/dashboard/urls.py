@@ -120,4 +120,61 @@ urlpatterns += [
 
 ]
 from .views.analytics import analytics
-urlpatterns += [path("analytics/", analytics, name="analytics")]
+from .views import accounts, cms, notifications, promotions, reviews
+
+urlpatterns += [
+    path("analytics/", analytics, name="analytics"),
+
+    # Customer & Staff Management
+    path("customers/", accounts.customer_list, name="customer_list"),
+    path("customers/<int:pk>/", accounts.customer_detail, name="customer_detail"),
+    path("customers/<int:pk>/toggle/", accounts.customer_toggle, name="customer_toggle"),
+    path("staff/", accounts.staff_list, name="staff_list"),
+    path("staff/create/", accounts.staff_create, name="staff_create"),
+    path("staff/<int:pk>/", accounts.staff_detail, name="staff_detail"),
+    path("staff/<int:pk>/edit/", accounts.staff_update, name="staff_update"),
+    path("staff/<int:pk>/toggle/", accounts.staff_toggle, name="staff_toggle"),
+    path("staff/<int:pk>/resend-setup/", accounts.staff_resend_setup, name="staff_resend_setup"),
+    path("setup-password/<uidb64>/<token>/", accounts.staff_setup_password, name="staff_setup_password"),
+    path("groups/", accounts.group_list, name="group_list"),
+    path("groups/create/", accounts.group_create, name="group_create"),
+    path("groups/<int:pk>/edit/", accounts.group_update, name="group_update"),
+    path("account-audit/", accounts.account_audit_list, name="account_audit_list"),
+
+    # Notifications & Email Administration
+    path("notifications/", notifications.staff_notifications, name="staff_notifications"),
+    path("notifications/<int:pk>/read/", notifications.staff_notification_read, name="staff_notification_read"),
+    path("notifications/read-all/", notifications.staff_notification_read_all, name="staff_notification_read_all"),
+    path("notifications/emails/", notifications.email_log_list, name="email_log_list"),
+    path("notifications/emails/<int:pk>/", notifications.email_log_detail, name="email_log_detail"),
+    path("notifications/emails/<int:pk>/retry/", notifications.email_log_retry, name="email_log_retry"),
+
+    # Reviews
+    path("reviews/", reviews.review_list, name="review_list"),
+    path("reviews/<int:pk>/", reviews.review_detail, name="review_detail"),
+    path("reviews/<int:pk>/moderate/", reviews.review_moderate, name="review_moderate"),
+
+    # Coupons
+    path("coupons/", promotions.coupon_list, name="coupon_list"),
+    path("coupons/create/", promotions.coupon_create, name="coupon_create"),
+    path("coupons/<int:pk>/", promotions.coupon_detail, name="coupon_detail"),
+    path("coupons/<int:pk>/edit/", promotions.coupon_update, name="coupon_update"),
+    path("coupons/<int:pk>/toggle/", promotions.coupon_toggle, name="coupon_toggle"),
+    path("coupons/<int:pk>/delete/", promotions.coupon_delete, name="coupon_delete"),
+
+    # Banners
+    path("banners/", promotions.banner_list, name="banner_list"),
+    path("banners/create/", promotions.banner_create, name="banner_create"),
+    path("banners/<int:pk>/edit/", promotions.banner_update, name="banner_update"),
+    path("banners/<int:pk>/toggle/", promotions.banner_toggle, name="banner_toggle"),
+    path("banners/<int:pk>/delete/", promotions.banner_delete, name="banner_delete"),
+
+    # CMS, Business Settings, GST & Legal
+    path("settings/business/", cms.business_settings_view, name="business_settings"),
+    path("settings/tax/", cms.tax_settings_view, name="tax_settings"),
+    path("cms/pages/", cms.cms_page_list, name="cms_page_list"),
+    path("cms/pages/create/", cms.cms_page_create, name="cms_page_create"),
+    path("cms/pages/<int:pk>/edit/", cms.cms_page_update, name="cms_page_update"),
+    path("cms/pages/<int:pk>/toggle/", cms.cms_page_toggle_status, name="cms_page_toggle_status"),
+    path("cms/legal-acceptances/", cms.legal_acceptance_list, name="legal_acceptances"),
+]

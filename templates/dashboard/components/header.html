@@ -8,18 +8,158 @@
                 aria-label="Toggle navigation"
                 aria-controls="studio-sidebar"
                 aria-expanded="false">
-            ☰
+            &#9776;
         </button>
 
-        <span class="breadcrumb">
-            Studio / {{ page_title|default:"Overview" }}
-        </span>
+        <button type="button"
+                id="sidebar-collapse"
+                class="sidebar-collapse-btn"
+                aria-label="Collapse sidebar"
+                aria-controls="studio-sidebar"
+                aria-expanded="true"
+                title="Toggle sidebar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2"/>
+                <path d="M9 4v16"/>
+            </svg>
+        </button>
+
+        {% with match=request.resolver_match %}
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            {% if match.url_name == 'overview' %}
+                <span aria-current="page">Studio / Overview</span>
+            {% else %}
+                <a href="{% url 'dashboard:overview' %}">Studio</a>
+                <span aria-hidden="true">/</span>
+                {% if match.namespace == 'studio_orders' %}
+                    {% if match.url_name == 'list' %}
+                        <span aria-current="page">Orders</span>
+                    {% else %}
+                        <a href="{% url 'studio_orders:list' %}">Orders</a>
+                        <span aria-hidden="true">/</span>
+                        {% if match.url_name == 'refund_list' %}
+                            <span aria-current="page">Refunds</span>
+                        {% else %}
+                            <span aria-current="page">Order Details</span>
+                        {% endif %}
+                    {% endif %}
+                {% elif match.url_name == 'payment_settings' %}
+                    <span>Settings</span>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">Payments</span>
+                {% elif 'product_' in match.url_name %}
+                    {% if match.url_name == 'product_list' %}
+                        <span aria-current="page">Products</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:product_list' %}">Products</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Manage" }}</span>
+                    {% endif %}
+                {% elif 'category_' in match.url_name %}
+                    {% if match.url_name == 'category_list' %}
+                        <span aria-current="page">Categories</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:category_list' %}">Categories</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Manage" }}</span>
+                    {% endif %}
+                {% elif 'coupon_' in match.url_name %}
+                    {% if match.url_name == 'coupon_list' %}
+                        <span aria-current="page">Coupons</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:coupon_list' %}">Coupons</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Details" }}</span>
+                    {% endif %}
+                {% elif 'banner_' in match.url_name %}
+                    {% if match.url_name == 'banner_list' %}
+                        <span aria-current="page">Banners</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:banner_list' %}">Banners</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Edit" }}</span>
+                    {% endif %}
+                {% elif 'review_' in match.url_name %}
+                    {% if match.url_name == 'review_list' %}
+                        <span aria-current="page">Reviews</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:review_list' %}">Reviews</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">Moderation</span>
+                    {% endif %}
+                {% elif 'customer_' in match.url_name %}
+                    {% if match.url_name == 'customer_list' %}
+                        <span aria-current="page">Customers</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:customer_list' %}">Customers</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">Profile</span>
+                    {% endif %}
+                {% elif 'staff_notification' in match.url_name %}
+                    <span aria-current="page">Operational Alerts</span>
+                {% elif 'email_log_' in match.url_name %}
+                    {% if match.url_name == 'email_log_list' %}
+                        <span aria-current="page">Email Logs</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:email_log_list' %}">Email Logs</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">Details</span>
+                    {% endif %}
+                {% elif 'staff_' in match.url_name %}
+                    {% if match.url_name == 'staff_list' %}
+                        <span aria-current="page">Staff</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:staff_list' %}">Staff</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Manage" }}</span>
+                    {% endif %}
+                {% elif 'group_' in match.url_name %}
+                    {% if match.url_name == 'group_list' %}
+                        <span aria-current="page">Permission Groups</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:group_list' %}">Permission Groups</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Manage" }}</span>
+                    {% endif %}
+                {% elif match.url_name == 'account_audit_list' %}
+                    <span aria-current="page">Audit Log</span>
+                {% elif match.url_name == 'analytics' %}
+                    <span aria-current="page">Analytics</span>
+                {% elif match.url_name == 'business_settings' %}
+                    <span aria-current="page">Business Settings</span>
+                {% elif match.url_name == 'tax_settings' %}
+                    <a href="{% url 'dashboard:business_settings' %}">Business Settings</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">GST &amp; Tax</span>
+                {% elif 'cms_page_' in match.url_name %}
+                    {% if match.url_name == 'cms_page_list' %}
+                        <span aria-current="page">CMS Pages</span>
+                    {% else %}
+                        <a href="{% url 'dashboard:cms_page_list' %}">CMS Pages</a>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page">{{ page_title|default:"Edit Page" }}</span>
+                    {% endif %}
+                {% elif match.url_name == 'legal_acceptances' %}
+                    <a href="{% url 'dashboard:cms_page_list' %}">CMS Pages</a>
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">Consent Logs</span>
+                {% else %}
+                    <span aria-current="page">{{ page_title|default:"Workspace" }}</span>
+                {% endif %}
+            {% endif %}
+        </nav>
+        {% endwith %}
 
     </div>
 
     <div class="header-user">
 
-        <div class="user-avatar">
+        <a href="{% url 'dashboard:staff_notifications' %}"
+           class="btn btn-secondary btn-sm header-alerts-btn {% if staff_unread_notification_count %}has-alerts{% endif %}">
+            Alerts ({{ staff_unread_notification_count|default:0 }})
+        </a>
+
+        <div class="user-avatar" aria-hidden="true">
             {{ request.user.email|first|upper }}
         </div>
 

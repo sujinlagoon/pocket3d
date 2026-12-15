@@ -1,0 +1,133 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Customers</h1>
+        <p>Inspect customer profiles, purchase summaries, and segmentation.</p>
+    </div>
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Total Customers" value=summary.total only %}
+    {% include "dashboard/components/stat_card.html" with label="With Completed Purchases" value=summary.completed only %}
+    {% include "dashboard/components/stat_card.html" with label="High-Value Customers" value=summary.high_value only %}
+</div>
+
+<section class="crud-panel">
+    <form method="GET" class="filter-bar">
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search name, email, or phone..."
+               aria-label="Search customers">
+
+        <select name="status" class="form-control" aria-label="Account status">
+            <option value="">All statuses</option>
+            <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+            <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Deactivated</option>
+        </select>
+
+        <select name="verified" class="form-control" aria-label="Email verification">
+            <option value="">Any email status</option>
+            <option value="verified" {% if verified == "verified" %}selected{% endif %}>Verified</option>
+            <option value="unverified" {% if verified == "unverified" %}selected{% endif %}>Unverified</option>
+        </select>
+
+        <select name="segment" class="form-control" aria-label="Customer segment">
+            <option value="">All segments</option>
+            <option value="new" {% if segment == "new" %}selected{% endif %}>New ({{ summary.new }})</option>
+            <option value="completed" {% if segment == "completed" %}selected{% endif %}>Completed Purchase ({{ summary.completed }})</option>
+            <option value="returning" {% if segment == "returning" %}selected{% endif %}>Returning ({{ summary.returning }})</option>
+            <option value="high_value" {% if segment == "high_value" %}selected{% endif %}>High Value ({{ summary.high_value }})</option>
+            <option value="inactive" {% if segment == "inactive" %}selected{% endif %}>Inactive ({{ summary.inactive }})</option>
+        </select>
+
+        <input type="date" name="date_from" value="{{ date_from }}" class="form-control" aria-label="Joined from">
+        <input type="date" name="date_to" value="{{ date_to }}" class="form-control" aria-label="Joined to">
+
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a href="{% url 'dashboard:customer_list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th>Email Status</th>
+                    <th>Orders / Paid</th>
+                    <th>Paid Total</th>
+                    <th>Segments</th>
+                    <th>Account</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in page_obj %}
+                <tr>
+                    <td>
+                        <strong>{{ customer.get_full_name|default:customer.email }}</strong>
+                        <div><small>{{ customer.email }}{% if customer.phone_number %} · {{ customer.phone_number }}{% endif %}</small></div>
+                        <div><small>Joined {{ customer.date_joined|date:"d M Y" }}</small></div>
+                    </td>
+                    <td>
+                        {% if customer.is_email_verified %}
+                            <span class="status-badge status-success">Verified</span>
+                        {% else %}
+                            <span class="status-badge status-warning">Unverified</span>
+                        {% endif %}
+                    </td>
+                    <td class="tabular-nums">{{ customer.total_order_count }} / {{ customer.completed_order_count }}</td>
+                    <td class="text-right">₹{{ customer.paid_spend|floatformat:2 }}</td>
+                    <td>
+                        <div class="table-actions">
+                            {% for seg in customer.segment_labels %}
+                                <span class="status-badge status-info">{{ seg }}</span>
+                            {% empty %}
+                                <span class="status-badge status-neutral">—</span>
+                            {% endfor %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if customer.is_active %}
+                            <span class="status-badge status-success">Active</span>
+                        {% else %}
+                            <span class="status-badge status-danger">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{% url 'dashboard:customer_detail' customer.pk %}" class="btn btn-secondary btn-sm">
+                            View
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        {% include "dashboard/components/empty_state.html" with title="No customers found" description="Try adjusting your search or filter criteria." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}&verified={{ verified|urlencode }}&segment={{ segment|urlencode }}&date_from={{ date_from|urlencode }}&date_to={{ date_to|urlencode }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&status={{ status|urlencode }}&verified={{ verified|urlencode }}&segment={{ segment|urlencode }}&date_from={{ date_from|urlencode }}&date_to={{ date_to|urlencode }}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}

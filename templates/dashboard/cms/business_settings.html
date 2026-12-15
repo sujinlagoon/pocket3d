@@ -1,0 +1,84 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Business Settings{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Business Settings</h1>
+        <p>Manage store branding, contact details, social links, currency, shipping thresholds, and checkout rules.</p>
+    </div>
+    <div class="studio-actions-row">
+        <a href="{% url 'dashboard:tax_settings' %}" class="btn btn-secondary">GST &amp; Tax Settings</a>
+        {% if request.user.is_superuser or perms.payments.change_paymentmethod %}
+        <a href="{% url 'payment_settings' %}" class="btn btn-secondary">Payment Settings</a>
+        {% endif %}
+    </div>
+</div>
+
+<section class="crud-panel form-panel">
+    <form method="POST" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.non_field_errors }}
+
+        <div class="product-form-grid">
+            {% for field in form %}
+            <div class="crud-field">
+                {% if field.field.widget.input_type == "checkbox" %}
+                    <label class="checkbox-label">
+                        {{ field }}
+                        {{ field.label }}
+                    </label>
+                {% else %}
+                    <label for="{{ field.id_for_label }}">
+                        {{ field.label }}
+                        {% if field.field.required %}<span class="required">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                {% endif %}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if can_edit %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Business Settings</button>
+        </div>
+        {% else %}
+        <p class="field-help">Read-only access. Change permission is required to save settings.</p>
+        {% endif %}
+    </form>
+</section>
+
+<section class="crud-panel">
+    <h2>Settings Audit History</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for audit in audits %}
+                <tr>
+                    <td>{{ audit.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ audit.actor.email }}</td>
+                    <td>{{ audit.summary }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">No settings changes recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

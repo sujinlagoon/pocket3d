@@ -1,0 +1,105 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}My Reviews | Pocket3D{% endblock %}
+
+{% block content %}
+<section class="container section">
+
+    <div class="account-heading">
+        <a href="{% url 'customer:dashboard' %}">&larr; My Account</a>
+        <span class="eyebrow">CUSTOMER REVIEWS</span>
+        <h1>My reviews.</h1>
+        <p>Track moderation status and update your published or pending reviews.</p>
+    </div>
+
+    <div class="reviews-list-col">
+        {% for rev in page_obj %}
+        <article class="review-card">
+            <header class="review-card-header">
+                <div>
+                    <span class="review-rating-pill">{{ rev.rating }} ★</span>
+                    <strong>{{ rev.title }}</strong>
+                    <span>— <a href="{% url 'storefront:product_detail' rev.product.slug %}#reviews">{{ rev.product.name }}</a></span>
+                </div>
+                <div class="review-meta">
+                    <span class="verified-badge">{{ rev.get_status_display }}</span>
+                    <time datetime="{{ rev.created_at|date:'c' }}">{{ rev.created_at|date:"d M Y" }}</time>
+                </div>
+            </header>
+
+            <p class="review-body">{{ rev.description|linebreaksbr }}</p>
+
+            {% if rev.status == "rejected" and rev.moderation_reason %}
+            <p class="cart-stock-error">Moderation note: {{ rev.moderation_reason }}</p>
+            {% endif %}
+
+            {% if rev.merchant_response %}
+            <div class="merchant-response">
+                <strong>Pocket3D Response</strong>
+                <p>{{ rev.merchant_response|linebreaksbr }}</p>
+            </div>
+            {% endif %}
+
+            {% if rev.edit_form %}
+            <details class="product-description">
+                <summary>Edit review</summary>
+                <form method="post" action="{% url 'reviews:edit' rev.pk %}" enctype="multipart/form-data" class="review-form" style="margin-top: 12px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="return_to" value="my_reviews">
+                    <div class="field">
+                        <label>Rating</label>
+                        {{ rev.edit_form.rating }}
+                    </div>
+                    <div class="field">
+                        <label>Title</label>
+                        {{ rev.edit_form.title }}
+                    </div>
+                    <div class="field">
+                        <label>Review</label>
+                        {{ rev.edit_form.description }}
+                    </div>
+                    {% if rev.images.all %}
+                    <div class="field">
+                        <span class="review-images-label">Current images (check to remove)</span>
+                        <div class="review-edit-thumbs">
+                            {% for img in rev.images.all %}
+                            <label class="review-edit-thumb">
+                                <img src="{{ img.image.url }}" alt="Review image">
+                                <input type="checkbox" name="remove_images" value="{{ img.pk }}"> Remove
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    <div class="field">
+                        <label>Add images (optional)</label>
+                        {{ rev.edit_form.images }}
+                    </div>
+                    <button type="submit" class="button button-dark">Save changes</button>
+                </form>
+            </details>
+            {% endif %}
+        </article>
+        {% empty %}
+        <div class="reviews-empty-state">
+            <h2>You haven't reviewed any products yet.</h2>
+            <p>Once an order is delivered, you can review your purchased items from the order detail or product page.</p>
+            <a href="{% url 'orders:list' %}" class="button button-dark">View my orders</a>
+        </div>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+        <nav class="pagination" aria-label="My reviews pagination">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}">Previous</a>
+            {% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}">Next</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

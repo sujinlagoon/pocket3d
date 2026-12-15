@@ -29,6 +29,14 @@ class Cart(TimeStampedModel):
         editable=False,
     )
 
+    applied_coupon = models.ForeignKey(
+        "promotions.Coupon",
+        on_delete=models.SET_NULL,
+        related_name="carts",
+        null=True,
+        blank=True,
+    )
+
     class Meta:
         db_table = "carts"
 

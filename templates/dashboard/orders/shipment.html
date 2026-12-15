@@ -1,1 +1,13 @@
-{% if order.shipment %}<div style="overflow-wrap:anywhere"><h3>Shipment</h3><p>Courier: {{ order.shipment.courier }}</p><p>AWB: {{ order.shipment.awb }}</p><p>Dispatched: {{ order.shipment.dispatched_at }}</p>{% if order.shipment.tracking_url %}<a href="{{ order.shipment.tracking_url }}" target="_blank" rel="noopener noreferrer">Track shipment</a>{% endif %}</div>{% elif order.status == 'shipped' or order.status == 'delivered' %}<p>Tracking details unavailable for this order.</p>{% endif %}
+{% if order.shipment %}
+<div class="alert" style="margin-bottom:14px;">
+    <div class="studio-break">
+        <strong>Shipment</strong> &middot; {{ order.shipment.courier }}
+        <div><small class="studio-mono">AWB: {{ order.shipment.awb }} &middot; Dispatched: {{ order.shipment.dispatched_at|date:"d M Y H:i" }}</small></div>
+    </div>
+    {% if order.shipment.tracking_url %}
+    <a href="{{ order.shipment.tracking_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Track shipment</a>
+    {% endif %}
+</div>
+{% elif order.status == 'shipped' or order.status == 'delivered' %}
+<p class="field-help" style="margin-bottom:12px;">Tracking details unavailable for this order.</p>
+{% endif %}

@@ -1,8 +1,9 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from core.models import TimeStampedModel
 
@@ -57,6 +58,16 @@ class Product(TimeStampedModel):
         ],
     )
 
+    offer_starts_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    offer_ends_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
     stock_quantity = models.PositiveIntegerField(
         default=0,
     )
@@ -82,6 +93,41 @@ class Product(TimeStampedModel):
         default=False,
     )
 
+    hsn_code = models.CharField(
+        max_length=8,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                regex=r"^(\d{4}|\d{6}|\d{8})$",
+                message="HSN code must be 4, 6, or 8 digits.",
+            )
+        ],
+    )
+
+    gst_rate = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal("0.00")),
+            MaxValueValidator(Decimal("100.00")),
+        ],
+    )
+
+    seo_title = models.CharField(
+        max_length=70,
+        blank=True,
+        default="",
+    )
+
+    seo_description = models.CharField(
+        max_length=160,
+        blank=True,
+        default="",
+    )
+
     class Meta:
         db_table = "products"
         ordering = ["-created_at"]
@@ -92,6 +138,10 @@ class Product(TimeStampedModel):
             ),
             models.Index(
                 fields=["status", "is_featured"]
+            ),
+            models.Index(
+                fields=["status", "-created_at"],
+                name="product_status_created_idx",
             ),
         ]
 
@@ -112,6 +162,24 @@ class Product(TimeStampedModel):
                 ),
                 name="product_valid_offer_price",
             ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(offer_starts_at__isnull=True)
+                    | models.Q(offer_ends_at__isnull=True)
+                    | models.Q(offer_ends_at__gt=models.F("offer_starts_at"))
+                ),
+                name="product_valid_offer_window",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(gst_rate__isnull=True)
+                    | (
+                        models.Q(gst_rate__gte=0)
+                        & models.Q(gst_rate__lte=100)
+                    )
+                ),
+                name="product_valid_gst_rate",
+            ),
         ]
 
     def clean(self):
@@ -127,16 +195,58 @@ class Product(TimeStampedModel):
                     "Offer price must be less than selling price."
             })
 
-    @property
-    def effective_price(self):
-        if self.offer_price is not None:
-            return self.offer_price
+        if (self.offer_starts_at is not None or self.offer_ends_at is not None) and self.offer_price is None:
+            raise ValidationError({
+                "offer_price": "Set an offer price when scheduling an offer window."
+            })
 
+        if (
+            self.offer_starts_at is not None
+            and self.offer_ends_at is not None
+            and self.offer_ends_at <= self.offer_starts_at
+        ):
+            raise ValidationError({
+                "offer_ends_at": "Offer end date must be later than offer start date."
+            })
+
+    def is_offer_active_at(self, now=None):
+        if self.offer_price is None:
+            return False
+        now = now or timezone.now()
+        if self.offer_starts_at is not None and self.offer_starts_at > now:
+            return False
+        if self.offer_ends_at is not None and self.offer_ends_at <= now:
+            return False
+        return True
+
+    def get_effective_price(self, now=None):
+        if self.is_offer_active_at(now=now):
+            return self.offer_price
         return self.price
 
     @property
+    def is_offer_active(self):
+        return self.is_offer_active_at()
+
+    @property
+    def effective_seo_title(self):
+        return (self.seo_title or "").strip() or self.name
+
+    @property
+    def effective_seo_description(self):
+        if (self.seo_description or "").strip():
+            return self.seo_description.strip()
+        if (self.short_description or "").strip():
+            return self.short_description.strip()[:160]
+        return f"{self.name} — crafted by Pocket3D."
+
+    @property
+    def effective_price(self):
+        return self.get_effective_price()
+
+    @property
     def discount_percentage(self):
-        if self.offer_price is None or not self.price:
+        if not self.is_offer_active_at() or not self.price:
             return 0
 
         discount = (
@@ -184,7 +294,7 @@ class Product(TimeStampedModel):
         has_variants = getattr(self, "pricing_has_variants", None)
         if has_variants is None:
             has_variants = self.variants.exists() if self.pk else False
-        return not has_variants and self.offer_price is not None
+        return not has_variants and self.is_offer_active_at()
 
     def __str__(self):
         return self.name

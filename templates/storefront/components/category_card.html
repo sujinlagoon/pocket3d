@@ -1,15 +1,28 @@
-<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}"
+{% load media_opt %}<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}"
    class="category-card">
 
     <div class="category-card-media">
 
         {% if category.image %}
-
+        {% webp_url category.image as cat_webp %}
+        {% if cat_webp %}
+        <picture>
+            <source srcset="{{ cat_webp }}" type="image/webp">
+            <img src="{{ category.image.url }}"
+                 alt="{{ category.name }}"
+                 loading="lazy"
+                 decoding="async"
+                 width="400"
+                 height="400">
+        </picture>
+        {% else %}
         <img src="{{ category.image.url }}"
              alt="{{ category.name }}"
              loading="lazy"
+             decoding="async"
              width="400"
              height="400">
+        {% endif %}
 
         {% else %}
 

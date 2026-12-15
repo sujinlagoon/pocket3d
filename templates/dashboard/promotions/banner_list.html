@@ -1,0 +1,192 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Promotional Banners{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+
+    <div>
+        <h1>Promotional Banners</h1>
+        <p>Schedule storefront announcement bars and homepage banners.</p>
+    </div>
+
+    {% if perms.promotions.add_promotionalbanner %}
+    <a href="{% url 'dashboard:banner_create' %}" class="btn btn-primary">
+        + Add Banner
+    </a>
+    {% endif %}
+
+</div>
+
+<div class="crud-stats">
+
+    {% include "dashboard/components/stat_card.html" with label="Total Banners" value=stats.total only %}
+    {% include "dashboard/components/stat_card.html" with label="Active Now" value=stats.active only %}
+    {% include "dashboard/components/stat_card.html" with label="Scheduled" value=stats.scheduled only %}
+
+</div>
+
+<section class="crud-panel">
+
+    <form method="GET" class="filter-bar">
+
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search banner title..."
+               aria-label="Search banners">
+
+        <select name="location" class="form-control" aria-label="Banner location">
+            <option value="">All locations</option>
+            {% for val, label in locations %}
+            <option value="{{ val }}" {% if location == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="status" class="form-control" aria-label="Banner status">
+            <option value="">All statuses</option>
+            <option value="active" {% if status == "active" %}selected{% endif %}>Active</option>
+            <option value="scheduled" {% if status == "scheduled" %}selected{% endif %}>Scheduled</option>
+            <option value="expired" {% if status == "expired" %}selected{% endif %}>Expired</option>
+            <option value="inactive" {% if status == "inactive" %}selected{% endif %}>Inactive</option>
+        </select>
+
+        <button class="btn btn-primary" type="submit">Search</button>
+        <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">Reset</a>
+
+    </form>
+
+    <div class="table-responsive">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Banner</th>
+                    <th>Location</th>
+                    <th>Priority</th>
+                    <th>Schedule</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for banner in page_obj %}
+
+                <tr>
+
+                    <td>
+                        <div class="category-cell">
+                            {% if banner.image %}
+                                <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="category-image" loading="lazy">
+                            {% endif %}
+                            <div>
+                                <strong>{{ banner.title }}</strong>
+                                {% if banner.cta_text %}
+                                    <div><small>{{ banner.cta_text }} → {{ banner.destination_url }}</small></div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+
+                    <td>{{ banner.get_location_display }}</td>
+
+                    <td>{{ banner.display_priority }}</td>
+
+                    <td>
+                        {% if banner.starts_at %}
+                            <div><small>From {{ banner.starts_at|date:"d M Y H:i" }}</small></div>
+                        {% endif %}
+                        {% if banner.ends_at %}
+                            <div><small>Until {{ banner.ends_at|date:"d M Y H:i" }}</small></div>
+                        {% else %}
+                            <small>No end date</small>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if banner.status_label == "Active" %}
+                            <span class="status-badge status-success">Active</span>
+                        {% elif banner.status_label == "Scheduled" %}
+                            <span class="status-badge status-info">Scheduled</span>
+                        {% elif banner.status_label == "Expired" %}
+                            <span class="status-badge status-danger">Expired</span>
+                        {% else %}
+                            <span class="status-badge status-neutral">{{ banner.status_label }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="table-actions">
+                            {% if perms.promotions.change_promotionalbanner %}
+                            <a class="btn btn-secondary btn-sm"
+                               href="{% url 'dashboard:banner_update' banner.pk %}">
+                                Edit
+                            </a>
+
+                            <form method="post" action="{% url 'dashboard:banner_toggle' banner.pk %}">
+                                {% csrf_token %}
+                                {% if banner.is_active %}
+                                    <button type="submit" name="action" value="deactivate" class="btn btn-secondary btn-sm">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit" name="action" value="activate" class="btn btn-primary btn-sm">
+                                        Activate
+                                    </button>
+                                {% endif %}
+                            </form>
+                            {% endif %}
+
+                            {% if perms.promotions.delete_promotionalbanner %}
+                            <a class="btn btn-danger btn-sm"
+                               href="{% url 'dashboard:banner_delete' banner.pk %}">
+                                Delete
+                            </a>
+                            {% endif %}
+                        </div>
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="6">
+                        {% include "dashboard/components/empty_state.html" with title="No banners found" description="Create a promotional banner or adjust your filters." only %}
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.previous_page_number }}&search={{ search|urlencode }}&location={{ location|urlencode }}&status={{ status|urlencode }}">
+            Previous
+        </a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm"
+           href="?page={{ page_obj.next_page_number }}&search={{ search|urlencode }}&location={{ location|urlencode }}&status={{ status|urlencode }}">
+            Next
+        </a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

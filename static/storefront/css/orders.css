@@ -1,1 +1,129 @@
-.p3orders{max-width:1100px;margin:auto;padding:48px 24px 72px}.p3orders h1{font-size:clamp(30px,5vw,48px);margin:20px 0 8px}.p3orders h2{font-size:20px;margin:0 0 12px}.p3orders p{color:var(--color-muted);margin:8px 0}.p3order-card,.p3order-panel{background:#fff;border:1px solid var(--color-border);border-radius:16px;padding:24px;margin:20px 0}.p3order-card,.p3order-line{display:flex;justify-content:space-between;gap:20px;align-items:flex-start}.p3order-line{padding:16px 0;border-bottom:1px solid var(--color-border)}.p3order-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:20px}.p3order-progress{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;list-style:none;padding:0}.p3order-progress li{padding:12px;background:#eee9e0;border-radius:8px}.p3order-progress .complete{background:#e3f4e9;color:#17633b}.p3order-reference{overflow-wrap:anywhere}.p3order-pages{display:flex;gap:20px;justify-content:center}@media(max-width:650px){.p3orders{padding:24px 16px}.p3order-grid{grid-template-columns:1fr;gap:0}.p3order-card{flex-direction:column}.p3order-progress{grid-template-columns:1fr 1fr}}
+/* ======================================================
+   Pocket3D Design 2.0 — Customer Orders & Tracking
+   ====================================================== */
+
+.p3orders {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 44px 24px 72px;
+}
+
+.p3orders h1 {
+    font-size: clamp(32px, 4.8vw, 52px);
+    letter-spacing: -0.04em;
+    margin: 14px 0 8px;
+}
+
+.p3orders h2 {
+    font-size: 20px;
+    margin: 0 0 14px;
+    letter-spacing: -0.02em;
+}
+
+.p3orders p {
+    color: var(--color-muted);
+    margin: 8px 0;
+}
+
+.p3order-card,
+.p3order-panel {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    margin: 18px 0;
+    box-shadow: var(--shadow-xs);
+}
+
+.p3order-card {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: center;
+    transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.p3order-card:hover {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-sm);
+}
+
+.p3order-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    align-items: flex-start;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.p3order-line:last-child {
+    border-bottom: 0;
+}
+
+.p3order-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 20px;
+    align-items: start;
+}
+
+.p3order-progress {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+    padding: 0;
+    margin: 18px 0;
+}
+
+.p3order-progress li {
+    padding: 12px 14px;
+    background: var(--color-soft);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.p3order-progress .complete {
+    background: var(--color-success-bg);
+    border-color: rgba(30, 122, 70, 0.25);
+    color: var(--color-success);
+}
+
+.p3order-reference {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.p3order-pages {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: center;
+    margin-top: 24px;
+}
+
+@media (max-width: 768px) {
+
+    .p3orders {
+        padding: 24px 16px 48px;
+    }
+
+    .p3order-grid {
+        grid-template-columns: 1fr;
+        gap: 0;
+    }
+
+    .p3order-card {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .p3order-progress {
+        grid-template-columns: 1fr 1fr;
+    }
+
+}

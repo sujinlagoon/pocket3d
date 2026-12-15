@@ -7,7 +7,7 @@ def wishlist_context(request):
 
     if match and match.namespace not in (
         "storefront", "customer", "cart", "wishlist",
-        "addresses", "checkout", "orders",
+        "addresses", "checkout", "orders", "reviews", "notifications",
     ):
 
         return {

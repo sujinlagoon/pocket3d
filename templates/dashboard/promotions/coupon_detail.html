@@ -1,0 +1,165 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}{{ coupon.code }}{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+
+    <div>
+        <a href="{% url 'dashboard:coupon_list' %}">&larr; All Coupons</a>
+        <h1>{{ coupon.code }} — {{ coupon.name }}</h1>
+        <p>{{ coupon.description|default:"No description provided." }}</p>
+    </div>
+
+    <div class="table-actions">
+        {% if perms.promotions.change_coupon %}
+        <a href="{% url 'dashboard:coupon_update' coupon.pk %}" class="btn btn-primary">
+            Edit Coupon
+        </a>
+
+        <form method="post" action="{% url 'dashboard:coupon_toggle' coupon.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="detail">
+            {% if coupon.is_active %}
+                <button type="submit" name="action" value="deactivate" class="btn btn-secondary">
+                    Deactivate
+                </button>
+            {% else %}
+                <button type="submit" name="action" value="activate" class="btn btn-primary">
+                    Activate
+                </button>
+            {% endif %}
+        </form>
+        {% endif %}
+
+        {% if perms.promotions.delete_coupon and can_delete %}
+        <a href="{% url 'dashboard:coupon_delete' coupon.pk %}" class="btn btn-danger">
+            Delete
+        </a>
+        {% endif %}
+    </div>
+
+</div>
+
+<div class="crud-stats">
+
+    {% include "dashboard/components/stat_card.html" with label="Status" value=coupon.status_label only %}
+    {% include "dashboard/components/stat_card.html" with label="Completed Redemptions" value=redeemed_count only %}
+    {% include "dashboard/components/stat_card.html" with label="Reserved (Pending)" value=reserved_count only %}
+
+</div>
+
+<section class="crud-panel" style="margin-bottom: 24px;">
+
+    <h2>Rules &amp; Eligibility</h2>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <tbody>
+                <tr>
+                    <th>Discount</th>
+                    <td>
+                        {% if coupon.discount_type == "percentage" %}
+                            {{ coupon.discount_value|floatformat:2 }}%
+                        {% else %}
+                            ₹{{ coupon.discount_value|floatformat:2 }}
+                        {% endif %}
+                        {% if coupon.maximum_discount_amount %}
+                            (Max ₹{{ coupon.maximum_discount_amount|floatformat:2 }})
+                        {% endif %}
+                    </td>
+                    <th>Minimum Purchase</th>
+                    <td>₹{{ coupon.minimum_purchase_amount|floatformat:2 }}</td>
+                </tr>
+                <tr>
+                    <th>Global Usage Limit</th>
+                    <td>{{ coupon.global_usage_limit|default:"Unlimited" }}</td>
+                    <th>Per-Customer Limit</th>
+                    <td>{{ coupon.per_customer_usage_limit|default:"Unlimited" }}</td>
+                </tr>
+                <tr>
+                    <th>First Order Only</th>
+                    <td>{{ coupon.first_order_only|yesno:"Yes,No" }}</td>
+                    <th>Released Reservations</th>
+                    <td>{{ released_count }}</td>
+                </tr>
+                <tr>
+                    <th>Starts At</th>
+                    <td>{{ coupon.starts_at|date:"d M Y H:i"|default:"Immediate" }}</td>
+                    <th>Expires At</th>
+                    <td>{{ coupon.expires_at|date:"d M Y H:i"|default:"No expiry" }}</td>
+                </tr>
+                <tr>
+                    <th>Scope</th>
+                    <td colspan="3">
+                        {{ coupon.get_eligibility_scope_display }}
+                        {% if coupon.eligibility_scope == "products" %}
+                            — {% for p in coupon.eligible_products.all %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        {% elif coupon.eligibility_scope == "categories" %}
+                            — {% for c in coupon.eligible_categories.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                        {% endif %}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</section>
+
+<section class="crud-panel">
+
+    <h2>Redemption History</h2>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Discount</th>
+                    <th>Status</th>
+                    <th>Reserved At</th>
+                    <th>Redeemed At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in page_obj %}
+                <tr>
+                    <td>
+                        <a href="{% url 'studio_orders:detail' r.order_id %}">
+                            <strong>{{ r.order.order_number }}</strong>
+                        </a>
+                    </td>
+                    <td>{{ r.user.email }}</td>
+                    <td>₹{{ r.discount_amount|floatformat:2 }}</td>
+                    <td>{{ r.get_status_display }}</td>
+                    <td>{{ r.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ r.redeemed_at|date:"d M Y H:i"|default:"—" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        {% include "dashboard/components/empty_state.html" with title="No redemptions yet" description="Orders using this coupon will appear here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+
+</section>
+
+{% endblock %}

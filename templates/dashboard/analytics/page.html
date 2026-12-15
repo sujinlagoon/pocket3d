@@ -1,7 +1,323 @@
-{% extends 'dashboard/layouts/base.html' %}{% load static %}
-{% block title %}Analytics{% endblock %}{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/analytics.css' %}">{% endblock %}
-{% block content %}<section class="analytics"><h1>Business analytics</h1><p>Order creation date cohort · INR · current payment status</p><nav class="analytics-presets" aria-label="Date presets"><a href="?period=today">Today</a><a href="?period=week">This week</a><a href="?period=month">This month</a><a href="?period=year">This year</a></nav><form method="get" class="analytics-filter"><label>From <input type="date" name="start" value="{{ start|date:'Y-m-d' }}" required></label><label>To <input type="date" name="end" value="{{ end|date:'Y-m-d' }}" required></label><button>Apply</button><button name="export" value="csv">Export CSV (Excel compatible)</button><button name="export" value="xlsx">Export Excel</button></form>
-<div class="analytics-grid"><article>Paid order value<strong>₹{{ revenue }}</strong></article><article>Refunded order value<strong>₹{{ refunds }}</strong></article><article>COD outstanding<strong>₹{{ due }}</strong></article><article>Orders / paid<strong>{{ order_count }} / {{ paid_count }}</strong></article><article>Cancelled orders<strong>{{ cancelled }}</strong></article><article>Paying customers<strong>{{ customers }}</strong></article><article>Known estimated product cost<strong>₹{{ cost }}</strong></article><article>Estimated merchandise margin<strong>{% if missing %}Unavailable{% else %}₹{{ profit }}{% endif %}</strong></article></div><p>Uses current product print specifications, not historical actual expenses. Excludes shipping and gateway costs from margin calculation. Missing cost units: {{ missing }}. Refunds are grouped by original order date, not refund date.</p>
-<h2>Daily paid order value</h2><div class="analytics-bars">{% for row in daily %}<div><span>{{ row.created_at__date|date:"d M" }}</span><meter min="0" max="100" value="{{ row.percent }}" aria-label="{{ row.created_at__date }}: INR {{ row.amount }}"></meter><span>₹{{ row.amount }}</span></div>{% empty %}<p>No paid orders</p>{% endfor %}</div><div class="analytics-scroll"><table><thead><tr><th>Date</th><th>Value (INR)</th></tr></thead><tbody>{% for row in daily %}<tr><td>{{ row.created_at__date }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="2">No paid orders</td></tr>{% endfor %}</tbody></table></div>
-<h2>Payment methods</h2><div class="analytics-scroll"><table><tr><th>Method</th><th>Orders</th><th>Value (INR)</th></tr>{% for row in methods %}<tr><td>{{ row.payment_method }}</td><td>{{ row.count }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="3">No paid orders</td></tr>{% endfor %}</table></div>
-<h2>Top products and variants</h2><div class="analytics-scroll"><table><tr><th>Product</th><th>Variant SKU</th><th>Units</th><th>Value (INR)</th></tr>{% for row in best %}<tr><td>{{ row.product_name }}</td><td>{{ row.variant_sku|default:'—' }}</td><td>{{ row.units }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="4">No paid orders</td></tr>{% endfor %}</table></div><h2>Sales by current category</h2><div class="analytics-scroll"><table><tr><th>Category</th><th>Value (INR)</th></tr>{% for row in categories %}<tr><td>{{ row.product__category__name }}</td><td>{{ row.amount }}</td></tr>{% empty %}<tr><td colspan="2">No paid orders</td></tr>{% endfor %}</table></div><h2>Current inventory (not date filtered)</h2><p>Low stock SKUs: {{ low_count }} · Out of stock SKUs: {{ out_count }}</p><div class="analytics-scroll"><table><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Status</th></tr>{% for row in inventory %}<tr><td>{{ row.name }}</td><td>{{ row.sku }}</td><td>{{ row.quantity }}</td><td>{{ row.state }}</td></tr>{% empty %}<tr><td colspan="4">No active products</td></tr>{% endfor %}</table></div></section>{% endblock %}
+{% extends 'dashboard/layouts/base.html' %}
+{% load static %}
+
+{% block title %}Analytics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'dashboard/css/pages/analytics.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Business analytics</h1>
+        <p>Order creation date cohort &middot; INR &middot; current payment status.</p>
+    </div>
+
+    <nav class="analytics-presets" aria-label="Date presets">
+        <a href="?period=today" class="btn btn-secondary btn-sm">Today</a>
+        <a href="?period=week" class="btn btn-secondary btn-sm">This week</a>
+        <a href="?period=month" class="btn btn-secondary btn-sm">This month</a>
+        <a href="?period=year" class="btn btn-secondary btn-sm">This year</a>
+    </nav>
+</div>
+
+<section class="crud-panel analytics-toolbar">
+    <form method="get" class="analytics-filter">
+        <label>
+            From
+            <input type="date" name="start" value="{{ start|date:'Y-m-d' }}" required>
+        </label>
+        <label>
+            To
+            <input type="date" name="end" value="{{ end|date:'Y-m-d' }}" required>
+        </label>
+        <button type="submit" class="btn btn-primary">Apply</button>
+        <button type="submit" name="export" value="csv" class="btn btn-secondary">Export CSV (Excel compatible)</button>
+        <button type="submit" name="export" value="xlsx" class="btn btn-secondary">Export Excel</button>
+    </form>
+</section>
+
+<div class="analytics-grid">
+    <article class="stat-card"><span class="stat-label">Paid order value</span><strong class="stat-value tabular-nums">₹{{ revenue }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Refunded order value</span><strong class="stat-value tabular-nums">₹{{ refunds }}</strong></article>
+    <article class="stat-card"><span class="stat-label">COD outstanding</span><strong class="stat-value tabular-nums">₹{{ due }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Orders / paid</span><strong class="stat-value tabular-nums">{{ order_count }} / {{ paid_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Cancelled orders</span><strong class="stat-value tabular-nums">{{ cancelled }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Paying customers</span><strong class="stat-value tabular-nums">{{ customers }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Known estimated product cost</span><strong class="stat-value tabular-nums">₹{{ cost }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Estimated merchandise margin</span><strong class="stat-value tabular-nums">{% if missing %}Unavailable{% else %}₹{{ profit }}{% endif %}</strong></article>
+</div>
+
+<p class="field-help" style="margin-bottom:22px;">
+    Uses current product print specifications, not historical actual expenses. Excludes shipping and gateway costs from margin calculation. Missing cost units: {{ missing }}. Refunds are grouped by original order date, not refund date.
+</p>
+
+<h2 class="analytics-section-title">Marketing &amp; Coupon Analytics</h2>
+<div class="analytics-grid">
+    <article class="stat-card"><span class="stat-label">Completed coupon redemptions</span><strong class="stat-value tabular-nums">{{ coupon_completed_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Paid coupon revenue</span><strong class="stat-value tabular-nums">₹{{ coupon_paid_revenue }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Paid coupon discounts</span><strong class="stat-value tabular-nums">₹{{ coupon_paid_discounts }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Redeemed coupon discounts</span><strong class="stat-value tabular-nums">₹{{ coupon_total_discounts }}</strong></article>
+    <article class="stat-card"><span class="stat-label">COD due coupon orders</span><strong class="stat-value tabular-nums">{{ coupon_cod_due_count }} (₹{{ coupon_cod_due_revenue }})</strong></article>
+    <article class="stat-card"><span class="stat-label">Pending / reserved coupons</span><strong class="stat-value tabular-nums">{{ coupon_pending_count }} / {{ coupon_reserved_count }} (₹{{ coupon_pending_value }})</strong></article>
+    <article class="stat-card"><span class="stat-label">Cancelled coupon orders</span><strong class="stat-value tabular-nums">{{ coupon_cancelled_count }} (₹{{ coupon_cancelled_value }})</strong></article>
+    <article class="stat-card"><span class="stat-label">Refunded coupon orders</span><strong class="stat-value tabular-nums">{{ coupon_refunded_count }} (₹{{ coupon_refunded_value }})</strong></article>
+</div>
+
+<section class="crud-panel">
+    <h2>Popular Coupon Codes</h2>
+    <p class="field-help" style="margin:0 0 14px;">
+        Redemption status totals in cohort: Redeemed {{ coupon_completed_count }} &middot; Reserved (pending) {{ coupon_reserved_count }} &middot; Released {{ coupon_released_count }}. Reserved usage is excluded from completed redemptions and paid revenue.
+    </p>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Coupon code</th>
+                    <th class="text-right">Completed redemptions</th>
+                    <th class="text-right">Reserved</th>
+                    <th class="text-right">Paid orders</th>
+                    <th class="text-right">Paid revenue (INR)</th>
+                    <th class="text-right">Redeemed discount (INR)</th>
+                    <th class="text-right">Cancelled</th>
+                    <th class="text-right">Refunded</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in popular_coupons %}
+                <tr>
+                    <td><strong class="studio-mono">{{ row.coupon_code }}</strong></td>
+                    <td class="text-right">{{ row.completed_redemptions }}</td>
+                    <td class="text-right">{{ row.reserved_count }}</td>
+                    <td class="text-right">{{ row.paid_orders }}</td>
+                    <td class="text-right">{{ row.paid_revenue }}</td>
+                    <td class="text-right">{{ row.redeemed_discount }}</td>
+                    <td class="text-right">{{ row.cancelled_count }}</td>
+                    <td class="text-right">{{ row.refunded_count }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">No completed coupon redemptions</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<h2 class="analytics-section-title">Reviews &amp; Ratings</h2>
+<div class="analytics-grid">
+    <article class="stat-card"><span class="stat-label">Total reviews</span><strong class="stat-value tabular-nums">{{ review_total_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Approved reviews</span><strong class="stat-value tabular-nums">{{ review_approved_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Pending moderation</span><strong class="stat-value tabular-nums">{{ review_pending_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Rejected reviews</span><strong class="stat-value tabular-nums">{{ review_rejected_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Reviews in date range</span><strong class="stat-value tabular-nums">{{ review_cohort_count }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Average approved rating</span><strong class="stat-value tabular-nums">{{ review_avg_rating }} / 5.00</strong></article>
+</div>
+
+<section class="crud-panel">
+    <h2>Product rating summary</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th class="text-right">Approved reviews</th>
+                    <th class="text-right">Average rating</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in product_rating_summary %}
+                <tr>
+                    <td><strong>{{ row.product__name }}</strong></td>
+                    <td><span class="studio-mono">{{ row.product__sku }}</span></td>
+                    <td class="text-right">{{ row.review_count }}</td>
+                    <td class="text-right">{{ row.avg_rating }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4">No approved product reviews yet</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<h2 class="analytics-section-title">Customer segmentation</h2>
+<div class="analytics-grid">
+    <article class="stat-card"><span class="stat-label">Total customers</span><strong class="stat-value tabular-nums">{{ customer_segments.total }}</strong></article>
+    <article class="stat-card"><span class="stat-label">New (0 completed)</span><strong class="stat-value tabular-nums">{{ customer_segments.new }}</strong></article>
+    <article class="stat-card"><span class="stat-label">With completed purchases</span><strong class="stat-value tabular-nums">{{ customer_segments.completed }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Returning (2+ paid)</span><strong class="stat-value tabular-nums">{{ customer_segments.returning }}</strong></article>
+    <article class="stat-card"><span class="stat-label">High-value (&ge; ₹{{ customer_segments.high_value_threshold }})</span><strong class="stat-value tabular-nums">{{ customer_segments.high_value }}</strong></article>
+    <article class="stat-card"><span class="stat-label">Inactive ({{ customer_segments.inactive_days }}+ days / disabled)</span><strong class="stat-value tabular-nums">{{ customer_segments.inactive }}</strong></article>
+</div>
+
+<div class="studio-detail-grid">
+    <section class="crud-panel">
+        <h2>Daily Paid Order Value</h2>
+        <div class="analytics-bars">
+            {% for row in daily %}
+            <div class="analytics-bar-row">
+                <span>{{ row.created_at__date|date:"d M" }}</span>
+                <meter min="0" max="100" value="{{ row.percent }}" aria-label="{{ row.created_at__date }}: INR {{ row.amount }}"></meter>
+                <span class="text-right">₹{{ row.amount }}</span>
+            </div>
+            {% empty %}
+            <p class="field-help">No paid orders in selected range.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="crud-panel">
+        <h2>Daily Values Table</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th class="text-right">Value (INR)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in daily %}
+                    <tr>
+                        <td class="tabular-nums">{{ row.created_at__date }}</td>
+                        <td class="text-right">{{ row.amount }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2">No paid orders</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<div class="studio-detail-grid">
+    <section class="crud-panel">
+        <h2>Payment Methods</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Method</th>
+                        <th class="text-right">Orders</th>
+                        <th class="text-right">Value (INR)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in methods %}
+                    <tr>
+                        <td>{{ row.payment_method|upper }}</td>
+                        <td class="text-right">{{ row.count }}</td>
+                        <td class="text-right">{{ row.amount }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3">No paid orders</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="crud-panel">
+        <h2>Sales by Current Category</h2>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Category</th>
+                        <th class="text-right">Value (INR)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in categories %}
+                    <tr>
+                        <td>{{ row.product__category__name }}</td>
+                        <td class="text-right">{{ row.amount }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="2">No paid orders</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+
+<section class="crud-panel">
+    <h2>Top Products &amp; Variants</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Variant SKU</th>
+                    <th class="text-right">Units</th>
+                    <th class="text-right">Value (INR)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in best %}
+                <tr>
+                    <td><strong>{{ row.product_name }}</strong></td>
+                    <td><span class="studio-mono">{{ row.variant_sku|default:'—' }}</span></td>
+                    <td class="text-right">{{ row.units }}</td>
+                    <td class="text-right">{{ row.amount }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No paid orders</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="crud-panel">
+    <div class="studio-section-head">
+        <h2>Current Inventory (not date filtered)</h2>
+        <div class="studio-actions-row">
+            <span class="status-badge status-warning">Low stock SKUs: {{ low_count }}</span>
+            <span class="status-badge status-danger">Out of stock SKUs: {{ out_count }}</span>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>SKU</th>
+                    <th class="text-right">Stock</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in inventory %}
+                <tr>
+                    <td><strong>{{ row.name }}</strong></td>
+                    <td><span class="studio-mono">{{ row.sku }}</span></td>
+                    <td class="text-right">{{ row.quantity }}</td>
+                    <td>
+                        {% if row.state == "Out of stock" %}
+                            <span class="status-badge status-danger">{{ row.state }}</span>
+                        {% elif row.state == "Low stock" %}
+                            <span class="status-badge status-warning">{{ row.state }}</span>
+                        {% else %}
+                            <span class="status-badge status-success">{{ row.state }}</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4">No active products</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

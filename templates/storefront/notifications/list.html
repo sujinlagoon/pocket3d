@@ -1,0 +1,84 @@
+{% extends "storefront/layouts/base.html" %}
+
+{% block title %}Notifications | Pocket3D{% endblock %}
+
+{% block content %}
+<section class="container section">
+
+    <div class="account-heading" style="display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;">
+        <div>
+            <a href="{% url 'customer:dashboard' %}">&larr; My Account</a>
+            <span class="eyebrow" style="display:block;margin-top:8px;">NOTIFICATION CENTER</span>
+            <h1>Notifications.</h1>
+            <p>{{ unread_count }} unread notification{{ unread_count|pluralize }}</p>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+            {% if unread_only %}
+                <a href="{% url 'notifications:list' %}" class="button button-outline">Show all</a>
+            {% else %}
+                <a href="?filter=unread" class="button button-outline">Unread only</a>
+            {% endif %}
+
+            {% if unread_count %}
+            <form method="post" action="{% url 'notifications:mark_all_read' %}">
+                {% csrf_token %}
+                <button type="submit" class="button button-dark">Mark all as read</button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="reviews-list-col" style="margin-top:24px;">
+        {% for item in page_obj %}
+        <article class="review-card" {% if not item.is_read %}style="border-color:var(--color-accent);"{% endif %}>
+            <header class="review-card-header">
+                <div>
+                    {% if not item.is_read %}
+                        <span class="verified-badge">Unread</span>
+                    {% endif %}
+                    <strong>{{ item.title }}</strong>
+                </div>
+                <time datetime="{{ item.created_at|date:'c' }}" style="font-size:12px;color:var(--color-muted);">
+                    {{ item.created_at|date:"d M Y H:i" }}
+                </time>
+            </header>
+
+            <p class="review-body">{{ item.message }}</p>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px;">
+                {% if item.safe_action_url %}
+                <a href="{{ item.safe_action_url }}" class="text-link">View details &rarr;</a>
+                {% endif %}
+
+                {% if not item.is_read %}
+                <form method="post" action="{% url 'notifications:mark_read' item.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="cart-text-button">Mark as read</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% empty %}
+        <div class="reviews-empty-state">
+            <h2>No notifications yet.</h2>
+            <p>Order updates, shipping alerts, and account security notices will appear here.</p>
+            <a href="{% url 'storefront:shop' %}" class="button button-dark">Explore collection</a>
+        </div>
+        {% endfor %}
+
+        {% if page_obj.has_other_pages %}
+        <nav class="pagination" aria-label="Notification pagination">
+            {% if page_obj.has_previous %}
+            <a href="?page={{ page_obj.previous_page_number }}{% if unread_only %}&filter=unread{% endif %}">Previous</a>
+            {% endif %}
+            <span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if unread_only %}&filter=unread{% endif %}">Next</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </div>
+
+</section>
+{% endblock %}

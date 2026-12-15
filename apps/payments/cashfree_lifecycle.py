@@ -14,6 +14,11 @@ from apps.payments.models import PaymentAttempt
 from apps.payments.online_models import GatewayObservation
 from apps.payments.cart_cleanup import cleanup_paid_cart
 from apps.payments.gateways.cashfree_checkout import call, validate, GatewayError
+from apps.payments.gateways.config import active_gateway_mode, gateway_runtime_allowed
+from apps.promotions.services import (
+    finalize_coupon_redemption,
+    release_coupon_redemption,
+)
 
 
 def signature_valid(raw, timestamp, signature, secret):
@@ -36,22 +41,35 @@ def apply_state(attempt_id, result):
         raise GatewayError('Payment attempt mismatch.')
     GatewayObservation.objects.get_or_create(attempt=attempt,state=state)
     if state == 'PAID':
+        newly_paid = False
         if order.status == 'pending_payment' and order.inventory_status == 'reserved':
             order.status = 'confirmed'
             order.payment_status = 'paid'
             order.inventory_status = 'committed'
             order.save(update_fields=['status','payment_status','inventory_status','updated_at'])
+            newly_paid = True
         if order.payment_status == 'refunded' and order.status == 'cancelled':
             return order
         if order.payment_status != 'paid':
             raise GatewayError('Paid order requires manual reconciliation.')
         attempt.status = 'paid'
+        finalize_coupon_redemption(order)
         cleanup_paid_cart(order)
+        if order.tax_enabled:
+            from apps.orders.invoice_service import issue_tax_invoice_for_order
+            issue_tax_invoice_for_order(order)
+        if newly_paid:
+            from apps.notifications.events import notify_order_confirmed, notify_payment_paid
+            notify_payment_paid(order)
+            notify_order_confirmed(order)
     elif state in ('EXPIRED','TERMINATED') and order.status == 'pending_payment':
         release_order_inventory(order)
+        release_coupon_redemption(order)
         order.status = 'expired'
         order.save(update_fields=['status','updated_at'])
         attempt.status = 'failed'
+        from apps.notifications.events import notify_payment_expired
+        notify_payment_expired(order)
     elif state == 'ACTIVE' and order.status == 'pending_payment' and result.get('payment_session_id'):
         attempt.status = 'session_created'
     attempt.save(update_fields=['status','updated_at'])
@@ -61,12 +79,18 @@ def apply_state(attempt_id, result):
 @csrf_exempt
 @require_POST
 def webhook(request):
-    if not settings.DEBUG:
+    allow_live = config('PAYMENTS_ALLOW_LIVE', default=False, cast=bool)
+    allow_sandbox = settings.DEBUG or config('PAYMENTS_ALLOW_SANDBOX', default=False, cast=bool)
+    if not allow_live and not allow_sandbox:
         return HttpResponse(status=404)
+    mode = active_gateway_mode('cashfree', default='live' if (not settings.DEBUG and allow_live) else 'test')
+    if not gateway_runtime_allowed('cashfree', mode):
+        return HttpResponse(status=404)
+    secret_env = 'CASHFREE_LIVE_SECRET_KEY' if mode == 'live' else 'CASHFREE_TEST_SECRET_KEY'
     raw = request.body
     if len(raw) > 262144:
         return HttpResponse(status=413)
-    if not signature_valid(raw, request.headers.get('x-webhook-timestamp',''), request.headers.get('x-webhook-signature',''), config('CASHFREE_TEST_SECRET_KEY',default='')):
+    if not signature_valid(raw, request.headers.get('x-webhook-timestamp',''), request.headers.get('x-webhook-signature',''), config(secret_env,default='')):
         return HttpResponse(status=403)
     try:
         event = json.loads(raw)
@@ -77,7 +101,7 @@ def webhook(request):
         return HttpResponse(status=400)
     try:
         attempt = PaymentAttempt.objects.get(gateway='cashfree',provider_order_id=pid)
-        apply_state(attempt.pk, call('/'+pid))
+        apply_state(attempt.pk, call('/'+pid, mode=mode))
     except PaymentAttempt.DoesNotExist:
         return HttpResponse(status=404)
     except (GatewayError, PaymentAttempt.MultipleObjectsReturned):

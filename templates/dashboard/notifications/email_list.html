@@ -1,0 +1,122 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Email Delivery Logs{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Email Delivery Logs</h1>
+        <p>Inspect transactional, security, and promotional email status and retry failed outbox messages.</p>
+    </div>
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Total Emails" value=stats.total only %}
+    {% include "dashboard/components/stat_card.html" with label="Delivered" value=stats.sent only %}
+    {% include "dashboard/components/stat_card.html" with label="Failed" value=stats.failed only %}
+</div>
+
+<section class="crud-panel">
+    <form method="GET" class="filter-bar">
+        <input type="search"
+               name="search"
+               value="{{ search }}"
+               class="form-control"
+               placeholder="Search recipient, event, or subject..."
+               aria-label="Search email logs">
+
+        <select name="status" class="form-control" aria-label="Delivery status">
+            <option value="">All statuses</option>
+            {% for val, label in statuses %}
+            <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="category" class="form-control" aria-label="Category">
+            <option value="">All categories</option>
+            {% for val, label in categories %}
+            <option value="{{ val }}" {% if category == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="btn btn-primary" type="submit">Filter</button>
+        <a href="{% url 'dashboard:email_log_list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Recipient</th>
+                    <th>Event &amp; Subject</th>
+                    <th>Category</th>
+                    <th>Status</th>
+                    <th class="text-right">Attempts</th>
+                    <th>Created</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in page_obj %}
+                <tr>
+                    <td class="studio-break">{{ log.recipient_email }}</td>
+                    <td>
+                        <strong>{{ log.event_type }}</strong>
+                        <div class="studio-break"><small>{{ log.subject }}</small></div>
+                    </td>
+                    <td>{{ log.get_category_display }}</td>
+                    <td>
+                        {% if log.status == "sent" %}
+                            <span class="status-badge status-success">Sent</span>
+                        {% elif log.status == "failed" %}
+                            <span class="status-badge status-danger">{{ log.get_status_display }}</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ log.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-right">{{ log.attempt_count }} / {{ log.max_attempts }}</td>
+                    <td class="tabular-nums">{{ log.created_at|date:"d M Y H:i" }}</td>
+                    <td class="text-right">
+                        <a href="{% url 'dashboard:email_log_detail' log.pk %}" class="btn btn-secondary btn-sm">
+                            Inspect
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7">
+                        {% include "dashboard/components/empty_state.html" with title="No email logs found" description="Queued and sent email deliveries will appear here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        <span class="tabular-nums">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <div class="pagination-controls">
+            {% if page_obj.has_previous %}
+            <a class="btn btn-secondary btn-sm"
+               href="?page={{ page_obj.previous_page_number }}&amp;search={{ search|urlencode }}&amp;status={{ status|urlencode }}&amp;category={{ category|urlencode }}">
+                &larr; Previous
+            </a>
+            {% else %}
+            <span class="btn btn-secondary btn-sm" aria-disabled="true">&larr; Previous</span>
+            {% endif %}
+            {% if page_obj.has_next %}
+            <a class="btn btn-secondary btn-sm"
+               href="?page={{ page_obj.next_page_number }}&amp;search={{ search|urlencode }}&amp;status={{ status|urlencode }}&amp;category={{ category|urlencode }}">
+                Next &rarr;
+            </a>
+            {% else %}
+            <span class="btn btn-secondary btn-sm" aria-disabled="true">Next &rarr;</span>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Operational Alerts{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Operational Alerts</h1>
+        <p>{{ unread_count }} unread alert{{ unread_count|pluralize }} for your studio account.</p>
+    </div>
+
+    <div class="table-actions">
+        {% if unread_only %}
+            <a href="{% url 'dashboard:staff_notifications' %}" class="btn btn-secondary">Show All</a>
+        {% else %}
+            <a href="?filter=unread" class="btn btn-secondary">Unread Only</a>
+        {% endif %}
+
+        {% if unread_count %}
+        <form method="post" action="{% url 'dashboard:staff_notification_read_all' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">Mark All Read</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<section class="crud-panel">
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Alert</th>
+                    <th>Type</th>
+                    <th>Status</th>
+                    <th>Received</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in page_obj %}
+                <tr>
+                    <td>
+                        <strong>{{ item.title }}</strong>
+                        <div><small>{{ item.message }}</small></div>
+                    </td>
+                    <td>{{ item.notification_type }}</td>
+                    <td>
+                        {% if item.is_read %}
+                            <span class="status-badge status-neutral">Read</span>
+                        {% else %}
+                            <span class="status-badge status-info">Unread</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ item.created_at|date:"d M Y H:i" }}</td>
+                    <td>
+                        <div class="table-actions">
+                            {% if item.safe_action_url %}
+                            <a href="{{ item.safe_action_url }}" class="btn btn-secondary btn-sm">Open</a>
+                            {% endif %}
+                            {% if not item.is_read %}
+                            <form method="post" action="{% url 'dashboard:staff_notification_read' item.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-primary btn-sm">Mark Read</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="5">
+                        {% include "dashboard/components/empty_state.html" with title="No operational alerts" description="Low stock, cancellation, and refund alerts will appear here." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}{% if unread_only %}&filter=unread{% endif %}">Previous</a>
+        {% endif %}
+        <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+        <a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}{% if unread_only %}&filter=unread{% endif %}">Next</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+
+{% endblock %}

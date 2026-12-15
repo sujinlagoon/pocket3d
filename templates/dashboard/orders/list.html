@@ -1,1 +1,173 @@
-{% extends "dashboard/layouts/base.html" %}{% load static %}{% block title %}Orders{% endblock %}{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/orders.css' %}">{% endblock %}{% block content %}<section class="ord"><header><h1>Orders</h1><p><a href="{% url 'studio_orders:refund_list' %}">Refund management</a></p><p>Manage fulfilment and review payment status.</p></header><div class="ord-stats"><article>Total<strong>{{ stats.total_orders }}</strong></article><article>Pending payment<strong>{{ stats.pending }}</strong></article><article>Confirmed<strong>{{ stats.confirmed }}</strong></article><article>Processing<strong>{{ stats.processing }}</strong></article><article>Delivered<strong>{{ stats.delivered }}</strong></article><article>Recorded paid total<strong>₹{{ stats.paid|default_if_none:"0.00" }}</strong></article><article>COD outstanding<strong>₹{{ stats.cod_due|default_if_none:"0.00" }}</strong></article></div><form class="ord-filters" method="get"><input name="q" value="{{ q }}" placeholder="Order, email, name or phone" aria-label="Search orders"><select name="status" aria-label="Order status"><option value="">All statuses</option>{% for value,label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><select name="payment" aria-label="Payment status"><option value="">All payments</option>{% for value,label in payments %}<option value="{{ value }}" {% if payment == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><select name="method" aria-label="Method"><option value="">All methods</option><option value="cod" {% if method == 'cod' %}selected{% endif %}>COD</option><option value="cashfree" {% if method == 'cashfree' %}selected{% endif %}>Cashfree</option><option value="razorpay" {% if method == 'razorpay' %}selected{% endif %}>Razorpay</option></select><select name="sort" aria-label="Sort"><option value="newest">Newest</option><option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest</option><option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest total</option></select><button>Filter</button><a href="{% url 'studio_orders:list' %}">Reset</a></form><div class="ord-panel ord-scroll"><table><thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Payment</th><th>Total</th><th></th></tr></thead><tbody>{% for o in page %}<tr><td><strong>#{{ o.pk }}</strong><small>{{ o.created_at|date:"d M Y H:i" }}</small></td><td>{{ o.shipping_full_name }}<small>{{ o.customer_email }}</small></td><td><span class="ord-tag">{{ o.get_status_display }}</span></td><td>{{ o.payment_method|upper }}<small>{{ o.get_payment_status_display }}</small></td><td>₹{{ o.total }}</td><td><a href="{% url 'studio_orders:detail' o.pk %}">View order</a></td></tr>{% empty %}<tr><td colspan="6">No matching orders.</td></tr>{% endfor %}</tbody></table></div><nav class="ord-pages">{% if page.has_previous %}<a href="?{{ query }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %} Page {{ page.number }} of {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?{{ query }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</nav></section>{% endblock %}
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Orders{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Orders</h1>
+        <p>Manage fulfilment workflows, customer deliveries, and payment collection.</p>
+    </div>
+
+    <div class="studio-actions-row">
+        <a href="{% url 'studio_orders:refund_list' %}" class="btn btn-secondary">
+            Refund Management
+        </a>
+    </div>
+</div>
+
+<div class="crud-stats">
+    {% include "dashboard/components/stat_card.html" with label="Total Orders" value=stats.total_orders only %}
+    {% include "dashboard/components/stat_card.html" with label="Pending Payment" value=stats.pending only %}
+    {% include "dashboard/components/stat_card.html" with label="Confirmed / Processing" value=stats.confirmed|add:stats.processing only %}
+    {% include "dashboard/components/stat_card.html" with label="Delivered" value=stats.delivered only %}
+    <article class="stat-card">
+        <span class="stat-label">Recorded Paid Total</span>
+        <strong class="stat-value tabular-nums">₹{{ stats.paid|default_if_none:"0.00"|floatformat:2 }}</strong>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">COD Outstanding</span>
+        <strong class="stat-value tabular-nums">₹{{ stats.cod_due|default_if_none:"0.00"|floatformat:2 }}</strong>
+    </article>
+</div>
+
+<section class="crud-panel">
+
+    <form class="filter-bar" method="get">
+        <input type="search"
+               name="q"
+               value="{{ q }}"
+               class="form-control"
+               placeholder="Order, email, name or phone..."
+               aria-label="Search orders">
+
+        <select name="status" class="form-control" aria-label="Order status">
+            <option value="">All statuses</option>
+            {% for value, label in statuses %}
+            <option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="payment" class="form-control" aria-label="Payment status">
+            <option value="">All payments</option>
+            {% for value, label in payments %}
+            <option value="{{ value }}" {% if payment == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="method" class="form-control" aria-label="Method">
+            <option value="">All methods</option>
+            <option value="cod" {% if method == 'cod' %}selected{% endif %}>COD</option>
+            <option value="cashfree" {% if method == 'cashfree' %}selected{% endif %}>Cashfree</option>
+            <option value="razorpay" {% if method == 'razorpay' %}selected{% endif %}>Razorpay</option>
+        </select>
+
+        <select name="sort" class="form-control" aria-label="Sort">
+            <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+            <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest</option>
+            <option value="highest" {% if sort == 'highest' %}selected{% endif %}>Highest total</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'studio_orders:list' %}" class="btn btn-secondary">Reset</a>
+    </form>
+
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Order</th>
+                    <th>Customer</th>
+                    <th>Order Status</th>
+                    <th>Payment</th>
+                    <th class="text-right">Total</th>
+                    <th class="text-right">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for o in page %}
+                <tr>
+                    <td>
+                        <div class="studio-ref-wrap">
+                            <a href="{% url 'studio_orders:detail' o.pk %}" title="{{ o.order_number }}">
+                                <strong>#{{ o.pk }}</strong>
+                            </a>
+                            {% if o.order_number %}
+                            <span class="studio-mono studio-truncate" title="{{ o.order_number }}">{{ o.order_number }}</span>
+                            {% endif %}
+                        </div>
+                        <div><small class="tabular-nums">{{ o.created_at|date:"d M Y H:i" }}</small></div>
+                    </td>
+
+                    <td>
+                        <strong>{{ o.shipping_full_name }}</strong>
+                        <div class="studio-break"><small>{{ o.customer_email }}</small></div>
+                    </td>
+
+                    <td>
+                        {% if o.status == "delivered" or o.status == "confirmed" %}
+                            <span class="status-badge status-success">{{ o.get_status_display }}</span>
+                        {% elif o.status == "shipped" %}
+                            <span class="status-badge status-info">{{ o.get_status_display }}</span>
+                        {% elif o.status == "cancelled" or o.status == "expired" %}
+                            <span class="status-badge status-danger">{{ o.get_status_display }}</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ o.get_status_display }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div><strong>{{ o.payment_method|upper }}</strong></div>
+                        {% if o.payment_status == "paid" %}
+                            <span class="status-badge status-success">{{ o.get_payment_status_display }}</span>
+                        {% elif o.payment_status == "refunded" %}
+                            <span class="status-badge status-info">{{ o.get_payment_status_display }}</span>
+                        {% elif o.payment_status == "failed" %}
+                            <span class="status-badge status-danger">{{ o.get_payment_status_display }}</span>
+                        {% else %}
+                            <span class="status-badge status-warning">{{ o.get_payment_status_display }}</span>
+                        {% endif %}
+                    </td>
+
+                    <td class="text-right">
+                        <strong>₹{{ o.total }}</strong>
+                    </td>
+
+                    <td class="text-right">
+                        <a href="{% url 'studio_orders:detail' o.pk %}" class="btn btn-secondary btn-sm">
+                            View order
+                        </a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6">
+                        {% include "dashboard/components/empty_state.html" with title="No matching orders" description="Try adjusting your search or filter selections." only %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <nav class="pagination" aria-label="Orders pagination">
+        <span class="tabular-nums">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+        <div class="pagination-controls">
+            {% if page.has_previous %}
+                <a class="btn btn-secondary btn-sm" href="?{{ query }}&amp;page={{ page.previous_page_number }}">&larr; Previous</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">&larr; Previous</span>
+            {% endif %}
+
+            {% if page.has_next %}
+                <a class="btn btn-secondary btn-sm" href="?{{ query }}&amp;page={{ page.next_page_number }}">Next &rarr;</a>
+            {% else %}
+                <span class="btn btn-secondary btn-sm" aria-disabled="true">Next &rarr;</span>
+            {% endif %}
+        </div>
+    </nav>
+
+</section>
+
+{% endblock %}
