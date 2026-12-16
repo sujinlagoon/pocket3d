@@ -9,10 +9,10 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1">
 
-    <meta name="theme-color" content="#F7F5EF">
+    <meta name="theme-color" content="#FFFFFF">
 
     {% if site_settings.favicon %}
-    <link rel="icon" href="{{ site_settings.favicon.url }}">
+    <link rel="icon" href="{{ site_settings.favicon.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}">
     {% endif %}
 
     <title>{% block title %}{{ site_settings.store_name|default:"Pocket3D" }} | Designed to be different{% endblock %}</title>

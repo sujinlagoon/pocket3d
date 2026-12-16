@@ -847,7 +847,12 @@ def _is_rel_name_referenced(rel_norm: str) -> bool:
         or Category.objects.filter(image=rel_norm).exists()
         or PromotionalBanner.objects.filter(Q(image=rel_norm) | Q(mobile_image=rel_norm)).exists()
         or ReviewImage.objects.filter(image=rel_norm).exists()
-        or BusinessSettings.objects.filter(Q(logo=rel_norm) | Q(favicon=rel_norm)).exists()
+        or BusinessSettings.objects.filter(
+            Q(logo=rel_norm)
+            | Q(mobile_logo=rel_norm)
+            | Q(footer_logo=rel_norm)
+            | Q(favicon=rel_norm)
+        ).exists()
     )
 
 

@@ -611,3 +611,126 @@ class InvoiceConcurrencyTests(TransactionTestCase):
         seqs = sorted(r[1] for r in results)
         self.assertEqual(len(set(numbers)), 6)
         self.assertEqual(seqs, [1, 2, 3, 4, 5, 6])
+
+
+class Phase18BrandingAndLogoTests(TestCase):
+    PASSWORD = "StrongPassword!12345"
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.customer = User.objects.create_user(
+            email="p18-cust@example.com",
+            password=cls.PASSWORD,
+            first_name="Diya",
+            role="customer",
+        )
+        cls.admin = User.objects.create_superuser(
+            email="p18-admin@example.com",
+            password=cls.PASSWORD,
+            first_name="Admin",
+        )
+
+    def _make_alpha_png_bytes(self, w=220, h=80):
+        buf = BytesIO()
+        img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        for x in range(10, w - 10):
+            for y in range(10, h - 10):
+                img.putpixel((x, y), (147, 51, 184, 240))
+        img.save(buf, format="PNG")
+        return buf.getvalue()
+
+    def test_branding_settings_permissions_upload_fallback_and_no_duplicate_text(self):
+        from tempfile import TemporaryDirectory
+        from django.conf import settings as django_settings
+        from django.test import override_settings
+
+        url = reverse("dashboard:branding_settings")
+        self.client.force_login(self.customer)
+        self.assertIn(self.client.get(url).status_code, (302, 403))
+
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url).status_code, 200)
+
+        with TemporaryDirectory(ignore_cleanup_errors=True) as tmp, override_settings(MEDIA_ROOT=tmp, MEDIA_URL="/media/"):
+            logo_file = SimpleUploadedFile("pocket3d-logo.png", self._make_alpha_png_bytes(), content_type="image/png")
+            fav_file = SimpleUploadedFile("favicon.png", _make_png_bytes(), content_type="image/png")
+
+            with self.captureOnCommitCallbacks(execute=True):
+                res = self.client.post(
+                    url,
+                    {
+                        "logo": logo_file,
+                        "favicon": fav_file,
+                        "logo_alt_text": "Pocket3D Official Logo",
+                        "logo_desktop_height": 38,
+                        "logo_mobile_height": 30,
+                        "logo_footer_height": 40,
+                        # show_brand_text_with_logo omitted -> False
+                    },
+                )
+            self.assertRedirects(res, url)
+
+            biz = get_business_settings()
+            self.assertEqual(biz.logo_alt_text, "Pocket3D Official Logo")
+            self.assertEqual(biz.logo_desktop_height, 38)
+            self.assertFalse(biz.show_brand_text_with_logo)
+            # Mobile & footer fall back gracefully to primary logo when omitted
+            self.assertEqual(biz.effective_mobile_logo.name, biz.logo.name)
+            self.assertEqual(biz.effective_footer_logo.name, biz.logo.name)
+
+            # Storefront header, footer, favicon & auth pages render logo without duplicate wordmark text
+            self.client.logout()
+            home_html = self.client.get(reverse("storefront:home")).content.decode()
+            self.assertIn('alt="Pocket3D Official Logo"', home_html)
+            self.assertIn("brand-logo", home_html)
+            self.assertIn("footer-brand-logo", home_html)
+            self.assertIn('<link rel="icon"', home_html)
+            self.assertNotIn("<span>Pocket<span>3D</span>", home_html)
+
+            auth_html = self.client.get(reverse("customer:login")).content.decode()
+            self.assertIn('alt="Pocket3D Official Logo"', auth_html)
+            self.assertIn("footer-brand-logo", auth_html)
+
+            # Toggle show_brand_text_with_logo=True and add dedicated mobile/footer logos
+            self.client.force_login(self.admin)
+            mob_svg = SimpleUploadedFile(
+                "mobile.svg",
+                b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#9333B8"/></svg>',
+                content_type="image/svg+xml",
+            )
+            with self.captureOnCommitCallbacks(execute=True):
+                res2 = self.client.post(
+                    url,
+                    {
+                        "mobile_logo": mob_svg,
+                        "logo_alt_text": "Pocket3D Official Logo",
+                        "logo_desktop_height": 38,
+                        "logo_mobile_height": 30,
+                        "logo_footer_height": 40,
+                        "show_brand_text_with_logo": "on",
+                    },
+                )
+            self.assertRedirects(res2, url)
+            home_html2 = self.client.get(reverse("storefront:home")).content.decode()
+            self.assertIn("brand-logo-mobile", home_html2)
+            self.assertIn("<span>Pocket<span>3D</span>", home_html2)
+
+            # Clear logo cleanly and verify text fallback restores
+            with self.captureOnCommitCallbacks(execute=True):
+                res3 = self.client.post(
+                    url,
+                    {
+                        "logo-clear": "on",
+                        "mobile_logo-clear": "on",
+                        "logo_desktop_height": 34,
+                        "logo_mobile_height": 28,
+                        "logo_footer_height": 36,
+                    },
+                )
+            self.assertRedirects(res3, url)
+            home_html3 = self.client.get(reverse("storefront:home")).content.decode()
+            self.assertNotIn("brand-logo-desktop", home_html3)
+            self.assertIn("<span>Pocket<span>3D</span>", home_html3)
+
+            # Verify public upload permission setting preserved cleanly
+            self.assertEqual(getattr(django_settings, "FILE_UPLOAD_PERMISSIONS", None), 0o644)

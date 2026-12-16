@@ -104,7 +104,14 @@ def _settings_snapshot(obj):
         "credit_note_enabled": obj.credit_note_enabled,
         "credit_note_prefix": obj.credit_note_prefix,
         "logo": obj.logo.name if obj.logo else "",
+        "mobile_logo": obj.mobile_logo.name if obj.mobile_logo else "",
+        "footer_logo": obj.footer_logo.name if obj.footer_logo else "",
         "favicon": obj.favicon.name if obj.favicon else "",
+        "logo_alt_text": obj.logo_alt_text,
+        "logo_desktop_height": obj.logo_desktop_height,
+        "logo_mobile_height": obj.logo_mobile_height,
+        "logo_footer_height": obj.logo_footer_height,
+        "show_brand_text_with_logo": obj.show_brand_text_with_logo,
     }
 
 
@@ -126,8 +133,15 @@ def save_business_settings(form, actor, *, summary):
     instance = form.save(commit=False)
     existing = BusinessSettings.objects.filter(pk=instance.pk).first() if instance.pk else None
     before = _settings_snapshot(existing)
-    prev_logo = (existing.logo.name, existing.logo.storage) if existing and existing.logo else ("", None)
-    prev_favicon = (existing.favicon.name, existing.favicon.storage) if existing and existing.favicon else ("", None)
+    branding_fields = ("logo", "mobile_logo", "footer_logo", "favicon")
+    prev_files = {
+        field_name: (
+            (getattr(existing, field_name).name, getattr(existing, field_name).storage)
+            if existing and getattr(existing, field_name)
+            else ("", None)
+        )
+        for field_name in branding_fields
+    }
     instance.full_clean()
     instance.save()
     after = _settings_snapshot(instance)
@@ -138,14 +152,14 @@ def save_business_settings(form, actor, *, summary):
             before_state=before,
             after_state=after,
         )
-    new_logo = instance.logo.name if instance.logo else ""
-    new_favicon = instance.favicon.name if instance.favicon else ""
-    if prev_logo[0] and prev_logo[0] != new_logo:
-        schedule_media_cleanup(prev_logo[0], storage=prev_logo[1], delete_master=True)
-    if prev_favicon[0] and prev_favicon[0] != new_favicon:
-        schedule_media_cleanup(prev_favicon[0], storage=prev_favicon[1], delete_master=True)
-    if instance.logo:
-        transaction.on_commit(lambda f=instance.logo: optimize_field_for_context(f, "logo"), robust=True)
+    for field_name in branding_fields:
+        current_file = getattr(instance, field_name)
+        new_name = current_file.name if current_file else ""
+        old_name, old_storage = prev_files[field_name]
+        if old_name and old_name != new_name:
+            schedule_media_cleanup(old_name, storage=old_storage, delete_master=True)
+        if field_name != "favicon" and current_file:
+            transaction.on_commit(lambda f=current_file: optimize_field_for_context(f, "logo"), robust=True)
     return instance
 
 

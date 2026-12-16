@@ -996,7 +996,7 @@
     bottom: 0;
     left: 50%;
     width: 1px;
-    background: rgba(255, 107, 53, 0.28);
+    background: rgba(147, 51, 184, 0.28);
     border-left: 1px dashed rgba(255, 255, 255, 0.55);
 }
 
@@ -1006,14 +1006,14 @@
     right: 0;
     top: 50%;
     height: 1px;
-    background: rgba(255, 107, 53, 0.28);
+    background: rgba(147, 51, 184, 0.28);
     border-top: 1px dashed rgba(255, 255, 255, 0.55);
 }
 
 .studio-guide-v.is-snapped,
 .studio-guide-h.is-snapped {
-    background: #ff6b35;
-    box-shadow: 0 0 0 1px rgba(255, 107, 53, 0.45);
+    background: var(--color-primary);
+    box-shadow: 0 0 0 1px rgba(147, 51, 184, 0.45);
 }
 
 .studio-hero-layers-stage {
@@ -1040,8 +1040,8 @@
 }
 
 .studio-canvas-layer.is-selected {
-    outline: 2px solid #ff6b35;
-    box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.25);
+    outline: 2px solid var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(147, 51, 184, 0.28);
 }
 
 .studio-canvas-layer.is-group-member {
@@ -1126,9 +1126,9 @@
 }
 
 .studio-layer-pill.is-active {
-    background: #171717;
+    background: var(--saas-ink);
     color: #ffffff;
-    border-color: #171717;
+    border-color: var(--saas-ink);
 }
 
 .studio-preset-grid {
@@ -1150,8 +1150,8 @@
 }
 
 .studio-preset-btn:hover {
-    border-color: #ff6b35;
-    color: #171717;
+    border-color: var(--color-primary);
+    color: var(--saas-ink);
 }
 
 .studio-visibility-grid {

@@ -1,0 +1,146 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load media_opt %}
+
+{% block title %}Branding &amp; Logo{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <a href="{% url 'dashboard:business_settings' %}" class="studio-back-link">&larr; Business Settings</a>
+        <h1>Branding &amp; Logo</h1>
+        <p>Upload and manage official Pocket3D logos for desktop header, mobile header, footer, and browser favicon.</p>
+    </div>
+    <div class="studio-actions-row">
+        <a href="{% url 'dashboard:business_settings' %}" class="btn btn-secondary">Business Settings</a>
+        <a href="{% url 'dashboard:tax_settings' %}" class="btn btn-secondary">GST &amp; Tax Settings</a>
+    </div>
+</div>
+
+<div class="studio-detail-grid" style="margin-bottom:18px;">
+    <section class="crud-panel">
+        <h2>Current Logo Previews</h2>
+        <div class="studio-opt-card" style="gap:14px;">
+            <div>
+                <small style="color:var(--saas-muted); display:block; margin-bottom:6px;">Desktop Header Preview (Light surface)</small>
+                <div style="padding:14px 18px; background:#ffffff; border:1px solid var(--saas-border); border-radius:var(--radius-sm); display:flex; align-items:center; gap:10px;">
+                    {% if settings_obj.logo %}
+                    <img src="{{ settings_obj.logo.url }}{% if settings_obj.branding_cache_version %}?v={{ settings_obj.branding_cache_version }}{% endif %}"
+                         alt="{{ settings_obj.effective_logo_alt }}"
+                         style="height:{{ settings_obj.logo_desktop_height }}px; width:auto; max-width:220px; object-fit:contain;">
+                    {% endif %}
+                    {% if not settings_obj.logo or settings_obj.show_brand_text_with_logo %}
+                    <strong style="font-size:20px; color:#24152E;">{{ settings_obj.store_name|default:"Pocket3D" }}</strong>
+                    {% endif %}
+                </div>
+                {% if logo_stats and logo_stats.has_image %}
+                <small style="color:var(--saas-muted); display:block; margin-top:4px;">
+                    Master preserved ({{ logo_stats.original_format }}, {{ logo_stats.original_size_label }}, {{ logo_stats.original_dimensions }}) &rarr; Delivery {{ logo_stats.optimized_format }} ({{ logo_stats.optimized_size_label }})
+                </small>
+                {% endif %}
+            </div>
+
+            <div>
+                <small style="color:var(--saas-muted); display:block; margin-bottom:6px;">Mobile Header Preview (falls back to Primary if blank)</small>
+                <div style="padding:12px 16px; background:#ffffff; border:1px solid var(--saas-border); border-radius:var(--radius-sm); display:inline-flex; align-items:center; gap:8px;">
+                    {% if settings_obj.effective_mobile_logo %}
+                    <img src="{{ settings_obj.effective_mobile_logo.url }}{% if settings_obj.branding_cache_version %}?v={{ settings_obj.branding_cache_version }}{% endif %}"
+                         alt="{{ settings_obj.effective_logo_alt }}"
+                         style="height:{{ settings_obj.logo_mobile_height }}px; width:auto; max-width:160px; object-fit:contain;">
+                    {% else %}
+                    <strong style="font-size:18px; color:#24152E;">{{ settings_obj.store_name|default:"Pocket3D" }}</strong>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div>
+                <small style="color:var(--saas-muted); display:block; margin-bottom:6px;">Footer Preview (Dark plum footer, falls back to Primary if blank)</small>
+                <div style="padding:14px 18px; background:#24152E; border-radius:var(--radius-sm); display:inline-flex; align-items:center; gap:10px;">
+                    {% if settings_obj.effective_footer_logo %}
+                    <img src="{{ settings_obj.effective_footer_logo.url }}{% if settings_obj.branding_cache_version %}?v={{ settings_obj.branding_cache_version }}{% endif %}"
+                         alt="{{ settings_obj.effective_logo_alt }}"
+                         style="height:{{ settings_obj.logo_footer_height }}px; width:auto; max-width:220px; object-fit:contain;">
+                    {% endif %}
+                    {% if not settings_obj.effective_footer_logo or settings_obj.show_brand_text_with_logo %}
+                    <strong style="font-size:20px; color:#FFFFFF;">{{ settings_obj.store_name|default:"Pocket3D" }}</strong>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if settings_obj.favicon %}
+            <div>
+                <small style="color:var(--saas-muted); display:block; margin-bottom:6px;">Favicon Preview</small>
+                <img src="{{ settings_obj.favicon.url }}{% if settings_obj.branding_cache_version %}?v={{ settings_obj.branding_cache_version }}{% endif %}"
+                     alt="Favicon preview"
+                     style="width:24px; height:24px; object-fit:contain; border:1px solid var(--saas-border); border-radius:4px; padding:2px; background:#fff;">
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="crud-panel form-panel">
+        <h2>Logo Upload &amp; Sizing</h2>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <div class="product-form-grid">
+                {% for field in form %}
+                <div class="crud-field">
+                    {% if field.field.widget.input_type == "checkbox" %}
+                        <label class="checkbox-label">
+                            {{ field }}
+                            {{ field.label }}
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </div>
+                {% endfor %}
+            </div>
+
+            {% if can_edit %}
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+            {% else %}
+            <p class="field-help">Read-only access. Change permission is required to save branding changes.</p>
+            {% endif %}
+        </form>
+    </section>
+</div>
+
+<section class="crud-panel">
+    <h2>Branding Audit History</h2>
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Actor</th>
+                    <th>Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for audit in audits %}
+                <tr>
+                    <td>{{ audit.created_at|date:"d M Y H:i" }}</td>
+                    <td>{{ audit.actor.email }}</td>
+                    <td>{{ audit.summary }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="3">No branding or settings changes recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}

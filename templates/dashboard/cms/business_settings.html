@@ -10,6 +10,7 @@
         <p>Manage store branding, contact details, social links, currency, shipping thresholds, and checkout rules.</p>
     </div>
     <div class="studio-actions-row">
+        <a href="{% url 'dashboard:branding_settings' %}" class="btn btn-secondary">Branding &amp; Logo</a>
         <a href="{% url 'dashboard:tax_settings' %}" class="btn btn-secondary">GST &amp; Tax Settings</a>
         {% if request.user.is_superuser or perms.payments.change_paymentmethod %}
         <a href="{% url 'payment_settings' %}" class="btn btn-secondary">Payment Settings</a>

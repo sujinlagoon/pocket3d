@@ -1,18 +1,23 @@
 :root {
-    /* Colors */
-    --color-background: #f7f5ef;
+    /* Colors — Official Pocket3D Purple & Lavender Identity */
+    --color-background: #ffffff;
     --color-surface: #ffffff;
-    --color-soft: #eeece4;
-    --color-stone: #ded9cf;
-    --color-text: #171717;
-    --color-muted: #5f5c56;
-    --color-accent: #ff6b35;
-    --color-accent-hover: #e55520;
-    --color-accent-ink: #b8431b;
-    --color-accent-text: #b8431b;
-    --color-accent-soft: #fff1eb;
-    --color-border: rgba(23, 23, 23, 0.11);
-    --color-border-strong: rgba(23, 23, 23, 0.22);
+    --color-soft: #faf8fc;
+    --color-stone: #e8e0ec;
+    --color-text: #24152e;
+    --color-muted: #706778;
+    --color-accent: #9333b8;
+    --color-accent-hover: #76219c;
+    --color-accent-active: #681a8b;
+    --color-accent-secondary: #b76add;
+    --color-accent-lavender: #d69af2;
+    --color-accent-ink: #681a8b;
+    --color-accent-text: #681a8b;
+    --color-accent-soft: #f5edfc;
+    --color-focus-ring: #b76add;
+    --brand-gradient: linear-gradient(135deg, #76219c 0%, #b76add 55%, #d69af2 100%);
+    --color-border: rgba(36, 21, 46, 0.11);
+    --color-border-strong: rgba(36, 21, 46, 0.22);
     --color-success: #1f6e43;
     --color-success-soft: #e7f4ec;
     --color-success-bg: #e7f4ec;
@@ -148,7 +153,7 @@ textarea {
 }
 
 :focus-visible {
-    outline: 2.5px solid var(--color-accent);
+    outline: 2.5px solid var(--color-focus-ring);
     outline-offset: 3px;
 }
 

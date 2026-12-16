@@ -11,6 +11,10 @@
         {% block title %}Dashboard{% endblock %} | Pocket3D Studio
     </title>
 
+    {% if site_settings.favicon %}
+    <link rel="icon" href="{{ site_settings.favicon.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}">
+    {% endif %}
+
     <link rel="stylesheet"
           href="{% static 'dashboard/css/dashboard.css' %}?v=studio-4">
 

@@ -128,7 +128,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    background: var(--d-bg, #FF6B35);
+    background: var(--d-bg, #9333B8);
     color: var(--d-fg, #FFFFFF);
     font-size: var(--d-fs, 15px);
     font-weight: var(--d-fw, 600);
@@ -169,7 +169,7 @@
     }
 
     .hero-layer-cta {
-        background: var(--m-bg, #FF6B35);
+        background: var(--m-bg, #9333B8);
         color: var(--m-fg, #FFFFFF);
         font-size: var(--m-fs, 14px);
         font-weight: var(--m-fw, 600);
@@ -202,28 +202,29 @@
 }
 
 .hero-cta-accent:hover {
-    background: #e85a27;
-    border-color: #e85a27;
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
 }
 
 .hero-cta-light {
     background: #FFFFFF;
-    color: #171717;
+    color: var(--color-text);
     border: 1px solid #FFFFFF;
 }
 
 .hero-cta-light:hover {
-    background: #F7F5EF;
+    background: var(--color-accent-soft);
 }
 
 .hero-cta-dark {
-    background: #171717;
+    background: var(--color-text);
     color: #FFFFFF;
-    border: 1px solid #171717;
+    border: 1px solid var(--color-text);
 }
 
 .hero-cta-dark:hover {
-    background: #2C2C2C;
+    background: var(--color-accent-hover);
+    border-color: var(--color-accent-hover);
 }
 
 .hero-cta-outline {
@@ -340,17 +341,17 @@
     display: flex;
     align-items: center;
     padding-block: 64px;
-    background: linear-gradient(125deg, #171717 0%, #26231F 55%, #1E1C19 100%);
-    color: #F7F5EF;
+    background: linear-gradient(135deg, #24152E 0%, #391A4F 58%, #2C173B 100%);
+    color: #FAF8FC;
 }
 
 .hero-fallback-pattern {
     position: absolute;
     inset: 0;
-    background-image: radial-gradient(rgba(255, 107, 53, 0.16) 1px, transparent 1px);
+    background-image: radial-gradient(rgba(214, 154, 242, 0.22) 1px, transparent 1px);
     background-size: 24px 24px;
     pointer-events: none;
-    opacity: 0.7;
+    opacity: 0.75;
 }
 
 .hero-fallback > .container {
@@ -412,7 +413,7 @@
 
 .brand-strip {
     background: var(--color-text);
-    color: #F7F5EF;
+    color: #FAF8FC;
 }
 
 .strip-content {
@@ -437,8 +438,8 @@
 }
 
 .featured-section {
-    background: #F1EDE4;
-    border-block: 1px solid rgba(222, 217, 207, 0.7);
+    background: var(--color-soft);
+    border-block: 1px solid var(--color-stone);
 }
 
 /* Promotional Banners */
@@ -510,7 +511,7 @@
 
 .story-section {
     padding-block: 76px;
-    background: #EDE8DC;
+    background: var(--color-accent-soft);
     border-top: 1px solid var(--color-border);
 }
 
@@ -525,8 +526,8 @@
     min-height: 360px;
     border-radius: var(--radius-lg);
     padding: 34px;
-    background: #171717;
-    color: #F7F5EF;
+    background: linear-gradient(145deg, #24152E 0%, #3F1C56 100%);
+    color: #FAF8FC;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -541,7 +542,7 @@
     justify-content: space-between;
     font-family: var(--font-heading);
     font-weight: 700;
-    color: var(--color-accent);
+    color: var(--color-accent-lavender);
 }
 
 .story-layers {
@@ -555,7 +556,7 @@
     display: block;
     height: 3px;
     border-radius: 3px;
-    background: rgba(255, 107, 53, 0.85);
+    background: rgba(214, 154, 242, 0.9);
 }
 
 .story-layers i:nth-child(2) {
@@ -573,7 +574,7 @@
 
 .story-art-caption {
     font-size: 13.5px;
-    color: rgba(247, 245, 239, 0.72);
+    color: rgba(250, 248, 252, 0.78);
     max-width: 34ch;
 }
 
@@ -584,7 +585,7 @@
 }
 
 .story-content p {
-    color: #55524C;
+    color: var(--color-muted);
     margin-bottom: 16px;
     line-height: 1.65;
 }
@@ -597,7 +598,7 @@
 
 .shop-banner {
     padding-block: 44px 48px;
-    background: linear-gradient(180deg, #EEECE4 0%, var(--color-background) 100%);
+    background: linear-gradient(180deg, var(--color-accent-soft) 0%, var(--color-background) 100%);
     border-bottom: 1px solid var(--color-border);
 }
 
@@ -930,9 +931,9 @@
 }
 
 .variant-pill.is-selected {
-    background: var(--color-text);
+    background: var(--color-accent);
     color: #FFFFFF;
-    border-color: var(--color-text);
+    border-color: var(--color-accent);
     box-shadow: var(--shadow-xs);
 }
 

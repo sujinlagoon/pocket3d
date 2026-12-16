@@ -212,6 +212,10 @@ MEDIA_URL = "/media/"
 
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Ensure uploaded public media masters remain readable by Nginx on Linux
+FILE_UPLOAD_PERMISSIONS = 0o644
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o755
+
 
 # --------------------------------------------------
 # Default primary key

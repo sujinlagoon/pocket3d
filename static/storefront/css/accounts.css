@@ -10,7 +10,7 @@
     align-items: center;
     justify-content: center;
     padding: 56px 16px;
-    background: linear-gradient(180deg, #EEECE4 0%, var(--color-background) 100%);
+    background: linear-gradient(180deg, var(--color-accent-soft) 0%, var(--color-background) 100%);
 }
 
 .auth-card {
@@ -255,7 +255,7 @@ a.account-option:hover {
 
 .cms-banner {
     padding: 46px 0;
-    background: linear-gradient(180deg, #EEECE4 0%, var(--color-background) 100%);
+    background: linear-gradient(180deg, var(--color-accent-soft) 0%, var(--color-background) 100%);
     border-bottom: 1px solid var(--color-border);
 }
 

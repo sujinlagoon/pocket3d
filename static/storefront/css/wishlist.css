@@ -76,7 +76,7 @@
 
 .wishlist-heart.is-saved {
     color: var(--color-accent);
-    border-color: rgba(255, 107, 53, 0.35);
+    border-color: rgba(147, 51, 184, 0.35);
     animation: p3d-heart-pop 280ms var(--ease-spring);
 }
 
@@ -116,7 +116,7 @@
 
 .wishlist-banner {
     padding: 46px 0;
-    background: linear-gradient(180deg, #EEECE4 0%, var(--color-background) 100%);
+    background: linear-gradient(180deg, var(--color-accent-soft) 0%, var(--color-background) 100%);
     border-bottom: 1px solid var(--color-border);
 }
 

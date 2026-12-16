@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 from apps.addresses.constants import IndianState
@@ -49,7 +49,23 @@ class BusinessSettings(TimeStampedModel):
 
     # Branding assets
     logo = models.ImageField(upload_to="site/branding/", null=True, blank=True)
+    mobile_logo = models.ImageField(upload_to="site/branding/", null=True, blank=True)
+    footer_logo = models.ImageField(upload_to="site/branding/", null=True, blank=True)
     favicon = models.ImageField(upload_to="site/branding/", null=True, blank=True)
+    logo_alt_text = models.CharField(max_length=160, blank=True, default="")
+    logo_desktop_height = models.PositiveSmallIntegerField(
+        default=34,
+        validators=[MinValueValidator(20), MaxValueValidator(96)],
+    )
+    logo_mobile_height = models.PositiveSmallIntegerField(
+        default=28,
+        validators=[MinValueValidator(18), MaxValueValidator(64)],
+    )
+    logo_footer_height = models.PositiveSmallIntegerField(
+        default=36,
+        validators=[MinValueValidator(20), MaxValueValidator(96)],
+    )
+    show_brand_text_with_logo = models.BooleanField(default=False)
 
     # Social URLs (HTTPS)
     instagram_url = models.URLField(max_length=300, blank=True, default="")
@@ -185,6 +201,24 @@ class BusinessSettings(TimeStampedModel):
 
         if errors:
             raise ValidationError(errors)
+
+    @property
+    def effective_mobile_logo(self):
+        return self.mobile_logo if self.mobile_logo else self.logo
+
+    @property
+    def effective_footer_logo(self):
+        return self.footer_logo if self.footer_logo else self.logo
+
+    @property
+    def effective_logo_alt(self):
+        return (self.logo_alt_text or "").strip() or self.store_name or "Pocket3D"
+
+    @property
+    def branding_cache_version(self):
+        if getattr(self, "updated_at", None):
+            return str(int(self.updated_at.timestamp()))
+        return ""
 
     @property
     def is_gst_active(self):

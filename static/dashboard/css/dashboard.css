@@ -1,8 +1,11 @@
 :root {
-    --color-primary: #ff6b35;
-    --color-primary-hover: #ed5924;
-    --color-primary-ink: #b8431b;
-    --color-primary-soft: rgba(255, 107, 53, 0.12);
+    --color-primary: #9333b8;
+    --color-primary-hover: #76219c;
+    --color-primary-active: #681a8b;
+    --color-primary-ink: #681a8b;
+    --color-primary-soft: rgba(147, 51, 184, 0.12);
+    --color-focus-ring: #b76add;
+    --brand-gradient: linear-gradient(135deg, #76219c 0%, #b76add 55%, #d69af2 100%);
     --color-background: #101114;
     --color-surface: #1c1e23;
     --color-border: #34363e;
@@ -10,14 +13,14 @@
     --color-muted: #a1a1aa;
     --color-danger: #f87171;
 
-    --saas-bg: #f6f7f9;
+    --saas-bg: #faf8fc;
     --saas-surface: #ffffff;
-    --saas-surface-subtle: #f9fafb;
-    --saas-border: #e5e7eb;
-    --saas-border-strong: #d1d5db;
-    --saas-ink: #111827;
-    --saas-ink-soft: #374151;
-    --saas-muted: #6b7280;
+    --saas-surface-subtle: #faf8fc;
+    --saas-border: #e8e0ec;
+    --saas-border-strong: #d5c9dc;
+    --saas-ink: #24152e;
+    --saas-ink-soft: #433252;
+    --saas-muted: #706778;
     --saas-shadow-xs: 0 1px 2px rgba(17, 24, 39, 0.04);
     --saas-shadow-sm: 0 3px 10px rgba(17, 24, 39, 0.06);
 
@@ -85,7 +88,7 @@ h1, h2, h3, h4 {
 }
 
 :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus-ring);
     outline-offset: 2px;
 }
 
@@ -116,7 +119,7 @@ h1, h2, h3, h4 {
     display: grid;
     place-items: center;
     padding: 24px;
-    background: radial-gradient(circle at top right, rgba(255, 107, 53, 0.12), transparent 45%), var(--color-background);
+    background: radial-gradient(circle at top right, rgba(147, 51, 184, 0.16), transparent 45%), var(--color-background);
 }
 
 .login-container {

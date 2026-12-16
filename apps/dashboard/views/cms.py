@@ -7,8 +7,9 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from apps.cms.constants import CmsPageStatus, CmsPageType
-from apps.cms.forms import BusinessSettingsForm, CmsPageForm, TaxSettingsForm
+from apps.cms.forms import BrandingLogoForm, BusinessSettingsForm, CmsPageForm, TaxSettingsForm
 from apps.cms.models import BusinessSettingsAudit, CmsPage
+from core.images import get_image_optimization_summary
 from apps.cms.selectors import get_policy_acceptances, get_studio_cms_pages
 from apps.cms.services import (
     get_or_create_business_settings_locked,
@@ -83,6 +84,44 @@ def tax_settings_view(request):
             "form": form,
             "can_edit": can_edit,
             "audits": audits,
+        },
+        status=400 if request.method == "POST" and form.errors else 200,
+    )
+
+
+@never_cache
+@studio_required
+@permission_required("cms.view_businesssettings", raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def branding_settings_view(request):
+    instance = get_or_create_business_settings_locked()
+    can_edit = request.user.has_perm("cms.change_businesssettings")
+
+    if request.method == "POST":
+        if not can_edit:
+            from django.core.exceptions import PermissionDenied
+            raise PermissionDenied
+        form = BrandingLogoForm(request.POST, request.FILES, instance=instance)
+        if form.is_valid():
+            save_business_settings(form, request.user, summary="Updated storefront branding & logo settings")
+            messages.success(request, "Branding & logo settings saved.")
+            return redirect("dashboard:branding_settings")
+    else:
+        form = BrandingLogoForm(instance=instance)
+
+    audits = BusinessSettingsAudit.objects.select_related("actor")[:20]
+    return render(
+        request,
+        "dashboard/cms/branding_settings.html",
+        {
+            "page_title": "Branding & Logo",
+            "settings_obj": instance,
+            "form": form,
+            "can_edit": can_edit,
+            "audits": audits,
+            "logo_stats": get_image_optimization_summary(instance.logo, preset_name="logo") if instance.logo else None,
+            "mobile_logo_stats": get_image_optimization_summary(instance.mobile_logo, preset_name="logo") if instance.mobile_logo else None,
+            "footer_logo_stats": get_image_optimization_summary(instance.footer_logo, preset_name="logo") if instance.footer_logo else None,
         },
         status=400 if request.method == "POST" and form.errors else 200,
     )

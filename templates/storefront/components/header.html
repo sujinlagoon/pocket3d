@@ -21,33 +21,51 @@
 
         <a href="{% url 'storefront:home' %}"
            class="brand"
-           aria-label="{{ site_settings.store_name|default:'Pocket3D' }} homepage">
+           aria-label="{{ site_settings.store_name|default:'Pocket3D' }} homepage"
+           style="--brand-logo-d-h: {{ site_settings.logo_desktop_height|default:34 }}px; --brand-logo-m-h: {{ site_settings.logo_mobile_height|default:28 }}px;">
 
             {% if site_settings.logo %}
-            {% opt_variant site_settings.logo "logo" as logo_var %}
-            {% if logo_var.webp_url and not logo_var.is_svg %}
-            <picture>
-                <source srcset="{{ logo_var.webp_url }}" type="image/webp">
-                <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}"
-                     alt="{{ site_settings.store_name|default:'Pocket3D' }}"
-                     width="28"
-                     height="28"
+                {% opt_variant site_settings.logo "logo" as logo_var %}
+                {% if logo_var.webp_url and not logo_var.is_svg %}
+                <picture>
+                    <source srcset="{{ logo_var.webp_url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}" type="image/webp">
+                    <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                         alt="{{ site_settings.effective_logo_alt }}"
+                         decoding="async"
+                         class="brand-logo brand-logo-desktop{% if site_settings.mobile_logo %} has-mobile-variant{% endif %}">
+                </picture>
+                {% else %}
+                <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                     alt="{{ site_settings.effective_logo_alt }}"
                      decoding="async"
-                     class="brand-logo">
-            </picture>
-            {% else %}
-            <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}"
-                 alt="{{ site_settings.store_name|default:'Pocket3D' }}"
-                 width="28"
-                 height="28"
-                 decoding="async"
-                 class="brand-logo">
+                     class="brand-logo brand-logo-desktop{% if site_settings.mobile_logo %} has-mobile-variant{% endif %}">
+                {% endif %}
             {% endif %}
+
+            {% if site_settings.mobile_logo %}
+                {% opt_variant site_settings.mobile_logo "logo" as m_logo_var %}
+                {% if m_logo_var.webp_url and not m_logo_var.is_svg %}
+                <picture>
+                    <source srcset="{{ m_logo_var.webp_url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}" type="image/webp">
+                    <img src="{{ m_logo_var.fallback_url|default:site_settings.mobile_logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                         alt="{{ site_settings.effective_logo_alt }}"
+                         decoding="async"
+                         class="brand-logo brand-logo-mobile">
+                </picture>
+                {% else %}
+                <img src="{{ m_logo_var.fallback_url|default:site_settings.mobile_logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                     alt="{{ site_settings.effective_logo_alt }}"
+                     decoding="async"
+                     class="brand-logo brand-logo-mobile">
+                {% endif %}
             {% endif %}
-            {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
-            <span>Pocket<span>3D</span><small>.</small></span>
-            {% else %}
-            <span>{{ site_settings.store_name }}</span>
+
+            {% if not site_settings.logo and not site_settings.mobile_logo or site_settings.show_brand_text_with_logo %}
+                {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
+                <span>Pocket<span>3D</span><small>.</small></span>
+                {% else %}
+                <span>{{ site_settings.store_name }}</span>
+                {% endif %}
             {% endif %}
 
         </a>

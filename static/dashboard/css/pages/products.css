@@ -77,7 +77,7 @@
 }
 
 .product-cell a:hover {
-    color: #ff6b35;
+    color: var(--color-primary);
 }
 
 .product-cell img,

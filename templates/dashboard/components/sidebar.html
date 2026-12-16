@@ -100,7 +100,7 @@
         {% if perms.cms.view_businesssettings %}
         <a href="{% url 'dashboard:business_settings' %}"
            data-icon="settings"
-           class="nav-link {% if request.resolver_match.url_name == 'business_settings' or request.resolver_match.url_name == 'tax_settings' %}active{% endif %}">Business Settings</a>
+           class="nav-link {% if request.resolver_match.url_name == 'business_settings' or request.resolver_match.url_name == 'tax_settings' or request.resolver_match.url_name == 'branding_settings' %}active{% endif %}">Business Settings</a>
         {% endif %}
 
         {% if perms.cms.view_cmspage %}

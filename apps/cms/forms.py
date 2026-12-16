@@ -129,6 +129,82 @@ class TaxSettingsForm(StyledModelForm):
         return (self.cleaned_data.get("gstin") or "").strip().upper()
 
 
+class BrandingLogoForm(StyledModelForm):
+    logo = BrandingImageField(required=False)
+    mobile_logo = BrandingImageField(required=False)
+    footer_logo = BrandingImageField(required=False)
+    favicon = BrandingImageField(required=False)
+
+    class Meta:
+        model = BusinessSettings
+        fields = [
+            "logo",
+            "mobile_logo",
+            "footer_logo",
+            "favicon",
+            "logo_alt_text",
+            "logo_desktop_height",
+            "logo_mobile_height",
+            "logo_footer_height",
+            "show_brand_text_with_logo",
+        ]
+        widgets = {
+            "logo_desktop_height": forms.NumberInput(attrs={"min": 20, "max": 96}),
+            "logo_mobile_height": forms.NumberInput(attrs={"min": 18, "max": 64}),
+            "logo_footer_height": forms.NumberInput(attrs={"min": 20, "max": 96}),
+        }
+        labels = {
+            "logo": "Primary storefront logo",
+            "mobile_logo": "Mobile logo (optional)",
+            "footer_logo": "Footer logo (optional)",
+            "favicon": "Browser favicon",
+            "logo_alt_text": "Logo alternative text",
+            "logo_desktop_height": "Desktop logo height (px)",
+            "logo_mobile_height": "Mobile logo height (px)",
+            "logo_footer_height": "Footer logo height (px)",
+            "show_brand_text_with_logo": "Show brand-name text beside uploaded logo",
+        }
+        help_texts = {
+            "logo": "SVG, PNG, JPEG, or WebP up to 2 MB. Preserves original proportions with object-fit: contain.",
+            "mobile_logo": "Optional compact logo for mobile headers. Falls back to primary logo if omitted.",
+            "footer_logo": "Optional footer logo (e.g. light wordmark on dark footer). Falls back to primary logo if omitted.",
+            "favicon": "SVG, PNG, ICO, or WebP up to 2 MB.",
+            "logo_alt_text": "Accessible alt text (defaults to Store Name when blank).",
+            "logo_desktop_height": "Recommended 28–44 px so header height stays balanced.",
+            "logo_mobile_height": "Recommended 24–36 px.",
+            "logo_footer_height": "Recommended 28–48 px.",
+            "show_brand_text_with_logo": "Keep unchecked when your uploaded logo already includes the Pocket3D wordmark.",
+        }
+
+    def clean_logo(self):
+        return _validate_brand_image(
+            self.cleaned_data.get("logo"),
+            allowed_formats=ALLOWED_FORMATS_BRANDING,
+            label="Primary logo",
+        )
+
+    def clean_mobile_logo(self):
+        return _validate_brand_image(
+            self.cleaned_data.get("mobile_logo"),
+            allowed_formats=ALLOWED_FORMATS_BRANDING,
+            label="Mobile logo",
+        )
+
+    def clean_footer_logo(self):
+        return _validate_brand_image(
+            self.cleaned_data.get("footer_logo"),
+            allowed_formats=ALLOWED_FORMATS_BRANDING,
+            label="Footer logo",
+        )
+
+    def clean_favicon(self):
+        return _validate_brand_image(
+            self.cleaned_data.get("favicon"),
+            allowed_formats=ALLOWED_FORMATS_FAVICON,
+            label="Favicon",
+        )
+
+
 class CmsPageForm(StyledModelForm):
     class Meta:
         model = CmsPage

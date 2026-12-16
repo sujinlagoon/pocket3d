@@ -1,4 +1,4 @@
-<footer class="site-footer">
+{% load media_opt %}<footer class="site-footer">
 
     <div class="container">
 
@@ -7,12 +7,35 @@
             <div class="footer-brand">
 
                 <a href="{% url 'storefront:home' %}"
-                   class="brand">
+                   class="brand"
+                   style="--brand-logo-f-h: {{ site_settings.logo_footer_height|default:36 }}px;">
 
-                    {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
-                    Pocket<span>3D</span><small>.</small>
-                    {% else %}
-                    {{ site_settings.store_name }}
+                    {% if site_settings.effective_footer_logo %}
+                        {% opt_variant site_settings.effective_footer_logo "logo" as f_logo_var %}
+                        {% if f_logo_var.webp_url and not f_logo_var.is_svg %}
+                        <picture>
+                            <source srcset="{{ f_logo_var.webp_url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}" type="image/webp">
+                            <img src="{{ f_logo_var.fallback_url|default:site_settings.effective_footer_logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                                 alt="{{ site_settings.effective_logo_alt }}"
+                                 decoding="async"
+                                 loading="lazy"
+                                 class="footer-brand-logo">
+                        </picture>
+                        {% else %}
+                        <img src="{{ f_logo_var.fallback_url|default:site_settings.effective_footer_logo.url }}{% if site_settings.branding_cache_version %}?v={{ site_settings.branding_cache_version }}{% endif %}"
+                             alt="{{ site_settings.effective_logo_alt }}"
+                             decoding="async"
+                             loading="lazy"
+                             class="footer-brand-logo">
+                        {% endif %}
+                    {% endif %}
+
+                    {% if not site_settings.effective_footer_logo or site_settings.show_brand_text_with_logo %}
+                        {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
+                        <span>Pocket<span>3D</span><small>.</small></span>
+                        {% else %}
+                        <span>{{ site_settings.store_name }}</span>
+                        {% endif %}
                     {% endif %}
 
                 </a>
