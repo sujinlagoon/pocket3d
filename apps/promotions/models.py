@@ -1,22 +1,30 @@
 from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import F, Q
+from django.urls import reverse
 from django.utils import timezone
 
 from core.models import TimeStampedModel
 
 from .constants import (
+    BannerCtaStyle,
+    BannerGradientDirection,
     BannerLocation,
+    BannerOverlayMode,
+    BannerPresentationMode,
+    BannerTextAlignment,
     DiscountType,
     EligibilityScope,
     RedemptionStatus,
 )
+from core.banner_layout import build_layer_inline_style, sanitize_layout_config
 from .validators import (
     normalize_coupon_code,
     validate_coupon_code,
+    validate_hex_color,
     validate_safe_destination,
 )
 
@@ -281,11 +289,85 @@ class PromotionalBanner(TimeStampedModel):
         upload_to="promotions/banners/%Y/%m/",
         blank=True,
     )
+    mobile_image = models.ImageField(
+        upload_to="promotions/banners/mobile/%Y/%m/",
+        blank=True,
+    )
+    alt_text = models.CharField(max_length=200, blank=True, default="")
+    presentation_mode = models.CharField(
+        max_length=20,
+        choices=BannerPresentationMode.choices,
+        default=BannerPresentationMode.CONTENT_OVERLAY,
+    )
+    eyebrow = models.CharField(max_length=60, blank=True, default="")
+    heading = models.CharField(max_length=160, blank=True, default="")
+    text_alignment = models.CharField(
+        max_length=12,
+        choices=BannerTextAlignment.choices,
+        default=BannerTextAlignment.LEFT,
+    )
+    text_color = models.CharField(
+        max_length=7,
+        default="#FFFFFF",
+        validators=[validate_hex_color],
+    )
+    overlay_enabled = models.BooleanField(default=False)
+    overlay_mode = models.CharField(
+        max_length=20,
+        choices=BannerOverlayMode.choices,
+        default=BannerOverlayMode.SOLID,
+    )
+    overlay_gradient_direction = models.CharField(
+        max_length=24,
+        choices=BannerGradientDirection.choices,
+        default=BannerGradientDirection.TO_RIGHT,
+    )
+    overlay_color = models.CharField(
+        max_length=7,
+        default="#171717",
+        validators=[validate_hex_color],
+    )
+    overlay_opacity = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    show_text_content = models.BooleanField(default=True)
+    show_eyebrow = models.BooleanField(default=True)
+    show_heading = models.BooleanField(default=True)
+    show_description = models.BooleanField(default=True)
+    show_cta = models.BooleanField(default=True)
+    make_banner_clickable = models.BooleanField(default=False)
     cta_text = models.CharField(max_length=60, blank=True)
+    cta_url = models.CharField(
+        max_length=500,
+        blank=True,
+        default="",
+        validators=[validate_safe_destination],
+    )
+    cta_style = models.CharField(
+        max_length=20,
+        choices=BannerCtaStyle.choices,
+        default=BannerCtaStyle.ACCENT,
+    )
+    layout_config = models.JSONField(default=dict, blank=True)
     destination_url = models.CharField(
         max_length=500,
         blank=True,
         validators=[validate_safe_destination],
+    )
+    linked_product = models.ForeignKey(
+        "catalog.Product",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="promotional_banners",
+    )
+    linked_category = models.ForeignKey(
+        "catalog.Category",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="promotional_banners",
     )
     location = models.CharField(
         max_length=30,
@@ -319,19 +401,47 @@ class PromotionalBanner(TimeStampedModel):
                 ),
                 name="banner_valid_date_window",
             ),
+            models.CheckConstraint(
+                condition=Q(overlay_opacity__gte=0, overlay_opacity__lte=100),
+                name="banner_valid_overlay_opacity",
+            ),
         ]
 
     def clean(self):
         super().clean()
         self.title = (self.title or "").strip()
+        self.alt_text = (self.alt_text or "").strip()
+        self.eyebrow = (self.eyebrow or "").strip()
+        self.heading = (self.heading or "").strip()
         self.cta_text = (self.cta_text or "").strip()
+        self.cta_url = (self.cta_url or "").strip()
         self.destination_url = (self.destination_url or "").strip()
+        self.text_color = (self.text_color or "#FFFFFF").strip().upper()
+        self.overlay_color = (self.overlay_color or "#171717").strip().upper()
+
         if not self.title:
             raise ValidationError({"title": "Banner title is required."})
         validate_safe_destination(self.destination_url)
-        if self.cta_text and not self.destination_url:
+        validate_safe_destination(self.cta_url)
+        validate_hex_color(self.text_color)
+        validate_hex_color(self.overlay_color)
+
+        if self.linked_product_id and self.linked_category_id:
             raise ValidationError(
-                {"destination_url": "Provide a destination URL when CTA text is set."}
+                "Choose either a linked product or a linked category, not both."
+            )
+
+        if self.location == BannerLocation.HOMEPAGE_HERO and not self.image:
+            raise ValidationError(
+                {"image": "A desktop hero image is required for Homepage full-width hero banners."}
+            )
+
+        has_cta_dest = bool(
+            self.cta_url or self.destination_url or self.linked_product_id or self.linked_category_id
+        )
+        if self.show_cta and self.cta_text and not has_cta_dest:
+            raise ValidationError(
+                {"cta_url": "Provide a CTA URL or banner destination when CTA button is enabled with label."}
             )
         if (
             self.starts_at is not None
@@ -341,12 +451,171 @@ class PromotionalBanner(TimeStampedModel):
             raise ValidationError(
                 {"ends_at": "End date must be later than start date."}
             )
+        if self.layout_config:
+            self.layout_config = sanitize_layout_config(self.layout_config, banner=self)
 
     def save(self, *args, **kwargs):
         self.title = (self.title or "").strip()
+        self.alt_text = (self.alt_text or "").strip()
+        self.eyebrow = (self.eyebrow or "").strip()
+        self.heading = (self.heading or "").strip()
         self.cta_text = (self.cta_text or "").strip()
+        self.cta_url = (self.cta_url or "").strip()
         self.destination_url = (self.destination_url or "").strip()
+        self.text_color = (self.text_color or "#FFFFFF").strip().upper()
+        self.overlay_color = (self.overlay_color or "#171717").strip().upper()
+        if self.layout_config:
+            self.layout_config = sanitize_layout_config(self.layout_config, banner=self)
         super().save(*args, **kwargs)
+
+    @property
+    def effective_destination_url(self):
+        if self.destination_url:
+            return self.destination_url
+        if self.linked_product_id and self.linked_product is not None:
+            return reverse("storefront:product_detail", kwargs={"slug": self.linked_product.slug})
+        if self.linked_category_id and self.linked_category is not None:
+            return f"{reverse('storefront:shop')}?category={self.linked_category.slug}"
+        return ""
+
+    @property
+    def effective_cta_url(self):
+        return self.cta_url or self.effective_destination_url
+
+    @property
+    def has_clickable_banner(self):
+        return bool(self.make_banner_clickable and self.effective_destination_url)
+
+    @property
+    def should_render_eyebrow(self):
+        return bool(
+            self.presentation_mode != BannerPresentationMode.IMAGE_ONLY
+            and self.show_text_content
+            and self.show_eyebrow
+            and (self.eyebrow or "").strip()
+        )
+
+    @property
+    def should_render_heading(self):
+        return bool(
+            self.presentation_mode != BannerPresentationMode.IMAGE_ONLY
+            and self.show_text_content
+            and self.show_heading
+            and (self.heading or "").strip()
+        )
+
+    @property
+    def should_render_description(self):
+        return bool(
+            self.presentation_mode != BannerPresentationMode.IMAGE_ONLY
+            and self.show_text_content
+            and self.show_description
+            and (self.description or "").strip()
+        )
+
+    @property
+    def should_render_text_group(self):
+        return self.should_render_eyebrow or self.should_render_heading or self.should_render_description
+
+    @property
+    def should_render_cta(self):
+        return bool(
+            self.presentation_mode != BannerPresentationMode.IMAGE_ONLY
+            and self.show_cta
+            and (self.cta_text or "").strip()
+            and (self.effective_cta_url or "").strip()
+        )
+
+    @property
+    def should_render_overlay(self):
+        return bool(self.overlay_enabled and self.overlay_opacity > 0)
+
+    @property
+    def overlay_rgba(self):
+        if not self.overlay_enabled or self.overlay_opacity <= 0:
+            return "rgba(23, 23, 23, 0)"
+        hex_val = (self.overlay_color or "#171717").lstrip("#")
+        if len(hex_val) != 6:
+            return "rgba(23, 23, 23, 0)"
+        try:
+            r = int(hex_val[0:2], 16)
+            g = int(hex_val[2:4], 16)
+            b = int(hex_val[4:6], 16)
+        except ValueError:
+            return "rgba(23, 23, 23, 0)"
+        alpha = max(0.0, min(1.0, self.overlay_opacity / 100.0))
+        return f"rgba({r}, {g}, {b}, {alpha:.2f})"
+
+    @property
+    def overlay_css_background(self):
+        if not self.should_render_overlay:
+            return "none"
+        rgba = self.overlay_rgba
+        if self.overlay_mode == BannerOverlayMode.GRADIENT:
+            direction = self.overlay_gradient_direction or BannerGradientDirection.TO_RIGHT
+            if direction not in BannerGradientDirection.values:
+                direction = BannerGradientDirection.TO_RIGHT
+            hex_val = (self.overlay_color or "#171717").lstrip("#")
+            try:
+                r = int(hex_val[0:2], 16)
+                g = int(hex_val[2:4], 16)
+                b = int(hex_val[4:6], 16)
+            except ValueError:
+                r, g, b = 23, 23, 23
+            return f"linear-gradient({direction}, {rgba} 0%, rgba({r}, {g}, {b}, 0.00) 100%)"
+        return rgba
+
+    @property
+    def resolved_layout(self):
+        return sanitize_layout_config(self.layout_config, banner=self)
+
+    @property
+    def layer_styles(self):
+        cfg = self.resolved_layout
+        d = cfg["desktop"]
+        m = cfg["mobile"]
+        return {
+            name: build_layer_inline_style(name, d, m)
+            for name in ("eyebrow", "heading", "description", "cta")
+        }
+
+    @property
+    def effective_alt_text(self):
+        return self.alt_text or self.heading or self.title
+
+    @property
+    def has_usable_desktop_image(self):
+        if not self.image or not getattr(self.image, "name", ""):
+            return False
+        try:
+            return self.image.storage.exists(self.image.name)
+        except Exception:
+            return False
+
+    @property
+    def has_usable_mobile_image(self):
+        if not self.mobile_image or not getattr(self.mobile_image, "name", ""):
+            return False
+        try:
+            return self.mobile_image.storage.exists(self.mobile_image.name)
+        except Exception:
+            return False
+
+    @property
+    def overlay_rgba(self):
+        if not self.overlay_enabled or self.overlay_opacity <= 0:
+            return "rgba(23, 23, 23, 0)"
+        hex_val = (self.overlay_color or "#171717").lstrip("#")
+        if len(hex_val) != 6:
+            return "rgba(23, 23, 23, 0.45)"
+        try:
+            r = int(hex_val[0:2], 16)
+            g = int(hex_val[2:4], 16)
+            b = int(hex_val[4:6], 16)
+        except ValueError:
+            return "rgba(23, 23, 23, 0.45)"
+        alpha = max(0.0, min(0.9, self.overlay_opacity / 100.0))
+        return f"rgba({r}, {g}, {b}, {alpha:.2f})"
 
     @property
     def status_label(self):

@@ -1,4 +1,4 @@
-<aside class="checkout-summary">
+{% load media_opt %}<aside class="checkout-summary">
 
     <h2>Order summary</h2>
 
@@ -20,15 +20,15 @@
                     {% with image=line.item.product.images.all.0 %}
 
                         {% if image %}
-
+                            {% opt_variant image.image "thumb" as ck_thumb %}
                             <img
-                                src="{{ image.image.url }}"
+                                src="{{ ck_thumb.webp_url|default:ck_thumb.fallback_url|default:image.image.url }}"
                                 alt="{{ image.alt_text|default:line.item.product.name }}"
                                 width="80"
                                 height="80"
                                 loading="lazy"
+                                decoding="async"
                             >
-
                         {% else %}
 
                             <span>P3D</span>

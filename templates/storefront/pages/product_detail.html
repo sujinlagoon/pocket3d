@@ -46,26 +46,26 @@
                 {% with image=product.images.all.0 %}
 
                     {% if image %}
-                    {% webp_url image.image as main_webp %}
-                    {% if main_webp %}
+                    {% opt_srcset image.image "card,detail,zoom" as main_src %}
+                    {% if main_src.webp_srcset %}
                     <picture>
-                        <source id="main-product-source" srcset="{{ main_webp }}" type="image/webp">
+                        <source id="main-product-source" srcset="{{ main_src.webp_srcset }}" sizes="(max-width: 768px) 94vw, 680px" type="image/webp">
                         <img id="main-product-image"
-                             src="{{ image.image.url }}"
+                             src="{{ main_src.fallback_url|default:image.image.url }}"
                              alt="{{ image.alt_text|default:product.name }}"
                              fetchpriority="high"
                              decoding="async"
-                             width="700"
-                             height="700">
+                             width="{{ main_src.width|default:700 }}"
+                             height="{{ main_src.height|default:700 }}">
                     </picture>
                     {% else %}
                     <img id="main-product-image"
-                         src="{{ image.image.url }}"
+                         src="{{ main_src.fallback_url|default:image.image.url }}"
                          alt="{{ image.alt_text|default:product.name }}"
                          fetchpriority="high"
                          decoding="async"
-                         width="700"
-                         height="700">
+                         width="{{ main_src.width|default:700 }}"
+                         height="{{ main_src.height|default:700 }}">
                     {% endif %}
 
                     <button type="button"
@@ -99,17 +99,20 @@
             <div class="gallery-thumbnails" role="list" aria-label="Product angles">
 
                 {% for image in product.images.all %}
+                {% opt_variant image.image "thumb" as thumb_var %}
+                {% opt_variant image.image "detail" as det_var %}
+                {% opt_variant image.image "zoom" as zoom_var %}
 
                 <button type="button"
                         class="gallery-thumbnail {% if forloop.first %}selected{% endif %}"
-                        data-gallery-image="{{ image.image.url }}"
-                        data-gallery-webp="{% webp_url image.image %}"
+                        data-gallery-image="{{ zoom_var.webp_url|default:zoom_var.fallback_url|default:image.image.url }}"
+                        data-gallery-webp="{{ det_var.webp_url }}"
                         data-gallery-alt="{{ image.alt_text|default:product.name }}"
                         data-gallery-index="{{ forloop.counter }}"
                         aria-label="View product image {{ forloop.counter }}"
                         aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
 
-                    <img src="{{ image.image.url }}"
+                    <img src="{{ thumb_var.webp_url|default:thumb_var.fallback_url|default:image.image.url }}"
                          alt=""
                          loading="lazy"
                          decoding="async"
@@ -514,8 +517,10 @@
                 {% if rev.images.all %}
                 <div class="review-photos">
                     {% for img in rev.images.all %}
-                    <a href="{{ img.image.url }}" target="_blank" rel="noopener">
-                        <img src="{{ img.image.url }}" alt="Customer photo for {{ product.name }}" loading="lazy">
+                    {% opt_variant img.image "thumb" as rev_thumb %}
+                    {% opt_variant img.image "review" as rev_full %}
+                    <a href="{{ rev_full.webp_url|default:rev_full.fallback_url|default:img.image.url }}" target="_blank" rel="noopener">
+                        <img src="{{ rev_thumb.webp_url|default:rev_thumb.fallback_url|default:img.image.url }}" alt="Customer photo for {{ product.name }}" loading="lazy" decoding="async">
                     </a>
                     {% endfor %}
                 </div>

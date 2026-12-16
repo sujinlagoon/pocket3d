@@ -8,112 +8,193 @@
 
 {% block content %}
 
-<section class="hero-section">
+<section class="hero-section" data-hero-layout="fullwidth" aria-label="Featured showcase">
 
-    <div class="container hero-grid">
+    {% if hero_banners %}
 
-        <div class="hero-content">
+    <div class="hero-stage{% if hero_banners|length > 1 %} hero-carousel{% endif %}"
+         {% if hero_banners|length > 1 %}
+         id="home-hero-carousel"
+         data-hero-carousel
+         data-interval="5000"
+         role="region"
+         aria-roledescription="carousel"
+         aria-label="Homepage hero highlights"
+         {% endif %}>
 
-            <span class="eyebrow">
-                IMAGINATION, MADE REAL
-            </span>
+        <div class="hero-slides">
+            {% for banner in hero_banners %}
+            {% opt_variant banner.image "hero_desktop" as desktop_var %}
+            {% with has_mob=banner.has_usable_mobile_image %}
+            {% if has_mob %}{% opt_variant banner.mobile_image "hero_mobile" as mobile_var %}{% endif %}
 
-            <h1>
-                Small prints.<br>
-                Big <em>possibilities.</em>
-            </h1>
+            <article class="hero-slide{% if forloop.first %} is-active{% endif %}{% if not banner.should_render_text_group and not banner.should_render_cta %} hero-slide-image-only{% endif %}{% if has_mob %} has-mobile-art{% endif %}"
+                     data-hero-slide
+                     data-slide-index="{{ forloop.counter0 }}"
+                     {% if hero_banners|length > 1 %}
+                     role="group"
+                     aria-roledescription="slide"
+                     aria-label="Slide {{ forloop.counter }} of {{ hero_banners|length }}"
+                     {% if not forloop.first %}aria-hidden="true"{% endif %}
+                     {% endif %}>
 
-            <p>
-                Discover thoughtfully designed 3D printed
-                objects that bring personality to your space
-                and creativity to everyday life.
-            </p>
+                <picture class="hero-banner-picture">
+                    {% if has_mob and mobile_var %}
+                        {% if forloop.first %}
+                            {% if mobile_var.webp_url %}
+                            <source media="(max-width: 767px)" srcset="{{ mobile_var.webp_url }}" type="image/webp">
+                            {% endif %}
+                            <source media="(max-width: 767px)" srcset="{{ mobile_var.fallback_url }}">
+                        {% else %}
+                            {% if mobile_var.webp_url %}
+                            <source media="(max-width: 767px)" data-deferred-srcset="{{ mobile_var.webp_url }}" type="image/webp">
+                            {% endif %}
+                            <source media="(max-width: 767px)" data-deferred-srcset="{{ mobile_var.fallback_url }}">
+                        {% endif %}
+                    {% endif %}
 
-            <div class="hero-cta-row">
-                <a href="{% url 'storefront:shop' %}"
-                   class="button button-dark">
-                    Explore Collection
-                    <span aria-hidden="true">&#8599;</span>
-                </a>
-                <a href="#collections"
-                   class="button button-outline">
-                    Browse Collections
-                </a>
-            </div>
-
-            <div class="hero-note">
-                <span>Precision studio craft</span>
-                <span class="hero-note-dot" aria-hidden="true"></span>
-                <span>Printed layer by layer with care</span>
-            </div>
-
-        </div>
-
-        <div class="hero-visual">
-
-            <div class="hero-backdrop-grid" aria-hidden="true"></div>
-
-            {% if hero_product %}
-
-                {% with image=hero_product.images.all.0 %}
-
-                    {% if image %}
-                    {% webp_url image.image as hero_webp %}
-                    {% if hero_webp %}
-                    <picture class="hero-picture">
-                        <source srcset="{{ hero_webp }}" type="image/webp">
-                        <img src="{{ image.image.url }}"
-                             alt="{{ image.alt_text|default:hero_product.name }}"
+                    {% if forloop.first %}
+                        {% if desktop_var.webp_url %}
+                        <source srcset="{{ desktop_var.webp_url }}" type="image/webp">
+                        {% endif %}
+                        <img src="{{ desktop_var.fallback_url }}"
+                             alt="{{ banner.effective_alt_text }}"
+                             class="hero-banner-img"
                              fetchpriority="high"
                              decoding="async"
-                             width="700"
-                             height="800">
-                    </picture>
+                             width="{{ desktop_var.width|default:1920 }}"
+                             height="{{ desktop_var.height|default:720 }}">
                     {% else %}
-                    <img src="{{ image.image.url }}"
-                         alt="{{ image.alt_text|default:hero_product.name }}"
-                         fetchpriority="high"
-                         decoding="async"
-                         width="700"
-                         height="800">
-                    {% endif %}
-
-                    {% else %}
-
-                    <div class="hero-placeholder">
-                        <span>3D.</span>
-                    </div>
-
-                    {% endif %}
-
-                {% endwith %}
-
-                <a href="{% url 'storefront:product_detail' hero_product.slug %}"
-                   class="hero-product-label">
-
-                    <div>
-                        <small>STUDIO SPOTLIGHT</small>
-                        <strong>{{ hero_product.name }}</strong>
-                        {% if hero_product.price %}
-                        <span class="hero-product-price tabular-nums">₹{{ hero_product.price|floatformat:0 }}</span>
+                        {% if desktop_var.webp_url %}
+                        <source data-deferred-srcset="{{ desktop_var.webp_url }}" type="image/webp">
                         {% endif %}
-                    </div>
+                        <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                             data-deferred-src="{{ desktop_var.fallback_url }}"
+                             alt="{{ banner.effective_alt_text }}"
+                             class="hero-banner-img"
+                             loading="lazy"
+                             decoding="async"
+                             width="{{ desktop_var.width|default:1920 }}"
+                             height="{{ desktop_var.height|default:720 }}">
+                    {% endif %}
+                </picture>
 
-                    <span class="hero-product-arrow" aria-hidden="true">&#8599;</span>
+                {% if banner.should_render_overlay %}
+                <div class="hero-scrim" style="background: {{ banner.overlay_css_background }};" aria-hidden="true"></div>
+                {% endif %}
 
-                </a>
+                {% if banner.has_clickable_banner %}
+                <a href="{{ banner.effective_destination_url }}"
+                   class="hero-banner-link hero-banner-bg-link"
+                   aria-label="{{ banner.effective_alt_text }}"></a>
+                {% endif %}
 
-            {% else %}
+                {% if banner.should_render_text_group or banner.should_render_cta %}
+                {% with styles=banner.layer_styles layout=banner.resolved_layout %}
+                <div class="hero-layers-stage">
+                    {% if banner.should_render_eyebrow %}
+                    <span class="hero-layer hero-layer-eyebrow" style="{{ styles.eyebrow }}">{{ banner.eyebrow }}</span>
+                    {% endif %}
 
-                <div class="hero-placeholder">
-                    <span>3D.</span>
+                    {% if banner.should_render_heading %}
+                        {% if forloop.first %}
+                        <h1 class="hero-layer hero-layer-heading" style="{{ styles.heading }}">{{ banner.heading }}</h1>
+                        {% else %}
+                        <h2 class="hero-layer hero-layer-heading" style="{{ styles.heading }}">{{ banner.heading }}</h2>
+                        {% endif %}
+                    {% endif %}
+
+                    {% if banner.should_render_description %}
+                    <p class="hero-layer hero-layer-desc" style="{{ styles.description }}">{{ banner.description }}</p>
+                    {% endif %}
+
+                    {% if banner.should_render_cta %}
+                    <a href="{{ banner.effective_cta_url }}"
+                       class="hero-layer hero-layer-cta"
+                       style="{{ styles.cta }}">
+                        <span>{{ banner.cta_text }}</span>
+                        {% if layout.desktop.cta.show_arrow or layout.mobile.cta.show_arrow %}
+                        <span class="hero-cta-arrow{% if not layout.desktop.cta.show_arrow %} hide-desktop{% endif %}{% if not layout.mobile.cta.show_arrow %} hide-mobile{% endif %}" aria-hidden="true">&#8599;</span>
+                        {% endif %}
+                    </a>
+                    {% endif %}
                 </div>
+                {% endwith %}
+                {% endif %}
 
-            {% endif %}
-
+            </article>
+            {% endwith %}
+            {% endfor %}
         </div>
 
+        {% if hero_banners|length > 1 %}
+        <div class="hero-carousel-arrows">
+            <button type="button"
+                    class="hero-carousel-arrow hero-carousel-prev"
+                    data-hero-prev
+                    aria-label="Previous hero slide">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M15 18l-6-6 6-6"/>
+                </svg>
+            </button>
+            <button type="button"
+                    class="hero-carousel-arrow hero-carousel-next"
+                    data-hero-next
+                    aria-label="Next hero slide">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M9 18l6-6-6-6"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="hero-carousel-bar">
+            <div class="hero-carousel-dots" role="tablist" aria-label="Choose a hero slide">
+                {% for banner in hero_banners %}
+                <button type="button"
+                        class="hero-carousel-dot{% if forloop.first %} is-active{% endif %}"
+                        data-hero-dot="{{ forloop.counter0 }}"
+                        role="tab"
+                        aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
+                        aria-label="Go to slide {{ forloop.counter }}: {{ banner.title }}">
+                </button>
+                {% endfor %}
+            </div>
+
+            <button type="button"
+                    class="hero-carousel-pause"
+                    data-hero-pause
+                    aria-pressed="false"
+                    aria-label="Pause slide rotation">
+                <span data-hero-pause-label>Pause</span>
+            </button>
+        </div>
+        {% endif %}
+
     </div>
+
+    {% else %}
+
+    <div class="hero-fallback">
+        <div class="hero-fallback-pattern" aria-hidden="true"></div>
+        <div class="container">
+            <div class="hero-fallback-inner">
+                <span class="hero-fallback-eyebrow">IMAGINATION, MADE REAL</span>
+                <h1>Small prints. Big <em>possibilities.</em></h1>
+                <p>Discover thoughtfully engineered 3D printed decor, functional desk objects, and studio originals crafted layer by layer.</p>
+                <div class="hero-cta-row">
+                    <a href="{% url 'storefront:shop' %}" class="button hero-cta-accent">
+                        Explore Collection
+                        <span aria-hidden="true">&#8599;</span>
+                    </a>
+                    <a href="#collections" class="button hero-cta-outline">
+                        Browse Collections
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% endif %}
 
 </section>
 
@@ -140,15 +221,18 @@
         <article class="promo-banner-card" data-reveal>
             {% if banner.image %}
             <div class="promo-banner-media">
-                {% webp_url banner.image as banner_webp %}
-                {% if banner_webp %}
+                {% opt_variant banner.image "card" as promo_var %}
                 <picture>
-                    <source srcset="{{ banner_webp }}" type="image/webp">
-                    <img src="{{ banner.image.url }}" alt="{{ banner.title }}" width="1200" height="420" loading="lazy" decoding="async">
+                    {% if promo_var.webp_url %}
+                    <source srcset="{{ promo_var.webp_url }}" type="image/webp">
+                    {% endif %}
+                    <img src="{{ promo_var.fallback_url|default:banner.image.url }}"
+                         alt="{{ banner.effective_alt_text }}"
+                         width="{{ promo_var.width|default:1200 }}"
+                         height="{{ promo_var.height|default:420 }}"
+                         loading="lazy"
+                         decoding="async">
                 </picture>
-                {% else %}
-                <img src="{{ banner.image.url }}" alt="{{ banner.title }}" width="1200" height="420" loading="lazy" decoding="async">
-                {% endif %}
             </div>
             {% endif %}
             <div class="promo-banner-body">
@@ -157,8 +241,8 @@
                 {% if banner.description %}
                 <p>{{ banner.description }}</p>
                 {% endif %}
-                {% if banner.destination_url %}
-                <a href="{{ banner.destination_url }}" class="button button-dark">
+                {% if banner.effective_destination_url %}
+                <a href="{{ banner.effective_destination_url }}" class="button button-dark">
                     {{ banner.cta_text|default:"Shop now" }} <span aria-hidden="true">&#8599;</span>
                 </a>
                 {% endif %}

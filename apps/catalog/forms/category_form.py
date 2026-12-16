@@ -1,6 +1,7 @@
 from django import forms
 
 from apps.catalog.models import Category
+from core.images import ALLOWED_FORMATS_STANDARD, DEFAULT_MAX_IMAGE_BYTES, validate_uploaded_image
 
 
 class CategoryForm(forms.ModelForm):
@@ -28,7 +29,7 @@ class CategoryForm(forms.ModelForm):
                 "placeholder": "Enter category description",
             }),
             "image": forms.ClearableFileInput(attrs={
-                "accept": "image/*",
+                "accept": "image/jpeg,image/png,image/webp",
             }),
         }
 
@@ -60,10 +61,9 @@ class CategoryForm(forms.ModelForm):
 
     def clean_image(self):
         image = self.cleaned_data.get("image")
-
-        if image and image.size > 5 * 1024 * 1024:
-            raise forms.ValidationError(
-                "Image size must be less than or equal to 5 MB."
-            )
-
-        return image
+        return validate_uploaded_image(
+            image,
+            allowed_formats=ALLOWED_FORMATS_STANDARD,
+            max_bytes=DEFAULT_MAX_IMAGE_BYTES,
+            label="Category image",
+        )

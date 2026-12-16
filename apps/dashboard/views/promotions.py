@@ -1,3 +1,6 @@
+import json
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ValidationError
@@ -9,6 +12,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from apps.promotions.constants import BannerLocation
+from core.banner_layout import DEFAULT_LAYOUT_CONFIG, sanitize_layout_config
+from core.images import get_image_optimization_summary
 from apps.promotions.exceptions import CouponInUseError
 from apps.promotions.forms import CouponForm, PromotionalBannerForm
 from apps.promotions.models import Coupon, PromotionalBanner
@@ -206,6 +211,7 @@ def banner_list(request):
 
 
 def _banner_form(request, banner=None):
+    logger = logging.getLogger("pocket3d.audit")
     if request.method == "POST":
         form = PromotionalBannerForm(request.POST, request.FILES, instance=banner)
         if form.is_valid():
@@ -214,10 +220,43 @@ def _banner_form(request, banner=None):
             except ValidationError as exc:
                 form.add_error(None, exc)
             else:
+                logger.info(
+                    "banner_saved actor_id=%s banner_id=%s location=%s mode=%s active=%s",
+                    request.user.pk,
+                    saved.pk,
+                    saved.location,
+                    saved.presentation_mode,
+                    saved.is_active,
+                )
                 messages.success(request, f"Banner '{saved.title}' saved.")
                 return redirect("dashboard:banner_list")
     else:
-        form = PromotionalBannerForm(instance=banner)
+        initial = {}
+        if banner is None:
+            requested_loc = request.GET.get("location", "")
+            if requested_loc in BannerLocation.values:
+                initial["location"] = requested_loc
+        form = PromotionalBannerForm(instance=banner, initial=initial)
+
+    desktop_stats = (
+        get_image_optimization_summary(banner.image, preset_name="hero_desktop")
+        if banner and banner.image
+        else None
+    )
+    mobile_stats = (
+        get_image_optimization_summary(banner.mobile_image, preset_name="hero_mobile")
+        if banner and banner.mobile_image
+        else None
+    )
+
+    initial_layout = banner.resolved_layout if banner else sanitize_layout_config(None)
+    if request.method == "POST":
+        raw_posted = request.POST.get("layout_config")
+        if raw_posted:
+            try:
+                initial_layout = sanitize_layout_config(json.loads(raw_posted), banner=banner)
+            except (ValueError, TypeError):
+                pass
 
     return render(
         request,
@@ -226,6 +265,10 @@ def _banner_form(request, banner=None):
             "page_title": "Edit Banner" if banner else "Create Banner",
             "form": form,
             "banner": banner,
+            "desktop_stats": desktop_stats,
+            "mobile_stats": mobile_stats,
+            "initial_layout_config": initial_layout,
+            "default_layout_config": DEFAULT_LAYOUT_CONFIG,
         },
     )
 
@@ -256,6 +299,12 @@ def banner_toggle(request, pk):
     action = request.POST.get("action")
     active = action == "activate" if action in ("activate", "deactivate") else not banner.is_active
     toggle_banner_status(banner, active)
+    logging.getLogger("pocket3d.audit").info(
+        "banner_toggled actor_id=%s banner_id=%s active=%s",
+        request.user.pk,
+        banner.pk,
+        active,
+    )
     messages.success(
         request,
         f"Banner '{banner.title}' {'activated' if active else 'deactivated'}.",
@@ -272,6 +321,11 @@ def banner_delete(request, pk):
     if request.method == "POST":
         title = banner.title
         delete_banner(banner)
+        logging.getLogger("pocket3d.audit").info(
+            "banner_deleted actor_id=%s banner_id=%s",
+            request.user.pk,
+            pk,
+        )
         messages.success(request, f"Banner '{title}' deleted.")
         return redirect("dashboard:banner_list")
     return render(

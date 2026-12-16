@@ -86,4 +86,64 @@ document.addEventListener("DOMContentLoaded", () => {
             // clipboard denied; ignore gracefully
         }
     });
+
+    initializeStudioImageCompare();
 });
+
+
+function initializeStudioImageCompare() {
+    const dialog = document.getElementById("studio-image-compare-dialog");
+    if (!dialog) {
+        return;
+    }
+    const origImg = dialog.querySelector("[data-compare-orig-img]");
+    const optImg = dialog.querySelector("[data-compare-opt-img]");
+    const origMeta = dialog.querySelector("[data-compare-orig-meta]");
+    const optMeta = dialog.querySelector("[data-compare-opt-meta]");
+    const zoomBtn = dialog.querySelector("[data-compare-zoom-toggle]");
+    const closeBtns = dialog.querySelectorAll("[data-compare-close]");
+    const panes = dialog.querySelectorAll(".studio-compare-pane");
+
+    function close() {
+        dialog.hidden = true;
+        panes.forEach(p => p.classList.remove("is-zoomed"));
+        if (zoomBtn) {
+            zoomBtn.setAttribute("aria-pressed", "false");
+            zoomBtn.textContent = "Zoom 1.6x";
+        }
+    }
+
+    document.addEventListener("click", (event) => {
+        const trigger = event.target.closest("[data-compare-trigger]");
+        if (!trigger) {
+            return;
+        }
+        event.preventDefault();
+        if (origImg) origImg.src = trigger.getAttribute("data-orig-url") || "";
+        if (optImg) optImg.src = trigger.getAttribute("data-opt-url") || trigger.getAttribute("data-orig-url") || "";
+        if (origMeta) origMeta.textContent = trigger.getAttribute("data-orig-meta") || "";
+        if (optMeta) optMeta.textContent = trigger.getAttribute("data-opt-meta") || "";
+        dialog.hidden = false;
+    });
+
+    closeBtns.forEach(btn => btn.addEventListener("click", close));
+    dialog.addEventListener("click", (event) => {
+        if (event.target === dialog) {
+            close();
+        }
+    });
+    document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !dialog.hidden) {
+            close();
+        }
+    });
+
+    if (zoomBtn) {
+        zoomBtn.addEventListener("click", () => {
+            const next = zoomBtn.getAttribute("aria-pressed") !== "true";
+            zoomBtn.setAttribute("aria-pressed", String(next));
+            zoomBtn.textContent = next ? "Reset Zoom" : "Zoom 1.6x";
+            panes.forEach(p => p.classList.toggle("is-zoomed", next));
+        });
+    }
+}

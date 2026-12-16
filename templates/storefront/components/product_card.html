@@ -10,40 +10,41 @@
             {% with image=product.images.all.0 alt_image=product.images.all.1 %}
 
                 {% if image %}
-                    {% webp_url image.image as card_webp %}
-                    {% if card_webp %}
+                    {% opt_srcset image.image "thumb,card" as card_src %}
+                    {% if card_src.webp_srcset %}
                     <picture class="product-card-img-primary">
-                        <source srcset="{{ card_webp }}" type="image/webp">
+                        <source srcset="{{ card_src.webp_srcset }}" sizes="(max-width: 768px) 46vw, 320px" type="image/webp">
                         <img
-                            src="{{ image.image.url }}"
+                            src="{{ card_src.fallback_url|default:image.image.url }}"
                             alt="{{ image.alt_text|default:product.name }}"
                             loading="lazy"
                             decoding="async"
-                            width="400"
-                            height="500"
+                            width="{{ card_src.width|default:400 }}"
+                            height="{{ card_src.height|default:500 }}"
                         >
                     </picture>
                     {% else %}
                     <img
                         class="product-card-img-primary"
-                        src="{{ image.image.url }}"
+                        src="{{ card_src.fallback_url|default:image.image.url }}"
                         alt="{{ image.alt_text|default:product.name }}"
                         loading="lazy"
                         decoding="async"
-                        width="400"
-                        height="500"
+                        width="{{ card_src.width|default:400 }}"
+                        height="{{ card_src.height|default:500 }}"
                     >
                     {% endif %}
 
                     {% if alt_image %}
+                    {% opt_variant alt_image.image "card" as alt_var %}
                     <img
                         class="product-card-img-alt"
-                        src="{{ alt_image.image.url }}"
+                        src="{{ alt_var.webp_url|default:alt_var.fallback_url|default:alt_image.image.url }}"
                         alt="{{ alt_image.alt_text|default:product.name }}"
                         loading="lazy"
                         decoding="async"
-                        width="400"
-                        height="500"
+                        width="{{ alt_var.width|default:400 }}"
+                        height="{{ alt_var.height|default:500 }}"
                     >
                     {% endif %}
 

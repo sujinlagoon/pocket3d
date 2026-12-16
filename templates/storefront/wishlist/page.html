@@ -1,4 +1,5 @@
 {% extends "storefront/layouts/base.html" %}
+{% load media_opt %}
 
 {% block title %}
     Your Wishlist | Pocket3D
@@ -72,15 +73,20 @@
                     {% with image=item.product.images.all.0 %}
 
                         {% if image %}
-
-                            <img
-                                src="{{ image.image.url }}"
-                                alt="{{ image.alt_text|default:item.product.name }}"
-                                loading="lazy"
-                                width="400"
-                                height="500"
-                            >
-
+                            {% opt_srcset image.image "thumb,card" as wl_src %}
+                            <picture>
+                                {% if wl_src.webp_srcset %}
+                                <source srcset="{{ wl_src.webp_srcset }}" sizes="(max-width: 768px) 46vw, 300px" type="image/webp">
+                                {% endif %}
+                                <img
+                                    src="{{ wl_src.fallback_url|default:image.image.url }}"
+                                    alt="{{ image.alt_text|default:item.product.name }}"
+                                    loading="lazy"
+                                    decoding="async"
+                                    width="{{ wl_src.width|default:400 }}"
+                                    height="{{ wl_src.height|default:500 }}"
+                                >
+                            </picture>
                         {% else %}
 
                             <span class="wishlist-placeholder">

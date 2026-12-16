@@ -7,6 +7,7 @@ from django.utils.text import slugify
 
 from apps.catalog.constants import ProductStatus
 from apps.catalog.models import Product, ProductImage, ProductVariant
+from core.images import optimize_field_for_context, schedule_media_cleanup
 
 
 def generate_product_slug(name):
@@ -110,6 +111,11 @@ def upload_product_images(product, images):
 
             instance.save()
             created.append(instance)
+            rel_name = instance.image.name
+            transaction.on_commit(
+                lambda f=instance.image: optimize_field_for_context(f, "product"),
+                robust=True,
+            )
 
     except Exception:
         for storage, name in stored_files:
@@ -129,10 +135,7 @@ def delete_product_image(image):
     image.delete()
 
     if filename:
-        transaction.on_commit(
-            lambda: storage.delete(filename),
-            robust=True,
-        )
+        schedule_media_cleanup(filename, storage=storage, delete_master=True)
 
 
 @transaction.atomic

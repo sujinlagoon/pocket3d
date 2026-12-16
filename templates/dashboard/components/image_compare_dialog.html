@@ -1,0 +1,40 @@
+<div class="studio-compare-dialog" id="studio-image-compare-dialog" hidden role="dialog" aria-modal="true" aria-labelledby="studio-compare-title">
+    <div class="studio-compare-panel">
+        <div class="studio-compare-head">
+            <div>
+                <h2 id="studio-compare-title" style="margin:0; font-size:16px;">Original vs Optimized Comparison</h2>
+                <small style="color:#6b7280;">Inspect crispness and layer detail side by side. Original master remains preserved untouched.</small>
+            </div>
+            <div class="studio-actions-row">
+                <button type="button" class="btn btn-secondary btn-sm" data-compare-zoom-toggle aria-pressed="false">
+                    Zoom 1.6x
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" data-compare-close>
+                    Close
+                </button>
+            </div>
+        </div>
+
+        <div class="studio-compare-grid">
+            <div class="studio-compare-pane">
+                <div class="studio-compare-pane-meta">
+                    <strong>Original Master (Preserved)</strong>
+                    <span data-compare-orig-meta></span>
+                </div>
+                <div class="studio-compare-pane-viewport">
+                    <img src="" alt="Original master image preview" data-compare-orig-img>
+                </div>
+            </div>
+
+            <div class="studio-compare-pane">
+                <div class="studio-compare-pane-meta">
+                    <strong>Optimized Delivery</strong>
+                    <span data-compare-opt-meta></span>
+                </div>
+                <div class="studio-compare-pane-viewport">
+                    <img src="" alt="Optimized image preview" data-compare-opt-img>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

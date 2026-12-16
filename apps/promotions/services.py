@@ -341,9 +341,40 @@ def delete_coupon(coupon):
 
 @transaction.atomic
 def save_banner(form):
+    from core.images import optimize_field_for_context, schedule_media_cleanup
+    from .models import PromotionalBanner
+
+    prev_desktop = ("", None)
+    prev_mobile = ("", None)
+    if form.instance and form.instance.pk:
+        prev = PromotionalBanner.objects.filter(pk=form.instance.pk).first()
+        if prev is not None:
+            if prev.image:
+                prev_desktop = (prev.image.name, prev.image.storage)
+            if prev.mobile_image:
+                prev_mobile = (prev.mobile_image.name, prev.mobile_image.storage)
+
     banner = form.save(commit=False)
     banner.full_clean()
     banner.save()
+
+    new_desktop = banner.image.name if banner.image else ""
+    new_mobile = banner.mobile_image.name if banner.mobile_image else ""
+    if prev_desktop[0] and prev_desktop[0] != new_desktop:
+        schedule_media_cleanup(prev_desktop[0], storage=prev_desktop[1], delete_master=True)
+    if prev_mobile[0] and prev_mobile[0] != new_mobile:
+        schedule_media_cleanup(prev_mobile[0], storage=prev_mobile[1], delete_master=True)
+
+    if banner.image:
+        transaction.on_commit(
+            lambda f=banner.image: optimize_field_for_context(f, "banner"),
+            robust=True,
+        )
+    if banner.mobile_image:
+        transaction.on_commit(
+            lambda f=banner.mobile_image: optimize_field_for_context(f, "hero_mobile"),
+            robust=True,
+        )
     return banner
 
 
@@ -359,7 +390,14 @@ def toggle_banner_status(banner, active):
 
 @transaction.atomic
 def delete_banner(banner):
+    from core.images import schedule_media_cleanup
     from .models import PromotionalBanner
 
     banner = PromotionalBanner.objects.select_for_update().get(pk=banner.pk)
+    desktop = (banner.image.name, banner.image.storage) if banner.image else ("", None)
+    mobile = (banner.mobile_image.name, banner.mobile_image.storage) if banner.mobile_image else ("", None)
     banner.delete()
+    if desktop[0]:
+        schedule_media_cleanup(desktop[0], storage=desktop[1], delete_master=True)
+    if mobile[0]:
+        schedule_media_cleanup(mobile[0], storage=mobile[1], delete_master=True)

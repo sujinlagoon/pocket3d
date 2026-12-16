@@ -1,4 +1,4 @@
-{% if summary.lines %}
+{% load media_opt %}{% if summary.lines %}
 
 <div class="cart-layout">
 
@@ -42,15 +42,20 @@
                 {% with image=line.item.product.images.all.0 %}
 
                     {% if image %}
-
-                        <img
-                            src="{{ image.image.url }}"
-                            alt="{{ image.alt_text|default:line.item.product.name }}"
-                            loading="lazy"
-                            width="140"
-                            height="140"
-                        >
-
+                        {% opt_variant image.image "thumb" as cart_thumb %}
+                        <picture>
+                            {% if cart_thumb.webp_url %}
+                            <source srcset="{{ cart_thumb.webp_url }}" type="image/webp">
+                            {% endif %}
+                            <img
+                                src="{{ cart_thumb.fallback_url|default:image.image.url }}"
+                                alt="{{ image.alt_text|default:line.item.product.name }}"
+                                loading="lazy"
+                                decoding="async"
+                                width="140"
+                                height="140"
+                            >
+                        </picture>
                     {% else %}
 
                         <span class="cart-image-placeholder">

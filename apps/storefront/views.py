@@ -64,10 +64,16 @@ def home(request):
     request._site_settings = biz
     all_banners = list(get_active_banners())
     request._all_active_banners = all_banners
+    hero_banners = [
+        b for b in all_banners
+        if b.location == BannerLocation.HOMEPAGE_HERO and b.has_usable_desktop_image
+    ]
     promo_banners = [b for b in all_banners if b.location == BannerLocation.HOMEPAGE]
     canonical_url = build_canonical_url(request)
     hero_image = None
-    if hero_product is not None:
+    if hero_banners:
+        hero_image = request.build_absolute_uri(hero_banners[0].image.url)
+    elif hero_product is not None:
         imgs = list(hero_product.images.all())
         if imgs:
             hero_image = request.build_absolute_uri(imgs[0].image.url)
@@ -82,6 +88,7 @@ def home(request):
             "featured_products": featured_products,
             "latest_products": latest_products,
             "hero_product": hero_product,
+            "hero_banners": hero_banners,
             "promo_banners": promo_banners,
             "canonical_url": canonical_url,
             "meta_robots": "index,follow",

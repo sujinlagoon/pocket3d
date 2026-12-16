@@ -1,4 +1,4 @@
-<header class="site-header" id="site-header">
+{% load media_opt %}<header class="site-header" id="site-header">
 
     <div class="announcement-bar">
         {% if announcement_banner %}
@@ -7,8 +7,8 @@
                 <span class="announcement-sep" aria-hidden="true">&middot;</span>
                 <span>{{ announcement_banner.description }}</span>
             {% endif %}
-            {% if announcement_banner.destination_url %}
-                <a href="{{ announcement_banner.destination_url }}" class="announcement-cta">
+            {% if announcement_banner.effective_destination_url %}
+                <a href="{{ announcement_banner.effective_destination_url }}" class="announcement-cta">
                     {{ announcement_banner.cta_text|default:"Explore" }} &rarr;
                 </a>
             {% endif %}
@@ -24,12 +24,25 @@
            aria-label="{{ site_settings.store_name|default:'Pocket3D' }} homepage">
 
             {% if site_settings.logo %}
-            <img src="{{ site_settings.logo.url }}"
+            {% opt_variant site_settings.logo "logo" as logo_var %}
+            {% if logo_var.webp_url and not logo_var.is_svg %}
+            <picture>
+                <source srcset="{{ logo_var.webp_url }}" type="image/webp">
+                <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}"
+                     alt="{{ site_settings.store_name|default:'Pocket3D' }}"
+                     width="28"
+                     height="28"
+                     decoding="async"
+                     class="brand-logo">
+            </picture>
+            {% else %}
+            <img src="{{ logo_var.fallback_url|default:site_settings.logo.url }}"
                  alt="{{ site_settings.store_name|default:'Pocket3D' }}"
                  width="28"
                  height="28"
                  decoding="async"
                  class="brand-logo">
+            {% endif %}
             {% endif %}
             {% if site_settings.store_name == "Pocket3D" or not site_settings.store_name %}
             <span>Pocket<span>3D</span><small>.</small></span>

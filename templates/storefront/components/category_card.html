@@ -4,24 +4,24 @@
     <div class="category-card-media">
 
         {% if category.image %}
-        {% webp_url category.image as cat_webp %}
-        {% if cat_webp %}
+        {% opt_srcset category.image "thumb,category" as cat_src %}
+        {% if cat_src.webp_srcset %}
         <picture>
-            <source srcset="{{ cat_webp }}" type="image/webp">
-            <img src="{{ category.image.url }}"
+            <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 768px) 92vw, 420px" type="image/webp">
+            <img src="{{ cat_src.fallback_url|default:category.image.url }}"
                  alt="{{ category.name }}"
                  loading="lazy"
                  decoding="async"
-                 width="400"
-                 height="400">
+                 width="{{ cat_src.width|default:400 }}"
+                 height="{{ cat_src.height|default:400 }}">
         </picture>
         {% else %}
-        <img src="{{ category.image.url }}"
+        <img src="{{ cat_src.fallback_url|default:category.image.url }}"
              alt="{{ category.name }}"
              loading="lazy"
              decoding="async"
-             width="400"
-             height="400">
+             width="{{ cat_src.width|default:400 }}"
+             height="{{ cat_src.height|default:400 }}">
         {% endif %}
 
         {% else %}

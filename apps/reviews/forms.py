@@ -8,6 +8,7 @@ from .constants import (
     MAX_REVIEW_IMAGE_BYTES,
     MIN_RATING,
 )
+from core.images import validate_uploaded_image
 
 
 class MultipleReviewFileInput(forms.ClearableFileInput):
@@ -73,11 +74,12 @@ class ProductReviewForm(forms.Form):
         if len(images) > MAX_REVIEW_IMAGES:
             raise ValidationError(f"Upload at most {MAX_REVIEW_IMAGES} images per review.")
         for image in images:
-            if image.size > MAX_REVIEW_IMAGE_BYTES:
-                raise ValidationError("Each review image must be 5 MB or smaller.")
-            img_obj = getattr(image, "image", None)
-            if img_obj is None or img_obj.format not in ALLOWED_REVIEW_IMAGE_FORMATS:
-                raise ValidationError("Only JPEG, PNG, and WebP images are supported.")
+            validate_uploaded_image(
+                image,
+                allowed_formats=ALLOWED_REVIEW_IMAGE_FORMATS,
+                max_bytes=MAX_REVIEW_IMAGE_BYTES,
+                label="Review image",
+            )
         return images
 
 

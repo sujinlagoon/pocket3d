@@ -8,6 +8,7 @@ from apps.catalog.models import (
     ProductVariant,
     PrintSpecification,
 )
+from core.images import ALLOWED_FORMATS_STANDARD, DEFAULT_MAX_IMAGE_BYTES, validate_uploaded_image
 
 
 class StyledModelForm(forms.ModelForm):
@@ -148,20 +149,12 @@ class ProductImageUploadForm(forms.Form):
             )
 
         for image in images:
-
-            if image.size > 5 * 1024 * 1024:
-                raise ValidationError(
-                    "Each image must be below 5 MB."
-                )
-
-            if image.image.format not in {
-                "JPEG",
-                "PNG",
-                "WEBP",
-            }:
-                raise ValidationError(
-                    "Only JPEG, PNG and WebP are supported."
-                )
+            validate_uploaded_image(
+                image,
+                allowed_formats=ALLOWED_FORMATS_STANDARD,
+                max_bytes=DEFAULT_MAX_IMAGE_BYTES,
+                label="Product image",
+            )
 
         return images
 

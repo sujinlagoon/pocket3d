@@ -5,6 +5,7 @@ document.addEventListener("DOMContentLoaded", () => {
     initializeScrolledHeader();
     initializeNavigation();
     initializeSearchOverlay();
+    initializeHeroCarousel();
     initializeShopFilterDrawer();
     initializeScrollReveal();
     initializeProductGallery();
@@ -565,5 +566,206 @@ function initializeStickyProductBar() {
     }, { threshold: 0 });
 
     observer.observe(purchaseBox);
+
+}
+
+
+function initializeHeroCarousel() {
+
+    const carousel = document.querySelector("[data-hero-carousel]");
+    if (!carousel) {
+        return;
+    }
+
+    const slides = Array.from(carousel.querySelectorAll("[data-hero-slide]"));
+    if (slides.length <= 1) {
+        return;
+    }
+
+    const prevBtn = carousel.querySelector("[data-hero-prev]");
+    const nextBtn = carousel.querySelector("[data-hero-next]");
+    const pauseBtn = carousel.querySelector("[data-hero-pause]");
+    const pauseLabel = carousel.querySelector("[data-hero-pause-label]");
+    const dots = Array.from(carousel.querySelectorAll("[data-hero-dot]"));
+
+    const intervalMs = Math.max(2000, Number(carousel.getAttribute("data-interval")) || 5000);
+    const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let current = slides.findIndex(s => s.classList.contains("is-active"));
+    if (current < 0) {
+        current = 0;
+    }
+    let userPaused = reducedMotion;
+    let hovering = false;
+    let focusing = false;
+    let timerId = null;
+    let touchStartX = null;
+    let touchStartY = null;
+
+    function hydrateSlide(idx) {
+        const slide = slides[(idx + slides.length) % slides.length];
+        if (!slide || slide.dataset.hydrated === "1") {
+            return;
+        }
+        slide.querySelectorAll("source[data-deferred-srcset]").forEach(source => {
+            source.setAttribute("srcset", source.getAttribute("data-deferred-srcset"));
+            source.removeAttribute("data-deferred-srcset");
+        });
+        slide.querySelectorAll("img[data-deferred-src]").forEach(img => {
+            img.setAttribute("src", img.getAttribute("data-deferred-src"));
+            img.removeAttribute("data-deferred-src");
+        });
+        slide.dataset.hydrated = "1";
+    }
+
+    function syncPauseUi() {
+        if (!pauseBtn) {
+            return;
+        }
+        pauseBtn.setAttribute("aria-pressed", String(userPaused));
+        pauseBtn.setAttribute("aria-label", userPaused ? "Play slide rotation" : "Pause slide rotation");
+        if (pauseLabel) {
+            pauseLabel.textContent = userPaused ? "Play" : "Pause";
+        }
+    }
+
+    function goTo(targetIdx) {
+        const nextIdx = ((targetIdx % slides.length) + slides.length) % slides.length;
+        if (nextIdx === current) {
+            return;
+        }
+        hydrateSlide(nextIdx);
+        hydrateSlide((nextIdx + 1) % slides.length);
+
+        slides.forEach((slide, idx) => {
+            const active = idx === nextIdx;
+            slide.classList.toggle("is-active", active);
+            slide.setAttribute("aria-hidden", String(!active));
+        });
+
+        dots.forEach((dot, idx) => {
+            const active = idx === nextIdx;
+            dot.classList.toggle("is-active", active);
+            dot.setAttribute("aria-selected", String(active));
+        });
+
+        current = nextIdx;
+    }
+
+    function stopTimer() {
+        if (timerId !== null) {
+            window.clearInterval(timerId);
+            timerId = null;
+        }
+    }
+
+    function startTimer() {
+        stopTimer();
+        if (userPaused || hovering || focusing || document.hidden) {
+            return;
+        }
+        timerId = window.setInterval(() => {
+            goTo(current + 1);
+        }, intervalMs);
+    }
+
+    if (prevBtn) {
+        prevBtn.addEventListener("click", () => {
+            goTo(current - 1);
+            startTimer();
+        });
+    }
+
+    if (nextBtn) {
+        nextBtn.addEventListener("click", () => {
+            goTo(current + 1);
+            startTimer();
+        });
+    }
+
+    dots.forEach(dot => {
+        dot.addEventListener("click", () => {
+            const idx = Number(dot.getAttribute("data-hero-dot"));
+            if (!Number.isNaN(idx)) {
+                goTo(idx);
+                startTimer();
+            }
+        });
+    });
+
+    if (pauseBtn) {
+        pauseBtn.addEventListener("click", () => {
+            userPaused = !userPaused;
+            syncPauseUi();
+            if (userPaused) {
+                stopTimer();
+            } else {
+                startTimer();
+            }
+        });
+    }
+
+    carousel.addEventListener("keydown", event => {
+        if (event.key === "ArrowLeft") {
+            goTo(current - 1);
+            startTimer();
+        } else if (event.key === "ArrowRight") {
+            goTo(current + 1);
+            startTimer();
+        }
+    });
+
+    carousel.addEventListener("mouseenter", () => {
+        hovering = true;
+        stopTimer();
+    });
+    carousel.addEventListener("mouseleave", () => {
+        hovering = false;
+        startTimer();
+    });
+    carousel.addEventListener("focusin", () => {
+        focusing = true;
+        stopTimer();
+    });
+    carousel.addEventListener("focusout", event => {
+        if (!carousel.contains(event.relatedTarget)) {
+            focusing = false;
+            startTimer();
+        }
+    });
+
+    carousel.addEventListener("touchstart", event => {
+        if (event.touches.length === 1) {
+            touchStartX = event.touches[0].clientX;
+            touchStartY = event.touches[0].clientY;
+        }
+    }, { passive: true });
+
+    carousel.addEventListener("touchend", event => {
+        if (touchStartX === null || event.changedTouches.length !== 1) {
+            return;
+        }
+        const dx = event.changedTouches[0].clientX - touchStartX;
+        const dy = event.changedTouches[0].clientY - touchStartY;
+        touchStartX = null;
+        touchStartY = null;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy)) {
+            goTo(dx < 0 ? current + 1 : current - 1);
+            startTimer();
+        }
+    }, { passive: true });
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+            stopTimer();
+        } else {
+            startTimer();
+        }
+    });
+
+    // Hydrate slide 0 immediately and prefetch only slide 1 asynchronously
+    hydrateSlide(current);
+    syncPauseUi();
+    startTimer();
 
 }

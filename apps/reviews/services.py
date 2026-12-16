@@ -3,6 +3,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.cart.session import is_customer_user
+from core.images import optimize_field_for_context, schedule_media_cleanup
 
 from .constants import (
     MAX_RATING,
@@ -44,6 +45,10 @@ def _save_review_images(review, images, start_order=0):
             stored_files.append((instance.image.storage, instance.image.name))
             instance.save()
             created.append(instance)
+            transaction.on_commit(
+                lambda f=instance.image: optimize_field_for_context(f, "review"),
+                robust=True,
+            )
     except Exception:
         for storage, name in stored_files:
             storage.delete(name)
@@ -156,7 +161,7 @@ def update_customer_review(
             filename = img.image.name
             img.delete()
             if filename:
-                transaction.on_commit(lambda s=storage, f=filename: s.delete(f), robust=True)
+                schedule_media_cleanup(filename, storage=storage, delete_master=True)
 
     next_order = max((img.sort_order for img in kept_images), default=-1) + 1
     _save_review_images(review, images, start_order=next_order)

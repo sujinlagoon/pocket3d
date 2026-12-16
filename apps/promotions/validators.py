@@ -4,6 +4,7 @@ from django.core.validators import URLValidator
 
 
 COUPON_CODE_RE = re.compile(r"^[A-Z0-9_-]{2,40}$")
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 def normalize_coupon_code(code):
@@ -35,3 +36,11 @@ def validate_safe_destination(value):
         raise ValidationError(
             "Enter an internal path (starting with /) or a valid HTTPS URL."
         ) from exc
+
+
+def validate_hex_color(value):
+    val = (value or "").strip()
+    if not val:
+        return
+    if not HEX_COLOR_RE.fullmatch(val):
+        raise ValidationError("Enter a valid 6-digit hex color such as #FFFFFF or #171717.")

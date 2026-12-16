@@ -83,7 +83,8 @@ def get_coupon_redemptions(coupon):
 def get_active_banners(location=None, now=None):
     now = now or timezone.now()
     qs = (
-        PromotionalBanner.objects.filter(is_active=True)
+        PromotionalBanner.objects.select_related("linked_product", "linked_category")
+        .filter(is_active=True)
         .filter(Q(starts_at__isnull=True) | Q(starts_at__lte=now))
         .filter(Q(ends_at__isnull=True) | Q(ends_at__gt=now))
     )
@@ -92,13 +93,18 @@ def get_active_banners(location=None, now=None):
     return qs.order_by("-display_priority", "-created_at", "-pk")
 
 
+def get_homepage_hero_banners(now=None):
+    banners = get_active_banners(location=BannerLocation.HOMEPAGE_HERO, now=now)
+    return [banner for banner in banners if banner.has_usable_desktop_image]
+
+
 def get_announcement_banner(now=None):
     return get_active_banners(location=BannerLocation.ANNOUNCEMENT, now=now).first()
 
 
 def get_studio_banners(search="", location="", status=""):
     now = timezone.now()
-    qs = PromotionalBanner.objects.all()
+    qs = PromotionalBanner.objects.select_related("linked_product", "linked_category")
     if search:
         qs = qs.filter(Q(title__icontains=search) | Q(description__icontains=search))
     if location in BannerLocation.values:

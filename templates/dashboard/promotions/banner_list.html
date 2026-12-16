@@ -1,4 +1,5 @@
 {% extends "dashboard/layouts/base.html" %}
+{% load media_opt %}
 
 {% block title %}Promotional Banners{% endblock %}
 
@@ -8,7 +9,7 @@
 
     <div>
         <h1>Promotional Banners</h1>
-        <p>Schedule storefront announcement bars and homepage banners.</p>
+        <p>Schedule storefront announcement bars, full-width homepage heroes, and promo cards.</p>
     </div>
 
     {% if perms.promotions.add_promotionalbanner %}
@@ -82,12 +83,25 @@
                     <td>
                         <div class="category-cell">
                             {% if banner.image %}
-                                <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="category-image" loading="lazy">
+                                {% opt_variant banner.image "thumb" as thumb_var %}
+                                <img src="{{ thumb_var.webp_url|default:banner.image.url }}" alt="{{ banner.effective_alt_text }}" class="category-image" loading="lazy">
                             {% endif %}
                             <div>
                                 <strong>{{ banner.title }}</strong>
-                                {% if banner.cta_text %}
-                                    <div><small>{{ banner.cta_text }} → {{ banner.destination_url }}</small></div>
+                                {% if banner.location == "homepage_hero" %}
+                                    <div>
+                                        <span class="status-badge status-neutral">{{ banner.get_presentation_mode_display }}</span>
+                                        {% if banner.mobile_image %}<small>+ Mobile artwork</small>{% endif %}
+                                    </div>
+                                {% endif %}
+                                {% if banner.effective_destination_url %}
+                                    <div><small>{{ banner.cta_text|default:"Click banner" }} &rarr; {{ banner.effective_destination_url }}</small></div>
+                                {% endif %}
+                                {% if banner.image %}
+                                    {% image_opt_stats banner.image "hero_desktop" as img_stats %}
+                                    {% if img_stats.has_image %}
+                                        <div><small>{{ img_stats.original_size_label }} &rarr; {{ img_stats.optimized_size_label }} ({{ img_stats.optimized_format }}{% if img_stats.reduction_percent and img_stats.reduction_percent > 0 %}, -{{ img_stats.reduction_percent }}%{% endif %})</small></div>
+                                    {% endif %}
                                 {% endif %}
                             </div>
                         </div>

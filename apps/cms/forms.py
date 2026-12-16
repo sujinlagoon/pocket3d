@@ -1,8 +1,26 @@
-from PIL import Image
 from django import forms
 from django.core.exceptions import ValidationError
 
+from core.images import (
+    ALLOWED_FORMATS_BRANDING,
+    ALLOWED_FORMATS_FAVICON,
+    BRANDING_MAX_IMAGE_BYTES,
+    is_svg_upload,
+    validate_uploaded_image,
+)
+
 from .models import BusinessSettings, CmsPage
+
+
+class BrandingImageField(forms.ImageField):
+    """ImageField permitting safe sanitized SVGs alongside raster images."""
+
+    default_validators = []
+
+    def to_python(self, data):
+        if data and is_svg_upload(data):
+            return data
+        return super().to_python(data)
 
 
 class StyledModelForm(forms.ModelForm):
@@ -13,29 +31,20 @@ class StyledModelForm(forms.ModelForm):
                 field.widget.attrs["class"] = "form-control"
 
 
-def _validate_brand_image(file_obj, *, allowed_formats, max_bytes=2 * 1024 * 1024, label="Image"):
-    if not file_obj or isinstance(file_obj, bool):
-        return file_obj
-    if getattr(file_obj, "size", 0) > max_bytes:
-        raise ValidationError(f"{label} must be under 2 MB.")
-    img = getattr(file_obj, "image", None)
-    fmt = getattr(img, "format", None) if img is not None else None
-    if not fmt:
-        try:
-            pos = file_obj.tell()
-            with Image.open(file_obj) as opened:
-                fmt = opened.format
-            file_obj.seek(pos)
-        except Exception as exc:
-            raise ValidationError(f"Upload a valid image for {label.lower()}.") from exc
-    if fmt not in allowed_formats:
-        raise ValidationError(
-            f"{label} format {fmt or 'unknown'} is not supported. Allowed: {', '.join(sorted(allowed_formats))}."
-        )
-    return file_obj
+def _validate_brand_image(file_obj, *, allowed_formats, max_bytes=BRANDING_MAX_IMAGE_BYTES, label="Image"):
+    return validate_uploaded_image(
+        file_obj,
+        allowed_formats=allowed_formats,
+        max_bytes=max_bytes,
+        label=label,
+        allow_svg="SVG" in allowed_formats,
+    )
 
 
 class BusinessSettingsForm(StyledModelForm):
+    logo = BrandingImageField(required=False)
+    favicon = BrandingImageField(required=False)
+
     class Meta:
         model = BusinessSettings
         fields = [
@@ -68,22 +77,22 @@ class BusinessSettingsForm(StyledModelForm):
         help_texts = {
             "standard_shipping": "Leave blank to use system fallback (₹49.00).",
             "free_shipping_threshold": "Leave blank to use system fallback (₹999.00).",
-            "logo": "PNG, JPEG, or WebP up to 2 MB.",
-            "favicon": "PNG, ICO, or WebP up to 2 MB.",
+            "logo": "SVG, PNG, JPEG, or WebP up to 2 MB.",
+            "favicon": "SVG, PNG, ICO, or WebP up to 2 MB.",
             "require_legal_consent": "Require customer acknowledgement of published Terms & Privacy Policy at registration and checkout.",
         }
 
     def clean_logo(self):
         return _validate_brand_image(
             self.cleaned_data.get("logo"),
-            allowed_formats={"PNG", "JPEG", "WEBP"},
+            allowed_formats=ALLOWED_FORMATS_BRANDING,
             label="Logo",
         )
 
     def clean_favicon(self):
         return _validate_brand_image(
             self.cleaned_data.get("favicon"),
-            allowed_formats={"PNG", "ICO", "WEBP"},
+            allowed_formats=ALLOWED_FORMATS_FAVICON,
             label="Favicon",
         )
 

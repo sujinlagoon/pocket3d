@@ -9,6 +9,7 @@ from django.utils import timezone
 from .constants import CmsPageStatus, CmsPageType, ConsentSource
 from .models import BusinessSettings, BusinessSettingsAudit, CmsPage, PolicyAcceptance
 from .sanitizer import sanitize_cms_html
+from core.images import optimize_field_for_context, schedule_media_cleanup
 
 ZERO = Decimal("0.00")
 MONEY_PRECISION = Decimal("0.01")
@@ -125,6 +126,8 @@ def save_business_settings(form, actor, *, summary):
     instance = form.save(commit=False)
     existing = BusinessSettings.objects.filter(pk=instance.pk).first() if instance.pk else None
     before = _settings_snapshot(existing)
+    prev_logo = (existing.logo.name, existing.logo.storage) if existing and existing.logo else ("", None)
+    prev_favicon = (existing.favicon.name, existing.favicon.storage) if existing and existing.favicon else ("", None)
     instance.full_clean()
     instance.save()
     after = _settings_snapshot(instance)
@@ -135,6 +138,14 @@ def save_business_settings(form, actor, *, summary):
             before_state=before,
             after_state=after,
         )
+    new_logo = instance.logo.name if instance.logo else ""
+    new_favicon = instance.favicon.name if instance.favicon else ""
+    if prev_logo[0] and prev_logo[0] != new_logo:
+        schedule_media_cleanup(prev_logo[0], storage=prev_logo[1], delete_master=True)
+    if prev_favicon[0] and prev_favicon[0] != new_favicon:
+        schedule_media_cleanup(prev_favicon[0], storage=prev_favicon[1], delete_master=True)
+    if instance.logo:
+        transaction.on_commit(lambda f=instance.logo: optimize_field_for_context(f, "logo"), robust=True)
     return instance
 
 

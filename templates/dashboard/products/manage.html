@@ -1,5 +1,5 @@
 {% extends "dashboard/layouts/base.html" %}
-{% load static %}
+{% load static media_opt %}
 
 {% block title %}{{ product.name }} | Pocket3D{% endblock %}
 
@@ -103,6 +103,32 @@
                     {% endif %}
 
                     <small>Order: {{ image.sort_order }}</small>
+
+                    {% image_opt_stats image.image "detail" as opt %}
+                    {% if opt.has_image %}
+                    <div class="studio-opt-card" style="margin-top:8px;">
+                        <span class="studio-opt-badge">Original Master Preserved</span>
+                        <div class="studio-opt-row">
+                            <span>Original</span>
+                            <strong>{{ opt.original_format }} &middot; {{ opt.original_size_label }} ({{ opt.original_dimensions }})</strong>
+                        </div>
+                        <div class="studio-opt-row">
+                            <span>Optimized</span>
+                            <strong>{{ opt.optimized_format }} &middot; {{ opt.optimized_size_label }}{% if opt.reduction_percent and opt.reduction_percent > 0 %} (-{{ opt.reduction_percent }}%){% endif %}</strong>
+                        </div>
+                        {% if perms.catalog.change_productimage %}
+                        <button type="button"
+                                class="btn btn-secondary btn-sm"
+                                data-compare-trigger
+                                data-orig-url="{{ opt.original_url }}"
+                                data-opt-url="{{ opt.optimized_url }}"
+                                data-orig-meta="{{ opt.original_format }} &middot; {{ opt.original_size_label }} &middot; {{ opt.original_dimensions }}"
+                                data-opt-meta="{{ opt.optimized_format }} &middot; {{ opt.optimized_size_label }} &middot; {{ opt.optimized_dimensions }}">
+                            Compare Original vs Optimized
+                        </button>
+                        {% endif %}
+                    </div>
+                    {% endif %}
 
                     <div class="table-actions">
 
@@ -401,6 +427,8 @@
     {% endif %}
 
 </section>
+
+{% include "dashboard/components/image_compare_dialog.html" %}
 
 {% endblock %}
 

@@ -1,4 +1,5 @@
 {% extends "dashboard/layouts/base.html" %}
+{% load static media_opt %}
 
 {% block title %}{{ page_title }}{% endblock %}
 
@@ -8,7 +9,7 @@
 
     <div>
         <h1>{{ page_title }}</h1>
-        <p>Configure storefront banner text, image, destination, and schedule.</p>
+        <p>Configure storefront full-width hero artwork, visibility, independent desktop &amp; mobile layout, CTA styling, and schedule.</p>
     </div>
 
     <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">
@@ -17,56 +18,534 @@
 
 </div>
 
-<section class="crud-panel form-panel">
+<div class="studio-banner-editor" id="banner-hero-studio-editor">
 
-    <form method="POST" enctype="multipart/form-data">
+    <div>
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="_hero_editor_submitted" value="1">
+            {{ form.layout_config }}
 
-        {% csrf_token %}
-
-        {{ form.non_field_errors }}
-
-        {% for field in form %}
-
-        <div class="crud-field">
-
-            {% if field.field.widget.input_type == "checkbox" %}
-
-                <label class="checkbox-label">
-                    {{ field }}
-                    {{ field.label }}
-                </label>
-
-            {% else %}
-
-                {{ field.label_tag }}
-                {{ field }}
-
+            {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
             {% endif %}
 
-            {% if field.help_text %}
-                <small class="field-help">{{ field.help_text }}</small>
-            {% endif %}
+            <section class="studio-form-section">
+                <h2>1. Placement &amp; Schedule</h2>
+                <p class="studio-form-section-sub">Choose where the banner appears, display priority, and publishing window.</p>
 
-            {{ field.errors }}
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.title.label_tag }}
+                        {{ form.title }}
+                        {% if form.title.help_text %}<small class="field-help">{{ form.title.help_text }}</small>{% endif %}
+                        {{ form.title.errors }}
+                    </div>
 
+                    <div class="crud-field">
+                        {{ form.location.label_tag }}
+                        {{ form.location }}
+                        {{ form.location.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.display_priority.label_tag }}
+                        {{ form.display_priority }}
+                        {% if form.display_priority.help_text %}<small class="field-help">{{ form.display_priority.help_text }}</small>{% endif %}
+                        {{ form.display_priority.errors }}
+                    </div>
+
+                    <div class="crud-field" style="display:flex; align-items:flex-end;">
+                        <label class="checkbox-label">
+                            {{ form.is_active }}
+                            {{ form.is_active.label }}
+                        </label>
+                        {{ form.is_active.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.starts_at.label_tag }}
+                        {{ form.starts_at }}
+                        {{ form.starts_at.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.ends_at.label_tag }}
+                        {{ form.ends_at }}
+                        {{ form.ends_at.errors }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="studio-form-section">
+                <h2>2. Responsive Artwork &amp; Optimization</h2>
+                <p class="studio-form-section-sub">Recommended dimensions: Desktop 1920 &times; 720 px, Mobile 1080 &times; 1200 px. Original master artwork renders at full natural brightness unless background overlay is enabled.</p>
+
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.image.label_tag }}
+                        {{ form.image }}
+                        {% if form.image.help_text %}<small class="field-help">{{ form.image.help_text }}</small>{% endif %}
+                        {{ form.image.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.mobile_image.label_tag }}
+                        {{ form.mobile_image }}
+                        {% if form.mobile_image.help_text %}<small class="field-help">{{ form.mobile_image.help_text }}</small>{% endif %}
+                        {{ form.mobile_image.errors }}
+                    </div>
+                </div>
+
+                <div class="crud-field">
+                    {{ form.alt_text.label_tag }}
+                    {{ form.alt_text }}
+                    {% if form.alt_text.help_text %}<small class="field-help">{{ form.alt_text.help_text }}</small>{% endif %}
+                    {{ form.alt_text.errors }}
+                </div>
+            </section>
+
+            <section class="studio-form-section">
+                <h2>3. Visibility &amp; Click Controls</h2>
+                <p class="studio-form-section-sub">Toggle each layer independently. Temporarily disabling visibility preserves your saved text and CTA content.</p>
+
+                <div class="studio-visibility-grid">
+                    <label class="checkbox-label">
+                        {{ form.show_text_content }}
+                        <strong>{{ form.show_text_content.label }}</strong>
+                    </label>
+                    <label class="checkbox-label">
+                        {{ form.show_cta }}
+                        <strong>{{ form.show_cta.label }}</strong>
+                    </label>
+                    <label class="checkbox-label">
+                        {{ form.overlay_enabled }}
+                        <strong>{{ form.overlay_enabled.label }}</strong>
+                    </label>
+                    <label class="checkbox-label">
+                        {{ form.make_banner_clickable }}
+                        <strong>{{ form.make_banner_clickable.label }}</strong>
+                    </label>
+                </div>
+
+                <div id="text-sub-visibility-wrap" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--saas-border);">
+                    <small class="field-help" style="display:block; margin-bottom:6px;">Individual text layers (controlled under Show Text Content):</small>
+                    <div class="studio-actions-row">
+                        <label class="checkbox-label">{{ form.show_eyebrow }} {{ form.show_eyebrow.label }}</label>
+                        <label class="checkbox-label">{{ form.show_heading }} {{ form.show_heading.label }}</label>
+                        <label class="checkbox-label">{{ form.show_description }} {{ form.show_description.label }}</label>
+                    </div>
+                </div>
+            </section>
+
+            <section class="studio-form-section">
+                <h2>4. Text Content</h2>
+                <p class="studio-form-section-sub">Edit text values here, then position and style each layer directly in the Interactive Live Preview.</p>
+
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.eyebrow.label_tag }}
+                        {{ form.eyebrow }}
+                        {{ form.eyebrow.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.heading.label_tag }}
+                        {{ form.heading }}
+                        {{ form.heading.errors }}
+                    </div>
+                </div>
+
+                <div class="crud-field">
+                    {{ form.description.label_tag }}
+                    {{ form.description }}
+                    {{ form.description.errors }}
+                </div>
+            </section>
+
+            <section class="studio-form-section">
+                <h2>5. CTA Button &amp; Banner Click Destinations</h2>
+                <p class="studio-form-section-sub">Configure an independent CTA link and/or a full-banner destination URL or product/category target.</p>
+
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.cta_text.label_tag }}
+                        {{ form.cta_text }}
+                        {{ form.cta_text.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.cta_url.label_tag }}
+                        {{ form.cta_url }}
+                        {% if form.cta_url.help_text %}<small class="field-help">{{ form.cta_url.help_text }}</small>{% endif %}
+                        {{ form.cta_url.errors }}
+                    </div>
+                </div>
+
+                <div class="crud-field">
+                    {{ form.destination_url.label_tag }}
+                    {{ form.destination_url }}
+                    {% if form.destination_url.help_text %}<small class="field-help">{{ form.destination_url.help_text }}</small>{% endif %}
+                    {{ form.destination_url.errors }}
+                </div>
+
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.linked_product.label_tag }}
+                        {{ form.linked_product }}
+                        {{ form.linked_product.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.linked_category.label_tag }}
+                        {{ form.linked_category }}
+                        {{ form.linked_category.errors }}
+                    </div>
+                </div>
+            </section>
+
+            <section class="studio-form-section">
+                <h2>6. Background Overlay</h2>
+                <p class="studio-form-section-sub">Disabled (0%) by default so uploaded artwork preserves original brightness and colors. Enable only when text contrast requires a scrim.</p>
+
+                <div class="studio-form-grid-2">
+                    <div class="crud-field">
+                        {{ form.overlay_mode.label_tag }}
+                        {{ form.overlay_mode }}
+                        {{ form.overlay_mode.errors }}
+                    </div>
+
+                    <div class="crud-field" id="banner-overlay-gradient-row">
+                        {{ form.overlay_gradient_direction.label_tag }}
+                        {{ form.overlay_gradient_direction }}
+                        {{ form.overlay_gradient_direction.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.overlay_color.label_tag }}
+                        {{ form.overlay_color }}
+                        {{ form.overlay_color.errors }}
+                    </div>
+
+                    <div class="crud-field">
+                        {{ form.overlay_opacity.label_tag }}
+                        {{ form.overlay_opacity }}
+                        {% if form.overlay_opacity.help_text %}<small class="field-help">{{ form.overlay_opacity.help_text }}</small>{% endif %}
+                        {{ form.overlay_opacity.errors }}
+                    </div>
+                </div>
+            </section>
+
+            <div class="form-actions">
+                <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Banner</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="studio-editor-backdrop" id="studio-editor-backdrop" hidden></div>
+
+    <aside class="studio-preview-sticky">
+        <div class="studio-editor-workspace" id="studio-editor-workspace">
+            <section class="studio-form-section" style="margin-bottom:0;">
+                <div class="studio-preview-header" style="flex-wrap:wrap;">
+                    <div class="studio-preview-tabs" role="group" aria-label="Layout breakpoint">
+                        <button type="button" class="studio-preview-tab is-active" data-preview-viewport="desktop">Desktop</button>
+                        <button type="button" class="studio-preview-tab" data-preview-viewport="mobile">Mobile</button>
+                    </div>
+
+                    <div class="studio-preview-tabs" role="group" aria-label="Preview mode">
+                        <button type="button" class="studio-preview-tab is-active" data-editor-mode="edit">Edit Mode</button>
+                        <button type="button" class="studio-preview-tab" data-editor-mode="clean">Clean Preview</button>
+                    </div>
+
+                    <button type="button" class="btn btn-secondary btn-sm" id="hero-editor-expand-btn" aria-expanded="false">
+                        Expand Editor
+                    </button>
+                </div>
+
+                <div class="studio-hero-preview-frame" id="studio-hero-preview-frame">
+                    <img id="studio-hero-preview-img"
+                         src="{% if banner and banner.image %}{{ banner.image.url }}{% endif %}"
+                         data-desktop-src="{% if banner and banner.image %}{{ banner.image.url }}{% endif %}"
+                         data-mobile-src="{% if banner and banner.mobile_image %}{{ banner.mobile_image.url }}{% endif %}"
+                         alt="Live hero banner canvas"
+                         {% if not banner or not banner.image %}hidden{% endif %}>
+                    <div class="studio-hero-preview-empty" id="studio-hero-preview-empty" {% if banner and banner.image %}hidden{% endif %}>
+                        Upload a desktop image on the left to start positioning banner layers.
+                    </div>
+
+                    <div class="studio-hero-preview-scrim" id="studio-hero-preview-scrim" hidden></div>
+
+                    <div class="studio-hero-guides" aria-hidden="true">
+                        <div class="studio-guide-v" id="studio-guide-v"></div>
+                        <div class="studio-guide-h" id="studio-guide-h"></div>
+                    </div>
+
+                    <div class="studio-hero-layers-stage" id="studio-hero-layers-stage">
+                        <div id="canvas-layer-eyebrow"
+                             class="studio-canvas-layer studio-canvas-eyebrow"
+                             tabindex="0"
+                             role="button"
+                             aria-label="Eyebrow text layer (drag or arrow keys to move)"
+                             hidden></div>
+
+                        <h2 id="canvas-layer-heading"
+                            class="studio-canvas-layer studio-canvas-heading"
+                            tabindex="0"
+                            role="button"
+                            aria-label="Heading text layer (drag or arrow keys to move)"
+                            hidden></h2>
+
+                        <p id="canvas-layer-description"
+                           class="studio-canvas-layer studio-canvas-desc"
+                           tabindex="0"
+                           role="button"
+                           aria-label="Description text layer (drag or arrow keys to move)"
+                           hidden></p>
+
+                        <span id="canvas-layer-cta"
+                              class="studio-canvas-layer studio-canvas-cta"
+                              tabindex="0"
+                              role="button"
+                              aria-label="CTA button layer (drag or arrow keys to move)"
+                              hidden></span>
+                    </div>
+                </div>
+
+                <div class="studio-actions-row" style="margin-top:10px; justify-content:space-between;">
+                    <small class="field-help">Drag layers directly, use arrow keys to nudge, or edit coordinates below.</small>
+                    <div class="studio-actions-row">
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-desktop-to-mobile">Copy Desktop &rarr; Mobile</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-desktop">Reset Desktop</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-mobile">Reset Mobile</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="studio-form-section" style="margin-top:14px; margin-bottom:0;" aria-label="Selected layer properties">
+                <div class="studio-preview-header">
+                    <h2 style="margin:0; font-size:14px;" id="insp-active-layer-label">Heading &middot; Desktop</h2>
+                    <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-layer">Reset Layer</button>
+                </div>
+
+                <div class="studio-layer-pills" role="group" aria-label="Select banner layer">
+                    <button type="button" class="studio-layer-pill" data-select-layer="group">Text Group</button>
+                    <button type="button" class="studio-layer-pill" data-select-layer="eyebrow">Eyebrow</button>
+                    <button type="button" class="studio-layer-pill is-active" data-select-layer="heading">Heading</button>
+                    <button type="button" class="studio-layer-pill" data-select-layer="description">Description</button>
+                    <button type="button" class="studio-layer-pill" data-select-layer="cta">CTA Button</button>
+                </div>
+
+                <div style="display:flex; gap:14px; align-items:flex-start; flex-wrap:wrap; margin-bottom:12px;">
+                    <div style="flex:1 1 200px; min-width:0;">
+                        <label class="field-help" for="insp-pos-x-num">X Position (0–100%)</label>
+                        <div class="studio-range-pair">
+                            <input type="range" id="insp-pos-x-range" min="0" max="100" step="0.5" aria-label="X position slider">
+                            <input type="number" id="insp-pos-x-num" min="0" max="100" step="0.5" class="form-control" aria-label="X position percentage">
+                        </div>
+
+                        <label class="field-help" for="insp-pos-y-num" style="display:block; margin-top:6px;">Y Position (0–100%)</label>
+                        <div class="studio-range-pair">
+                            <input type="range" id="insp-pos-y-range" min="0" max="100" step="0.5" aria-label="Y position slider">
+                            <input type="number" id="insp-pos-y-num" min="0" max="100" step="0.5" class="form-control" aria-label="Y position percentage">
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="field-help" style="display:block; margin-bottom:4px;">Snap Presets</span>
+                        <div class="studio-preset-grid" role="group" aria-label="9-point position presets">
+                            <button type="button" class="studio-preset-btn" data-pos-preset="18,22" title="Top Left">TL</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="50,22" title="Top Center">TC</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="82,22" title="Top Right">TR</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="18,50" title="Middle Left">ML</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="50,50" title="Center">C</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="82,50" title="Middle Right">MR</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="18,78" title="Bottom Left">BL</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="50,78" title="Bottom Center">BC</button>
+                            <button type="button" class="studio-preset-btn" data-pos-preset="82,78" title="Bottom Right">BR</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="insp-text-style-group">
+                    <div class="studio-inspector-row">
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-align">Text alignment</label>
+                            <select id="insp-text-align" class="form-control">
+                                <option value="left">Left</option>
+                                <option value="center">Center</option>
+                                <option value="right">Right</option>
+                            </select>
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-color">Text color</label>
+                            <input type="color" id="insp-text-color" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-font-size">Font size (px)</label>
+                            <input type="number" id="insp-text-font-size" min="10" max="96" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-font-weight">Font weight</label>
+                            <select id="insp-text-font-weight" class="form-control">
+                                <option value="400">Regular (400)</option>
+                                <option value="500">Medium (500)</option>
+                                <option value="600">Semibold (600)</option>
+                                <option value="700">Bold (700)</option>
+                                <option value="800">Extrabold (800)</option>
+                            </select>
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-line-height">Line height</label>
+                            <input type="number" id="insp-text-line-height" min="0.9" max="2.4" step="0.05" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-max-width">Max width (%)</label>
+                            <input type="number" id="insp-text-max-width" min="15" max="100" step="1" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="studio-inspector-row" style="margin-top:8px; margin-bottom:0; align-items:center;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="insp-text-shadow">
+                            Text shadow
+                        </label>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-text-shadow-opacity">Shadow opacity (%)</label>
+                            <input type="number" id="insp-text-shadow-opacity" min="0" max="100" step="5" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="insp-cta-style-group" hidden>
+                    <div class="studio-inspector-row">
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-variant">Button style</label>
+                            <select id="insp-cta-variant" class="form-control">
+                                <option value="solid">Solid fill</option>
+                                <option value="outline">Outline</option>
+                            </select>
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-font-size">Font size (px)</label>
+                            <input type="number" id="insp-cta-font-size" min="11" max="32" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-bg-color">Background color</label>
+                            <input type="color" id="insp-cta-bg-color" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-text-color">Text color</label>
+                            <input type="color" id="insp-cta-text-color" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-radius">Border radius (px)</label>
+                            <input type="number" id="insp-cta-radius" min="0" max="999" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-border-color">Border color</label>
+                            <input type="color" id="insp-cta-border-color" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-pad-x">Padding X (px)</label>
+                            <input type="number" id="insp-cta-pad-x" min="8" max="56" class="form-control">
+                        </div>
+                        <div class="crud-field" style="margin-bottom:0;">
+                            <label for="insp-cta-pad-y">Padding Y (px)</label>
+                            <input type="number" id="insp-cta-pad-y" min="4" max="32" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="studio-actions-row" style="margin-top:8px;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="insp-cta-border">
+                            Show border
+                        </label>
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="insp-cta-arrow">
+                            Show arrow (&nearr;)
+                        </label>
+                    </div>
+                </div>
+            </section>
         </div>
 
-        {% endfor %}
+        {% if desktop_stats and desktop_stats.has_image %}
+        <section class="studio-form-section">
+            <h2>Desktop Image Telemetry</h2>
+            <p class="studio-form-section-sub">Quality-first WebP &amp; responsive variant measurements.</p>
+            <div class="studio-opt-card">
+                <span class="studio-opt-badge">Original Master Preserved</span>
+                <div class="studio-opt-row">
+                    <span>Original</span>
+                    <strong>{{ desktop_stats.original_format }} &middot; {{ desktop_stats.original_size_label }} ({{ desktop_stats.original_dimensions }})</strong>
+                </div>
+                <div class="studio-opt-row">
+                    <span>Optimized Delivery</span>
+                    <strong>{{ desktop_stats.optimized_format }} &middot; {{ desktop_stats.optimized_size_label }} ({{ desktop_stats.optimized_dimensions }})</strong>
+                </div>
+                <div class="studio-opt-row">
+                    <span>Transfer Reduction</span>
+                    <strong>{% if desktop_stats.reduction_percent and desktop_stats.reduction_percent > 0 %}{{ desktop_stats.reduction_percent }}% smaller ({{ desktop_stats.saved_label }} saved){% else %}Master optimal (0%){% endif %}</strong>
+                </div>
+                <div>
+                    <button type="button"
+                            class="btn btn-secondary btn-sm"
+                            data-compare-trigger
+                            data-orig-url="{{ desktop_stats.original_url }}"
+                            data-opt-url="{{ desktop_stats.optimized_url }}"
+                            data-orig-meta="{{ desktop_stats.original_format }} &middot; {{ desktop_stats.original_size_label }} &middot; {{ desktop_stats.original_dimensions }}"
+                            data-opt-meta="{{ desktop_stats.optimized_format }} &middot; {{ desktop_stats.optimized_size_label }} &middot; {{ desktop_stats.optimized_dimensions }}">
+                        Compare Original vs Optimized
+                    </button>
+                </div>
+            </div>
+        </section>
+        {% endif %}
 
-        <div class="form-actions">
+        {% if mobile_stats and mobile_stats.has_image %}
+        <section class="studio-form-section">
+            <h2>Mobile Image Telemetry</h2>
+            <div class="studio-opt-card">
+                <span class="studio-opt-badge">Original Master Preserved</span>
+                <div class="studio-opt-row">
+                    <span>Original</span>
+                    <strong>{{ mobile_stats.original_format }} &middot; {{ mobile_stats.original_size_label }} ({{ mobile_stats.original_dimensions }})</strong>
+                </div>
+                <div class="studio-opt-row">
+                    <span>Optimized Delivery</span>
+                    <strong>{{ mobile_stats.optimized_format }} &middot; {{ mobile_stats.optimized_size_label }} ({{ mobile_stats.optimized_dimensions }})</strong>
+                </div>
+                <div class="studio-opt-row">
+                    <span>Transfer Reduction</span>
+                    <strong>{% if mobile_stats.reduction_percent and mobile_stats.reduction_percent > 0 %}{{ mobile_stats.reduction_percent }}% smaller{% else %}0%{% endif %}</strong>
+                </div>
+                <div>
+                    <button type="button"
+                            class="btn btn-secondary btn-sm"
+                            data-compare-trigger
+                            data-orig-url="{{ mobile_stats.original_url }}"
+                            data-opt-url="{{ mobile_stats.optimized_url }}"
+                            data-orig-meta="{{ mobile_stats.original_format }} &middot; {{ mobile_stats.original_size_label }} &middot; {{ mobile_stats.original_dimensions }}"
+                            data-opt-meta="{{ mobile_stats.optimized_format }} &middot; {{ mobile_stats.optimized_size_label }} &middot; {{ mobile_stats.optimized_dimensions }}">
+                        Compare Mobile Artwork
+                    </button>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+    </aside>
 
-            <a href="{% url 'dashboard:banner_list' %}" class="btn btn-secondary">
-                Cancel
-            </a>
+</div>
 
-            <button type="submit" class="btn btn-primary">
-                Save Banner
-            </button>
+{{ initial_layout_config|json_script:"hero-initial-layout-data" }}
+{{ default_layout_config|json_script:"hero-default-layout-data" }}
 
-        </div>
+{% include "dashboard/components/image_compare_dialog.html" %}
 
-    </form>
+{% endblock %}
 
-</section>
-
+{% block extra_js %}
+<script src="{% static 'dashboard/js/hero_editor.js' %}?v=171-1" defer></script>
 {% endblock %}
