@@ -274,11 +274,26 @@ def _resize_to_max_width(img: Image.Image, max_width: int | None) -> tuple[Image
 
 def _atomic_write_bytes(dest_path: Path, data: bytes) -> None:
     dest_path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp_name = tempfile.mkstemp(prefix=".opt_", suffix=dest_path.suffix, dir=str(dest_path.parent))
+
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=".opt_",
+        suffix=dest_path.suffix,
+        dir=str(dest_path.parent),
+    )
+
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
+
+        # Public optimized images must be readable by Nginx.
+        # Keep metadata and other internal files restricted.
+        if dest_path.suffix.lower() in {
+            ".webp", ".jpg", ".jpeg", ".png", ".avif"
+        }:
+            os.chmod(tmp_name, 0o644)
+
         os.replace(tmp_name, dest_path)
+
     except Exception:
         try:
             os.unlink(tmp_name)
