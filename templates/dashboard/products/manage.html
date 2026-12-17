@@ -37,12 +37,19 @@
             </a>
 
             {% if product.status != "archived" %}
-            <a class="btn btn-danger"
+            <a class="btn btn-secondary"
                href="{% url 'dashboard:product_archive' product.pk %}">
                 Archive
             </a>
             {% endif %}
 
+            {% endif %}
+
+            {% if perms.catalog.delete_product %}
+            <a class="btn btn-danger"
+               href="{% url 'dashboard:product_delete' product.pk %}">
+                Delete
+            </a>
             {% endif %}
 
         </div>

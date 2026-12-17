@@ -1,13 +1,21 @@
 {% load media_opt %}<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}"
    class="category-card">
 
+    <div class="category-card-info">
+
+        <h3>{{ category.name }}</h3>
+
+        <span aria-hidden="true">&#8599;</span>
+
+    </div>
+
     <div class="category-card-media">
 
         {% if category.image %}
         {% opt_srcset category.image "thumb,category" as cat_src %}
         {% if cat_src.webp_srcset %}
         <picture>
-            <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 768px) 92vw, 420px" type="image/webp">
+            <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 768px) 100px, 140px" type="image/webp">
             <img src="{{ cat_src.fallback_url|default:category.image.url }}"
                  alt="{{ category.name }}"
                  loading="lazy"
@@ -26,19 +34,11 @@
 
         {% else %}
 
-        <div class="image-placeholder">
-            <span>{{ category.name }}</span>
+        <div class="image-placeholder" aria-hidden="true">
+            <span>{{ category.name|first|upper }}</span>
         </div>
 
         {% endif %}
-
-    </div>
-
-    <div class="category-card-info">
-
-        <h3>{{ category.name }}</h3>
-
-        <span aria-hidden="true">&#8599;</span>
 
     </div>
 

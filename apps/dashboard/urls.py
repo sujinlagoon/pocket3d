@@ -77,6 +77,12 @@ urlpatterns += [
     ),
 
     path(
+        "products/<int:pk>/delete/",
+        products.product_delete,
+        name="product_delete",
+    ),
+
+    path(
         "products/<int:pk>/images/upload/",
         products.product_image_upload,
         name="product_image_upload",

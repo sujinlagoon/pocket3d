@@ -200,6 +200,13 @@
                                 </a>
                                 {% endif %}
 
+                                {% if perms.catalog.delete_product %}
+                                <a class="btn btn-danger btn-sm"
+                                   href="{% url 'dashboard:product_delete' product.pk %}">
+                                    Delete
+                                </a>
+                                {% endif %}
+
                             </div>
                         </td>
 

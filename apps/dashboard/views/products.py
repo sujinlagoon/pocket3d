@@ -4,12 +4,13 @@ from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError
+from django.db.models.deletion import ProtectedError
 from django.shortcuts import (
     get_object_or_404,
     redirect,
     render,
 )
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.catalog.constants import ProductStatus
 
@@ -37,6 +38,7 @@ from apps.catalog.selectors.product_selector import (
 from apps.catalog.services.product_service import (
     save_product,
     archive_product,
+    delete_product,
     upload_product_images,
     delete_product_image,
     save_product_variant,
@@ -303,6 +305,58 @@ def product_archive(request, pk):
             "product": product,
             "item_name": product.name,
             "action": "Archive",
+        },
+    )
+
+
+@studio_required
+@permission_required(
+    (
+        "catalog.view_product",
+        "catalog.delete_product",
+    ),
+    raise_exception=True,
+)
+@require_http_methods(["GET", "POST"])
+def product_delete(request, pk):
+
+    product = get_object_or_404(
+        Product.objects.select_related("category"),
+        pk=pk,
+    )
+
+    order_count = product.order_items.count()
+
+    if request.method == "POST":
+
+        try:
+            delete_product(product)
+
+        except ProtectedError:
+            messages.error(
+                request,
+                "This product is referenced by existing orders and cannot be deleted. Archive it instead.",
+            )
+            return redirect(
+                "dashboard:product_manage",
+                pk=product.pk,
+            )
+
+        messages.success(
+            request,
+            "Product deleted successfully.",
+        )
+
+        return redirect("dashboard:product_list")
+
+    return render(
+        request,
+        "dashboard/products/confirm_delete.html",
+        {
+            "page_title": "Delete Product",
+            "product": product,
+            "has_orders": order_count > 0,
+            "order_count": order_count,
         },
     )
 

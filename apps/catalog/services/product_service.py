@@ -66,6 +66,32 @@ def archive_product(product):
 
 
 @transaction.atomic
+def delete_product(product):
+    """Permanently delete a product when no protected records (e.g. orders) reference it."""
+
+    locked = Product.objects.select_for_update().get(pk=product.pk)
+
+    media_to_cleanup = [
+        (img.image.name, img.image.storage)
+        for img in locked.images.all()
+        if img.image
+    ]
+
+    if hasattr(locked, "reviews"):
+        for review in locked.reviews.prefetch_related("images"):
+            for review_image in review.images.all():
+                if review_image.image:
+                    media_to_cleanup.append(
+                        (review_image.image.name, review_image.image.storage)
+                    )
+
+    locked.delete()
+
+    for filename, storage in media_to_cleanup:
+        schedule_media_cleanup(filename, storage=storage, delete_master=True)
+
+
+@transaction.atomic
 def upload_product_images(product, images):
 
     product = (

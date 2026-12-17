@@ -1,0 +1,84 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Delete Product | Pocket3D{% endblock %}
+
+{% block content %}
+
+<div class="crud-heading">
+    <div>
+        <h1>Delete Product</h1>
+        <p>Confirm permanent product removal.</p>
+    </div>
+</div>
+
+<section class="crud-panel form-panel">
+
+    <h2>Delete {{ product.name }}?</h2>
+
+    <p class="field-help">
+        SKU: <strong>{{ product.sku }}</strong> &middot; Category: <strong>{{ product.category.name }}</strong>
+    </p>
+
+    {% if has_orders %}
+
+    <p>
+        <span class="status-badge status-warning">
+            Referenced by {{ order_count }} order item{{ order_count|pluralize }}
+        </span>
+    </p>
+
+    <p class="field-help">
+        This product is linked to existing order records and cannot be permanently deleted.
+        {% if product.status != "archived" %}
+        Archive the product instead so customer order history and invoices stay intact.
+        {% else %}
+        It is already archived and hidden from the storefront.
+        {% endif %}
+    </p>
+
+    <div class="form-actions">
+        <a href="{% url 'dashboard:product_manage' product.pk %}"
+           class="btn btn-secondary">
+            Back to Product
+        </a>
+
+        {% if product.status != "archived" and perms.catalog.change_product %}
+        <a href="{% url 'dashboard:product_archive' product.pk %}"
+           class="btn btn-primary">
+            Archive Product Instead
+        </a>
+        {% endif %}
+    </div>
+
+    {% else %}
+
+    <p class="field-help">
+        This action cannot be undone. Deleting this product permanently removes the product,
+        its variants, images, and print specifications. Products linked to orders cannot be deleted.
+    </p>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        <div class="form-actions">
+
+            <a href="{% url 'dashboard:product_manage' product.pk %}"
+               class="btn btn-secondary">
+                Cancel
+            </a>
+
+            <button type="submit"
+                    class="btn btn-danger">
+                Confirm Delete
+            </button>
+
+        </div>
+
+    </form>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}
