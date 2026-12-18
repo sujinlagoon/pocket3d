@@ -21,8 +21,7 @@ from django.views.decorators.http import (
 
 from .rate_limit import (
     clear_login_failures,
-    is_login_rate_limited,
-    record_login_failure,
+    reserve_login_attempt,
 )
 from .customer_decorators import customer_required
 
@@ -192,7 +191,8 @@ def login_view(request):
 
     if request.method == "POST" and form.is_valid():
         email = form.cleaned_data["email"]
-        if is_login_rate_limited(request, "customer", email):
+        reservation = reserve_login_attempt(request, "customer", email)
+        if reservation is None:
             form.add_error(
                 None,
                 "Too many failed sign-in attempts. Please wait a few minutes and try again.",
@@ -211,7 +211,7 @@ def login_view(request):
         )
 
         if user is not None and is_customer(user):
-            clear_login_failures(request, "customer", email)
+            clear_login_failures(reservation)
 
             guest_token = get_guest_token(request)
 
@@ -253,7 +253,6 @@ def login_view(request):
 
             return redirect(next_url)
 
-        record_login_failure(request, "customer", email)
         form.add_error(
             None,
             "Invalid email or password.",

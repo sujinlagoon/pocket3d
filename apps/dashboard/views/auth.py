@@ -5,8 +5,7 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from apps.accounts.rate_limit import (
     clear_login_failures,
-    is_login_rate_limited,
-    record_login_failure,
+    reserve_login_attempt,
 )
 
 from ..decorators import studio_required
@@ -29,7 +28,8 @@ def login_view(request):
         email = request.POST.get("email", "").strip().lower()
         password = request.POST.get("password", "")
 
-        if is_login_rate_limited(request, "studio", email):
+        reservation = reserve_login_attempt(request, "studio", email)
+        if reservation is None:
             error = "Too many failed sign-in attempts. Please wait a few minutes and try again."
             status_code = 429
         else:
@@ -40,11 +40,10 @@ def login_view(request):
             )
 
             if user and user.is_active and user.is_staff:
-                clear_login_failures(request, "studio", email)
+                clear_login_failures(reservation)
                 login(request, user)
                 return redirect("dashboard:overview")
 
-            record_login_failure(request, "studio", email)
             error = "Invalid email or password."
 
     return render(

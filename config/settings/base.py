@@ -295,6 +295,9 @@ SECURE_REFERRER_POLICY = "strict-origin-when-cross-origin"
 
 LOGIN_RATE_LIMIT_MAX_ATTEMPTS = config("LOGIN_RATE_LIMIT_MAX_ATTEMPTS", default=5, cast=int)
 LOGIN_RATE_LIMIT_WINDOW_SECONDS = config("LOGIN_RATE_LIMIT_WINDOW_SECONDS", default=300, cast=int)
+LOGIN_RATE_LIMIT_IP_MAX_ATTEMPTS = config("LOGIN_RATE_LIMIT_IP_MAX_ATTEMPTS", default=100, cast=int)
+# Enable only after verifying that the listed proxy overwrites X-Real-IP.
+LOGIN_RATE_LIMIT_TRUSTED_PROXIES = config("LOGIN_RATE_LIMIT_TRUSTED_PROXIES", default="", cast=Csv())
 
 LOGGING = {
     "version": 1,

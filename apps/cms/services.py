@@ -1,7 +1,6 @@
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
-from django.core.cache import cache
 from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.utils import timezone
@@ -43,14 +42,14 @@ def get_business_settings():
     return get_default_business_settings()
 
 
-def get_public_site_settings():
-    from .signals import PUBLIC_SETTINGS_CACHE_KEY
-
-    cached = cache.get(PUBLIC_SETTINGS_CACHE_KEY)
-    if cached is not None:
-        return cached
-    obj = get_business_settings()
-    cache.set(PUBLIC_SETTINGS_CACHE_KEY, obj, 300)
+def get_public_site_settings(request=None):
+    """Fresh committed DB settings each request; share only within that request."""
+    if request is None:
+        return get_business_settings()
+    obj = getattr(request, "_site_settings", None)
+    if obj is None:
+        obj = get_business_settings()
+        request._site_settings = obj
     return obj
 
 

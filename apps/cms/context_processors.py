@@ -16,10 +16,7 @@ STOREFRONT_NAMESPACES = (
 
 def site_context(request):
     match = request.resolver_match
-    site_settings = getattr(request, "_site_settings", None)
-    if site_settings is None:
-        site_settings = get_public_site_settings()
-        request._site_settings = site_settings
+    site_settings = get_public_site_settings(request)
 
     if match and match.namespace and match.namespace not in STOREFRONT_NAMESPACES:
         return {
@@ -29,7 +26,7 @@ def site_context(request):
             "cms_footer_pages": [],
         }
 
-    about_page, header_pages, footer_pages = get_nav_cms_pages()
+    about_page, header_pages, footer_pages = get_nav_cms_pages(request)
     return {
         "site_settings": site_settings,
         "cms_about_page": about_page,

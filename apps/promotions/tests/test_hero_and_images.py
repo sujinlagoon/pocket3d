@@ -562,8 +562,8 @@ class Phase17SmartImageOptimizationTests(TestCase):
 
             # Deleting product image removes master and derivatives cleanly on commit
             orig_rel = img_obj.image.name
-            card_webp_rel = Path("cache/opt/card") / Path(orig_rel).with_suffix(".webp")
-            ensure_optimized_variants(orig_rel, presets=("card",))
+            card_meta = ensure_optimized_variants(orig_rel, presets=("card",))
+            card_webp_rel = Path(card_meta["variants"]["card"]["webp"]["rel_path"])
             self.assertTrue((Path(tmp) / orig_rel).is_file())
             self.assertTrue((Path(tmp) / card_webp_rel).is_file())
 

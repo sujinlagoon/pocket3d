@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import hashlib
 from io import BytesIO
 import json
+import logging
 import os
 from pathlib import Path
 import re
 import tempfile
 import threading
+import time
 import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageCms, ImageOps, ImageSequence, UnidentifiedImageError
+from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
@@ -20,7 +23,10 @@ from django.db import transaction
 # Safety guards tuned for low-memory (1 GB RAM / 1 vCPU) VPS operation
 MAX_IMAGE_PIXELS = 40_000_000
 MAX_IMAGE_DIMENSION = 10_000
-MAX_ANIMATION_FRAMES = 60
+MAX_OPTIMIZE_PIXELS = 16_000_000
+MAX_OPTIMIZE_BYTES = 5 * 1024 * 1024
+CACHE_VERSION = 2
+CACHE_GRACE_SECONDS = 24 * 60 * 60
 DEFAULT_MAX_IMAGE_BYTES = 5 * 1024 * 1024
 BRANDING_MAX_IMAGE_BYTES = 2 * 1024 * 1024
 
@@ -34,11 +40,11 @@ ALLOWED_FORMATS_FAVICON = {"PNG", "ICO", "WEBP", "SVG"}
 
 OPT_ROOT_REL = Path("cache") / "opt"
 OPT_META_REL = OPT_ROOT_REL / "_meta"
-LEGACY_WEBP_REL = Path("cache") / "webp"
+LEGACY_WEBP_REL = Path("cache") / "webp"  # old files retained for rollback
+OPT_V2_REL = OPT_ROOT_REL / "v2"
 
-# Thread-level per-relative-path lock registry to prevent concurrent duplicate encodes
-_LOCK_GUARD = threading.Lock()
-_PATH_LOCKS: dict[str, threading.Lock] = {}
+logger = logging.getLogger(__name__)
+_ENCODE_LOCK = threading.Lock()
 
 _DISALLOWED_SVG_TAGS = {
     "script",
@@ -77,21 +83,69 @@ PRESETS: dict[str, VariantPreset] = {
 CONTEXT_PRESETS: dict[str, tuple[str, ...]] = {
     "product": ("thumb", "card", "detail", "zoom"),
     "category": ("thumb", "category"),
-    "hero_desktop": ("hero_desktop",),
+    "hero_desktop": ("thumb", "hero_desktop", "card"),
     "hero_mobile": ("hero_mobile",),
-    "banner": ("hero_desktop", "card"),
+    "banner": ("thumb", "hero_desktop", "card"),
     "review": ("thumb", "review"),
     "logo": ("logo",),
 }
 
 
-def _get_path_lock(rel_key: str) -> threading.Lock:
-    with _LOCK_GUARD:
-        lock = _PATH_LOCKS.get(rel_key)
-        if lock is None:
-            lock = threading.Lock()
-            _PATH_LOCKS[rel_key] = lock
-        return lock
+@contextmanager
+def _optimization_lock(media_root: Path, *, wait: bool = False):
+    """One encoder across all local app workers, including Windows development.
+
+    GET requests never acquire this lock. Upload callbacks skip when busy;
+    the manual backfill command can wait for up to 60 seconds.
+    """
+    deadline = time.monotonic() + (60 if wait else 0)
+    acquired = _ENCODE_LOCK.acquire(timeout=60) if wait else _ENCODE_LOCK.acquire(blocking=False)
+    if not acquired:
+        yield False
+        return
+    fd = None
+    locked = False
+    try:
+        try:
+            # Newly created public cache ancestors must be traversable. Do not
+            # change existing media-root permissions or any existing ACLs.
+            for public_dir in (media_root / "cache", media_root / OPT_ROOT_REL):
+                try:
+                    public_dir.mkdir(mode=0o755)
+                except FileExistsError:
+                    pass
+                else:
+                    if os.name != "nt":
+                        public_dir.chmod(0o755)
+            lock_path = media_root / OPT_META_REL / ".encode-v2.lock"
+            lock_path.parent.mkdir(mode=0o700, exist_ok=True)
+            fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+            # msvcrt locks one byte; never remove or replace the lock file.
+            if os.fstat(fd).st_size == 0:
+                os.write(fd, b"0")
+            while True:
+                try:
+                    if os.name == "nt":
+                        import msvcrt
+                        os.lseek(fd, 0, os.SEEK_SET)
+                        msvcrt.locking(fd, msvcrt.LK_NBLCK, 1)
+                    else:
+                        import fcntl
+                        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    locked = True
+                    break
+                except OSError:
+                    if not wait or time.monotonic() >= deadline:
+                        break
+                    time.sleep(0.1)
+        except OSError:
+            logger.warning("Image optimization lock unavailable", exc_info=True)
+        yield locked
+    finally:
+        if fd is not None:
+            # Closing the descriptor releases the OS lock, even after an exception.
+            os.close(fd)
+        _ENCODE_LOCK.release()
 
 
 def _media_root() -> Path | None:
@@ -242,7 +296,7 @@ def _has_meaningful_alpha(img: Image.Image) -> bool:
 
 def _normalize_colorspace(img: Image.Image, *, preserve_alpha: bool) -> Image.Image:
     """Convert EXIF orientation & ICC profiles to clean sRGB without private metadata."""
-    img = ImageOps.exif_transpose(img)
+    ImageOps.exif_transpose(img, in_place=True)
     target_mode = "RGBA" if preserve_alpha else "RGB"
     icc_raw = img.info.get("icc_profile")
     if icc_raw and img.mode in ("RGB", "RGBA", "CMYK", "L", "LA"):
@@ -259,17 +313,18 @@ def _normalize_colorspace(img: Image.Image, *, preserve_alpha: bool) -> Image.Im
             pass
     if img.mode != target_mode:
         img = img.convert(target_mode)
-    # Construct clean pixel copy so GPS / camera / XMP metadata is not retained
-    clean = Image.frombytes(img.mode, img.size, img.tobytes())
-    return clean
+    # Avoid a second full-resolution pixel buffer and strip metadata before encoding.
+    img.info.clear()
+    return img
 
 
 def _resize_to_max_width(img: Image.Image, max_width: int | None) -> tuple[Image.Image, bool]:
-    if not max_width or img.width <= max_width:
+    # Bound both axes (including very tall photos); preserve aspect and never upscale.
+    if not max_width or max(img.size) <= max_width:
         return img, False
-    new_height = max(1, int(round(img.height * (max_width / img.width))))
-    resized = img.resize((max_width, new_height), Image.Resampling.LANCZOS)
-    return resized, True
+    ratio = max_width / max(img.size)
+    dims = tuple(max(1, round(n * ratio)) for n in img.size)
+    return img.resize(dims, Image.Resampling.LANCZOS), True
 
 
 def _atomic_write_bytes(dest_path: Path, data: bytes) -> None:
@@ -311,291 +366,273 @@ def _encode_webp_candidate(img: Image.Image, *, quality: int, lossless: bool) ->
     return buf.getvalue()
 
 
-def _encode_fallback_candidate(img: Image.Image, *, fmt: str, quality: int) -> bytes:
-    buf = BytesIO()
-    if fmt == "PNG":
-        img.save(buf, format="PNG", optimize=True)
-    else:
-        rgb = img.convert("RGB") if img.mode != "RGB" else img
-        rgb.save(buf, format="JPEG", quality=quality, optimize=True, progressive=True)
-    return buf.getvalue()
+def _source_digest(rel_name: str) -> str:
+    return hashlib.sha256(rel_name.encode("utf-8")).hexdigest()
 
 
 def _meta_path_for(rel_name: str, media_root: Path) -> Path:
-    digest = hashlib.sha256(rel_name.encode("utf-8")).hexdigest()
-    return media_root / OPT_META_REL / f"{digest}.json"
+    return media_root / OPT_META_REL / f"v2-{_source_digest(rel_name)}.json"
 
 
 def _source_fingerprint(src_path: Path) -> dict:
     stat = src_path.stat()
-    return {
-        "size": stat.st_size,
-        "mtime_ns": stat.st_mtime_ns,
-    }
+    return {"size": stat.st_size, "mtime_ns": stat.st_mtime_ns, "ctime_ns": stat.st_ctime_ns}
 
 
-def _preset_rel_path(rel_name: str, preset_name: str, ext: str) -> Path:
-    rel_p = Path(rel_name)
-    return OPT_ROOT_REL / preset_name / rel_p.with_suffix(ext)
+def _source_location(rel_name: str, media_root: Path):
+    """Accept only relative master paths contained by MEDIA_ROOT."""
+    rel_norm = str(rel_name or "").replace("\\", "/")
+    if not rel_norm or rel_norm.startswith("/") or ":" in rel_norm:
+        return None
+    parts = rel_norm.split("/")
+    if any(part in ("", ".", "..") for part in parts) or parts[0].lower() == "cache":
+        return None
+    src_path = media_root / rel_norm
+    try:
+        src_path.resolve().relative_to(media_root.resolve())
+    except (ValueError, OSError, RuntimeError):
+        return None
+    return rel_norm, src_path
+
+
+def _generation(fp: dict) -> str:
+    return hashlib.sha256(json.dumps(fp, sort_keys=True).encode("ascii")).hexdigest()[:24]
+
+
+def _variant_directory(rel_name: str) -> Path:
+    return OPT_V2_REL / _source_digest(rel_name)
+
+
+def _preset_rel_path(rel_name: str, preset_name: str, fp: dict) -> Path:
+    return _variant_directory(rel_name) / f"{_generation(fp)}-{preset_name}.webp"
 
 
 def _load_meta(meta_path: Path) -> dict | None:
     try:
-        if meta_path.is_file():
-            return json.loads(meta_path.read_text(encoding="utf-8"))
-    except Exception:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        return meta if isinstance(meta, dict) else None
+    except (OSError, ValueError, UnicodeError):
         return None
-    return None
 
 
-def _is_animated(img: Image.Image) -> bool:
-    return getattr(img, "is_animated", False) and getattr(img, "n_frames", 1) > 1
+def _requested_presets(presets):
+    return list(dict.fromkeys(p for p in presets if p in PRESETS))
 
 
-def _build_variant_files(
-    *,
-    src_path: Path,
-    rel_name: str,
-    src_bytes: bytes,
-    base_img: Image.Image,
-    has_alpha: bool,
-    preset: VariantPreset,
-    media_root: Path,
-) -> dict:
-    resized_img, was_resized = _resize_to_max_width(base_img, preset.max_width)
-    src_size = len(src_bytes)
-    src_ext = src_path.suffix.lower()
-    use_lossless_webp = has_alpha or not preset.allow_lossy
-
-    webp_bytes = _encode_webp_candidate(
-        resized_img,
-        quality=preset.photo_quality,
-        lossless=use_lossless_webp,
-    )
-    if src_ext == ".png" and not use_lossless_webp:
-        lossless_alt = _encode_webp_candidate(resized_img, quality=92, lossless=True)
-        if len(lossless_alt) < len(webp_bytes):
-            webp_bytes = lossless_alt
-            use_lossless_webp = True
-
-    fallback_fmt = "PNG" if has_alpha else preset.fallback_format
-    fallback_ext = ".png" if fallback_fmt == "PNG" else ".jpg"
-    fallback_bytes = _encode_fallback_candidate(
-        resized_img,
-        fmt=fallback_fmt,
-        quality=preset.photo_quality,
-    )
-
-    webp_written = None
-    fallback_written = None
-
-    # Quality & bloat guard: discard WebP candidates larger than original master
-    if len(webp_bytes) < src_size and (was_resized or src_ext != ".webp" or len(webp_bytes) < src_size):
-        webp_rel = _preset_rel_path(rel_name, preset.name, ".webp")
-        _atomic_write_bytes(media_root / webp_rel, webp_bytes)
-        webp_written = {
-            "rel_path": webp_rel.as_posix(),
-            "bytes": len(webp_bytes),
-            "format": "WEBP",
-            "lossless": use_lossless_webp,
-        }
-
-    # Keep non-WebP fallback when strictly smaller than original master (and smaller/compatible for non-WebP browsers)
-    if len(fallback_bytes) < src_size:
-        fb_rel = _preset_rel_path(rel_name, preset.name, fallback_ext)
-        _atomic_write_bytes(media_root / fb_rel, fallback_bytes)
-        fallback_written = {
-            "rel_path": fb_rel.as_posix(),
-            "bytes": len(fallback_bytes),
-            "format": fallback_fmt,
-        }
-
-    return {
-        "preset": preset.name,
-        "width": resized_img.width,
-        "height": resized_img.height,
-        "resized": was_resized,
-        "webp": webp_written,
-        "fallback": fallback_written,
-    }
-
-
-def ensure_optimized_variants(
-    rel_name: str,
-    *,
-    presets: tuple[str, ...] | list[str] = ("card", "detail"),
-    force: bool = False,
-) -> dict | None:
-    """Ensure quality-first WebP/fallback variants exist for `rel_name` without altering the master."""
-    if not rel_name:
+def _read_current_meta(rel_name: str, src_path: Path, media_root: Path) -> dict | None:
+    """Read valid entries only; no locks, encodes, creation or modification on GET."""
+    fp = _source_fingerprint(src_path)
+    meta = _load_meta(_meta_path_for(rel_name, media_root))
+    if not meta or meta.get("version") != CACHE_VERSION or meta.get("rel_path") != rel_name or meta.get("fingerprint") != fp:
         return None
+    variants = meta.get("variants")
+    if not isinstance(variants, dict) or not isinstance(meta.get("original"), dict):
+        return None
+    valid = {}
+    for name, item in variants.items():
+        if name not in PRESETS or not isinstance(item, dict) or item.get("preset") != name:
+            continue
+        webp = item.get("webp")
+        if webp is not None:
+            expected = _preset_rel_path(rel_name, name, fp)
+            if not isinstance(webp, dict) or webp.get("rel_path") != expected.as_posix():
+                continue
+            try:
+                if not (media_root / expected).is_file() or (media_root / expected).stat().st_size != webp.get("bytes"):
+                    continue
+            except OSError:
+                continue
+        # v2 keeps the original as fallback, rather than duplicate PNG/JPEG copies.
+        if item.get("fallback") is not None:
+            continue
+        if item.get("svg") is not None and (
+            not isinstance(item["svg"], dict) or item["svg"].get("rel_path") != rel_name
+        ):
+            continue
+        valid[name] = item
+    return {**meta, "variants": valid}
+
+
+def get_cached_variants(rel_name: str) -> dict | None:
     media_root = _media_root()
     if media_root is None:
         return None
-
-    rel_norm = Path(rel_name).as_posix().lstrip("/")
-    # Guard against path traversal
-    if ".." in Path(rel_norm).parts:
+    location = _source_location(rel_name, media_root)
+    if location is None:
         return None
-    src_path = media_root / rel_norm
-    if not src_path.is_file():
-        return None
-
-    ext = src_path.suffix.lower()
-    requested = [p for p in presets if p in PRESETS]
-    if not requested:
+    try:
+        return _read_current_meta(*location, media_root)
+    except OSError:
         return None
 
-    meta_path = _meta_path_for(rel_norm, media_root)
-    lock = _get_path_lock(rel_norm)
 
-    with lock:
-        fp = _source_fingerprint(src_path)
-        existing_meta = _load_meta(meta_path) if not force else None
-        if (
-            existing_meta
-            and existing_meta.get("fingerprint") == fp
-            and all(p in (existing_meta.get("variants") or {}) for p in requested)
-            and _variants_exist_on_disk(existing_meta.get("variants") or {}, requested, media_root)
-        ):
-            return existing_meta
+def variants_are_ready(rel_name: str, presets) -> bool:
+    meta = get_cached_variants(rel_name)
+    requested = _requested_presets(presets)
+    return bool(meta and requested and all(p in meta["variants"] for p in requested))
 
-        # SVG logos pass through untouched cleanly
-        if ext == ".svg":
-            meta = {
-                "rel_path": rel_norm,
-                "fingerprint": fp,
-                "original": {
-                    "bytes": fp["size"],
-                    "format": "SVG",
-                    "width": None,
-                    "height": None,
-                    "is_svg": True,
-                    "preserved": True,
-                },
-                "variants": {
-                    p: {
-                        "preset": p,
-                        "width": None,
-                        "height": None,
-                        "resized": False,
-                        "svg": {"rel_path": rel_norm, "bytes": fp["size"], "format": "SVG"},
-                        "webp": None,
-                        "fallback": None,
-                    }
-                    for p in requested
-                },
-                "status": "svg_passthrough",
-            }
-            _atomic_write_bytes(meta_path, json.dumps(meta).encode("utf-8"))
-            return meta
 
-        if ext not in SAFE_RASTER_EXTS:
-            return None
+def _is_animated(img: Image.Image) -> bool:
+    return bool(getattr(img, "is_animated", False))
 
-        src_bytes = src_path.read_bytes()
-        try:
-            with Image.open(BytesIO(src_bytes)) as opened:
-                orig_format = (opened.format or ext.lstrip(".")).upper()
-                if orig_format not in ALLOWED_FORMATS_STANDARD:
-                    return None
-                if _is_animated(opened):
-                    meta = _handle_animated_source(
-                        src_path=src_path,
-                        rel_norm=rel_norm,
-                        src_bytes=src_bytes,
-                        opened=opened,
-                        fp=fp,
-                        requested=requested,
-                        media_root=media_root,
-                    )
-                    _atomic_write_bytes(meta_path, json.dumps(meta).encode("utf-8"))
-                    return meta
 
-                has_alpha = _has_meaningful_alpha(opened)
-                normalized = _normalize_colorspace(opened, preserve_alpha=has_alpha)
-                orig_w, orig_h = normalized.size
-        except Exception:
-            return None
+def _original_variant(preset_name, width, height):
+    return {"preset": preset_name, "width": width, "height": height,
+            "resized": False, "webp": None, "fallback": None}
 
-        variants = dict((existing_meta or {}).get("variants") or {})
-        for preset_name in requested:
-            preset = PRESETS[preset_name]
-            variants[preset_name] = _build_variant_files(
-                src_path=src_path,
-                rel_name=rel_norm,
-                src_bytes=src_bytes,
-                base_img=normalized,
-                has_alpha=has_alpha,
-                preset=preset,
-                media_root=media_root,
-            )
 
-        meta = {
-            "rel_path": rel_norm,
-            "fingerprint": fp,
-            "original": {
-                "bytes": len(src_bytes),
-                "format": orig_format,
-                "width": orig_w,
-                "height": orig_h,
-                "has_alpha": has_alpha,
-                "is_svg": False,
-                "preserved": True,
-            },
-            "variants": variants,
-            "status": "optimized",
+def _build_variant_files(*, rel_name, fp, base_img, has_alpha, preset, media_root, remaining):
+    # The full-resolution original is always used for zoom.
+    if preset.name == "zoom" or remaining <= 0:
+        return _original_variant(preset.name, *base_img.size)
+    resized_img, was_resized = _resize_to_max_width(base_img, preset.max_width)
+    try:
+        lossless = has_alpha or not preset.allow_lossy or Path(rel_name).suffix.lower() == ".png"
+        entry = _original_variant(preset.name, *base_img.size)
+        webp_bytes = _encode_webp_candidate(resized_img, quality=preset.photo_quality, lossless=lossless)
+        # One delivery copy, and never larger than its original or total source budget.
+        if len(webp_bytes) >= fp["size"] or len(webp_bytes) > remaining:
+            return entry
+        path = _preset_rel_path(rel_name, preset.name, fp)
+        # These two directories contain public delivery assets only. Preserve
+        # Nginx traversal even when Gunicorn has a restrictive process umask.
+        for public_dir in (media_root / OPT_V2_REL, media_root / _variant_directory(rel_name)):
+            try:
+                public_dir.mkdir(mode=0o755)
+            except FileExistsError:
+                pass
+            else:
+                if os.name != "nt":
+                    public_dir.chmod(0o755)
+        _atomic_write_bytes(media_root / path, webp_bytes)
+        return {
+            **entry, "width": resized_img.width, "height": resized_img.height,
+            "resized": was_resized,
+            "webp": {"rel_path": path.as_posix(), "bytes": len(webp_bytes), "format": "WEBP", "lossless": lossless},
         }
-        _atomic_write_bytes(meta_path, json.dumps(meta).encode("utf-8"))
-        return meta
+    finally:
+        if resized_img is not base_img:
+            resized_img.close()
 
 
-def _variants_exist_on_disk(variants: dict, requested: list[str], media_root: Path) -> bool:
-    for p in requested:
-        entry = variants.get(p)
-        if not entry:
-            return False
-        for key in ("webp", "fallback"):
-            item = entry.get(key)
-            if item and not (media_root / item["rel_path"]).is_file():
-                return False
-    return True
+def _prune_old_generations(rel_name, fp, media_root):
+    """Only remove superseded v2 files after a grace period; never touch old caches/masters."""
+    directory = media_root / _variant_directory(rel_name)
+    if not directory.is_dir() or directory.is_symlink():
+        return
+    prefix = _generation(fp) + "-"
+    cutoff = time.time() - CACHE_GRACE_SECONDS
+    for candidate in directory.iterdir():
+        if candidate.name.startswith(prefix) or not re.fullmatch(r"[0-9a-f]{24}-[a-z_]+\.webp", candidate.name):
+            continue
+        try:
+            if not candidate.is_symlink() and candidate.is_file() and candidate.stat().st_mtime < cutoff:
+                candidate.unlink()
+        except OSError:
+            pass
 
 
-def _handle_animated_source(*, src_path, rel_norm, src_bytes, opened, fp, requested, media_root) -> dict:
-    # Preserve animated WebP safely without stripping frames or ballooning RAM
-    orig_w, orig_h = opened.size
-    variants = {}
-    frame_count = min(getattr(opened, "n_frames", 1), MAX_ANIMATION_FRAMES)
-    if (opened.format or "").upper() == "WEBP" and frame_count > 1:
-        for p in requested:
-            preset = PRESETS[p]
-            # Keep lossless/animated copy bounded only if within width, otherwise serve original
-            variants[p] = {
-                "preset": p,
-                "width": orig_w,
-                "height": orig_h,
-                "resized": False,
-                "webp": None,
-                "fallback": None,
-                "animated_passthrough": True,
-            }
-    return {
-        "rel_path": rel_norm,
-        "fingerprint": fp,
-        "original": {
-            "bytes": len(src_bytes),
-            "format": (opened.format or "WEBP").upper(),
-            "width": orig_w,
-            "height": orig_h,
-            "has_alpha": True,
-            "is_animated": True,
-            "is_svg": False,
-            "preserved": True,
-        },
-        "variants": variants,
-        "status": "animated_passthrough",
-    }
+def _ensure_locked(rel_name, src_path, media_root, requested, force):
+    fp = _source_fingerprint(src_path)
+    existing = _read_current_meta(rel_name, src_path, media_root)
+    variants = dict(existing["variants"]) if existing else {}
+    pending = requested if force else [p for p in requested if p not in variants]
+    if not pending:
+        return existing
+    # A force rebuild is scoped to the requested presets, without mixing generations.
+    for p in pending:
+        variants.pop(p, None)
+    ext = src_path.suffix.lower()
+    status = "optimized"
+    if ext == ".svg":
+        original = {"bytes": fp["size"], "format": "SVG", "is_svg": True,
+                    "width": None, "height": None, "preserved": True}
+        status = "svg_passthrough"
+        for p in pending:
+            variants[p] = {**_original_variant(p, None, None),
+                           "svg": {"rel_path": rel_name, "bytes": fp["size"], "format": "SVG"}}
+    elif ext not in SAFE_RASTER_EXTS:
+        return None
+    else:
+        # Avoid reading or decoding oversized files solely for optimization.
+        if fp["size"] > MAX_OPTIMIZE_BYTES:
+            original = {"bytes": fp["size"], "format": ext.lstrip(".").upper(),
+                        "width": None, "height": None, "is_svg": False, "preserved": True}
+            status = "size_limit_passthrough"
+            for p in pending:
+                variants[p] = _original_variant(p, None, None)
+        else:
+            with Image.open(src_path) as opened:
+                fmt = (opened.format or "").upper()
+                if fmt not in ALLOWED_FORMATS_STANDARD:
+                    return None
+                width, height = opened.size
+                original = {"bytes": fp["size"], "format": fmt, "width": width,
+                            "height": height, "is_svg": False, "preserved": True}
+                if _is_animated(opened):
+                    status = "animated_passthrough"
+                    original["is_animated"] = True
+                elif width * height > MAX_OPTIMIZE_PIXELS or max(width, height) > MAX_IMAGE_DIMENSION:
+                    status = "size_limit_passthrough"
+                if status != "optimized":
+                    for p in pending:
+                        variants[p] = _original_variant(p, width, height)
+                else:
+                    has_alpha = _has_meaningful_alpha(opened)
+                    normalized = _normalize_colorspace(opened, preserve_alpha=has_alpha)
+                    try:
+                        original.update(width=normalized.width, height=normalized.height, has_alpha=has_alpha)
+                        remaining = max(0, fp["size"] - sum(
+                            entry["webp"]["bytes"] for entry in variants.values() if entry.get("webp")
+                        ))
+                        for name in pending:
+                            entry = _build_variant_files(
+                                rel_name=rel_name, fp=fp, base_img=normalized, has_alpha=has_alpha,
+                                preset=PRESETS[name], media_root=media_root, remaining=remaining,
+                            )
+                            variants[name] = entry
+                            if entry["webp"]:
+                                remaining -= entry["webp"]["bytes"]
+                    finally:
+                        if normalized is not opened:
+                            normalized.close()
+    # Never publish derivatives under a fingerprint from a replaced/deleted master.
+    if _source_fingerprint(src_path) != fp:
+        return None
+    meta = {"version": CACHE_VERSION, "rel_path": rel_name, "fingerprint": fp,
+            "original": original, "variants": variants, "status": status}
+    _atomic_write_bytes(_meta_path_for(rel_name, media_root), json.dumps(meta).encode("utf-8"))
+    try:
+        _prune_old_generations(rel_name, fp, media_root)
+    except OSError:
+        pass
+    return meta
+
+
+def ensure_optimized_variants(rel_name: str, *, presets=("card", "detail"), force=False, wait=False) -> dict | None:
+    """Explicit write path for uploads and backfill only; never alters the master."""
+    media_root = _media_root()
+    if media_root is None:
+        return None
+    location = _source_location(rel_name, media_root)
+    requested = _requested_presets(presets)
+    if location is None or not requested:
+        return None
+    rel_norm, src_path = location
+    try:
+        if not src_path.is_file():
+            return None
+        if not force:
+            existing = _read_current_meta(rel_norm, src_path, media_root)
+            if existing and all(p in existing["variants"] for p in requested):
+                return existing
+        with _optimization_lock(media_root, wait=wait) as acquired:
+            if not acquired:
+                return None
+            return _ensure_locked(rel_norm, src_path, media_root, requested, force)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError, MemoryError):
+        logger.warning("Image optimization unavailable; serving original: %s", rel_norm, exc_info=True)
+        return None
 
 
 def optimize_field_for_context(image_field, context_name: str, *, force: bool = False) -> dict | None:
@@ -609,7 +646,7 @@ def optimize_field_for_context(image_field, context_name: str, *, force: bool = 
 
 
 def resolve_variant_urls(image_field, preset_name: str = "card") -> dict:
-    """Return URLs and dimensions for `<picture>` rendering, generating cleanly on demand if missing."""
+    """Read cached variants; use the original on any cache miss."""
     result = {
         "webp_url": "",
         "fallback_url": "",
@@ -636,7 +673,7 @@ def resolve_variant_urls(image_field, preset_name: str = "card") -> dict:
         return result
 
     media_url = _media_url()
-    meta = ensure_optimized_variants(rel_name, presets=(preset_name,))
+    meta = get_cached_variants(rel_name)
     if not meta:
         return result
 
@@ -669,7 +706,7 @@ def build_responsive_srcset(image_field, preset_names: tuple[str, ...] | list[st
     if Path(rel_name).suffix.lower() == ".svg":
         return {"webp_srcset": "", "fallback_srcset": "", "fallback_url": orig_url, "width": None, "height": None, "is_svg": True}
 
-    meta = ensure_optimized_variants(rel_name, presets=tuple(preset_names))
+    meta = get_cached_variants(rel_name)
     if not meta:
         return {"webp_srcset": "", "fallback_srcset": "", "fallback_url": orig_url, "width": None, "height": None, "is_svg": False}
 
@@ -700,6 +737,15 @@ def build_responsive_srcset(image_field, preset_names: tuple[str, ...] | list[st
             fb_url = f"{media_url}/{fb_info['rel_path']}"
             fb_entries.append((w, f"{fb_url} {w}w"))
             largest_fb_url = fb_url
+
+    # Never force a small thumbnail on a large viewport when the larger
+    # delivery preset has no derivative. Use the high-quality original instead.
+    display_presets = [PRESETS[p] for p in preset_names if p in PRESETS and PRESETS[p].max_width]
+    if display_presets and ref_w and ref_h and webp_entries:
+        largest_edge = max(p.max_width for p in display_presets)
+        required_width = max(1, round(ref_w * min(1, largest_edge / max(ref_w, ref_h))))
+        if max(w for w, _ in webp_entries) < required_width:
+            webp_entries.clear()
 
     webp_entries.sort(key=lambda item: item[0])
     fb_entries.sort(key=lambda item: item[0])
@@ -738,33 +784,45 @@ def get_image_optimization_summary(image_field, *, preset_name: str = "detail") 
     if not image_field or not getattr(image_field, "name", ""):
         return empty
 
-    rel_name = Path(image_field.name).as_posix().lstrip("/")
     media_root = _media_root()
     if media_root is None:
         return empty
-    src_path = media_root / rel_name
+    location = _source_location(image_field.name, media_root)
+    if location is None:
+        return empty
+    rel_name, src_path = location
     if not src_path.is_file():
         return empty
 
-    meta = ensure_optimized_variants(rel_name, presets=(preset_name,))
-    if not meta:
-        stat = src_path.stat()
+    meta = get_cached_variants(rel_name)
+    if not meta or preset_name not in meta["variants"]:
+        try:
+            stat = src_path.stat()
+        except OSError:
+            return empty
+        original_url = getattr(image_field, "url", "") or f"{_media_url()}/{rel_name}"
         return {
             **empty,
             "has_image": True,
             "status": "original_only",
-            "status_label": "Original kept (optimization unavailable)",
+            "status_label": "Original kept (optimized variant not ready)",
             "original_preserved": True,
             "original_bytes": stat.st_size,
             "original_size_label": _format_bytes(stat.st_size),
-            "original_url": getattr(image_field, "url", ""),
+            "original_url": original_url,
+            "optimized_url": original_url,
+            "optimized_format": "Original (not optimized)",
+            "optimized_bytes": stat.st_size,
+            "optimized_size_label": _format_bytes(stat.st_size),
+            "reduction_percent": 0.0,
+            "saved_label": _format_bytes(0),
         }
 
     orig = meta.get("original") or {}
     orig_bytes = orig.get("bytes")
     orig_w = orig.get("width")
     orig_h = orig.get("height")
-    orig_dims = f"{orig_w} × {orig_h}" if orig_w and orig_h else "Vector (SVG)"
+    orig_dims = f"{orig_w} × {orig_h}" if orig_w and orig_h else ("Vector (SVG)" if orig.get("is_svg") else "—")
 
     media_url = _media_url()
     orig_url = getattr(image_field, "url", "") or f"{media_url}/{rel_name}"
@@ -808,10 +866,14 @@ def get_image_optimization_summary(image_field, *, preset_name: str = "detail") 
             })
 
     status = meta.get("status", "optimized")
+    if status == "optimized" and not chosen_delivery:
+        status = "original_only"
     status_label = {
         "optimized": "Quality-first optimized",
         "svg_passthrough": "Safe SVG preserved",
         "animated_passthrough": "Animated asset preserved",
+        "size_limit_passthrough": "Large original preserved (optimization limit)",
+        "original_only": "Original kept (no smaller derivative)",
     }.get(status, "Ready")
 
     return {
@@ -860,38 +922,37 @@ def delete_media_and_derivatives_sync(rel_name: str, *, storage=None, delete_mas
     """Safely remove master (optional) and all generated derivatives if unreferenced."""
     if not rel_name:
         return
-    rel_norm = Path(rel_name).as_posix().lstrip("/")
+    media_root = _media_root()
+    if media_root is None:
+        return
+    location = _source_location(rel_name, media_root)
+    if location is None:
+        return
+    rel_norm, _ = location
     if _is_rel_name_referenced(rel_norm):
         return
-
-    media_root = _media_root()
-    if media_root is not None:
-        rel_p = Path(rel_norm)
-        # Remove modern cache/opt/<preset>/ files
-        opt_root = media_root / OPT_ROOT_REL
-        if opt_root.is_dir():
-            for preset_name in PRESETS:
-                for ext in (".webp", ".jpg", ".png"):
-                    candidate = opt_root / preset_name / rel_p.with_suffix(ext)
-                    try:
-                        if candidate.is_file():
+    # Old cache paths used shared stems and cannot be safely attributed.
+    # Delete only v2 derivatives belonging to this exact master identity.
+    with _optimization_lock(media_root) as acquired:
+        if acquired:
+            if _is_rel_name_referenced(rel_norm):
+                return
+            directory = media_root / _variant_directory(rel_norm)
+            if directory.is_dir() and not directory.is_symlink():
+                for candidate in directory.iterdir():
+                    if re.fullmatch(r"[0-9a-f]{24}-[a-z_]+\.webp", candidate.name) and not candidate.is_symlink():
+                        try:
                             candidate.unlink()
-                    except OSError:
-                        pass
-        # Remove meta sidecar
-        meta_path = _meta_path_for(rel_norm, media_root)
-        try:
-            if meta_path.is_file():
-                meta_path.unlink()
-        except OSError:
-            pass
-        # Remove legacy cache/webp/ file
-        legacy_webp = media_root / LEGACY_WEBP_REL / rel_p.with_suffix(".webp")
-        try:
-            if legacy_webp.is_file():
-                legacy_webp.unlink()
-        except OSError:
-            pass
+                        except OSError:
+                            pass
+                try:
+                    directory.rmdir()
+                except OSError:
+                    pass
+            try:
+                _meta_path_for(rel_norm, media_root).unlink(missing_ok=True)
+            except OSError:
+                pass
 
     if delete_master and storage is not None:
         try:

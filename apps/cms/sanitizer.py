@@ -1,3 +1,4 @@
+from functools import lru_cache
 from html import escape
 from html.parser import HTMLParser
 from urllib.parse import urlparse
@@ -127,3 +128,17 @@ def sanitize_cms_html(raw_html):
     parser.feed(str(raw_html))
     parser.close()
     return parser.get_html()
+
+
+@lru_cache(maxsize=16)
+def _cached_public_content(raw_html):
+    # Pure content only; no user, session, request or publication state.
+    return sanitize_cms_html(raw_html)
+
+
+def get_cached_sanitized_cms_html(raw_html):
+    content = str(raw_html or "")
+    # Bound per-worker memory; very large content is sanitized without caching.
+    if len(content.encode("utf-8")) > 64 * 1024:
+        return sanitize_cms_html(content)
+    return _cached_public_content(content)

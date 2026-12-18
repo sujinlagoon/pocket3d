@@ -15,9 +15,10 @@ def wishlist_context(request):
             "wishlist_count": 0,
         }
 
-    product_ids = get_wishlist_product_ids(
-        request.user
-    )
+    product_ids = getattr(request, "_wishlist_product_ids", None)
+    if product_ids is None:
+        product_ids = get_wishlist_product_ids(request.user)
+        request._wishlist_product_ids = product_ids
 
     return {
         "wishlist_product_ids": product_ids,

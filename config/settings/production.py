@@ -39,3 +39,10 @@ if config("TRUST_PROXY_HEADERS", default=False, cast=bool):
 # Database connection management
 DATABASES["default"]["CONN_MAX_AGE"] = config("DB_CONN_MAX_AGE", default=60, cast=int)
 DATABASES["default"]["CONN_HEALTH_CHECKS"] = True
+
+# Content-hashed production assets. Run collectstatic before restarting Gunicorn.
+# Use Django's built-in storage; no frontend tooling or extra dependency.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"},
+}

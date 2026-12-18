@@ -160,14 +160,15 @@ def error_response(request, error):
 @require_safe
 def wishlist_detail(request):
 
+    items = get_wishlist_page_items(request.user)
+    # Reuse the authenticated customer's complete wishlist for this request.
+    # The header and heart controls need the IDs already loaded by the view.
+    request._wishlist_product_ids = {item.product_id for item in items}
+
     return render(
         request,
         "storefront/wishlist/page.html",
-        {
-            "items": get_wishlist_page_items(
-                request.user
-            ),
-        },
+        {"items": items},
     )
 
 

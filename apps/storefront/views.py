@@ -1,8 +1,6 @@
-from django.core.cache import cache
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponse
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
-from django.template.loader import render_to_string
 from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 
@@ -10,8 +8,8 @@ from apps.catalog.constants import FulfillmentType
 from apps.cart.session import is_customer_user
 from apps.cms.constants import CmsPageStatus
 from apps.cms.models import CmsPage
-from apps.cms.sanitizer import sanitize_cms_html
-from apps.cms.services import get_business_settings, get_public_site_settings
+from apps.cms.sanitizer import get_cached_sanitized_cms_html
+from apps.cms.services import get_public_site_settings
 from .seo import (
     build_breadcrumb_schema,
     build_canonical_url,
@@ -60,8 +58,7 @@ def home(request):
         else None
     )
 
-    biz = get_public_site_settings()
-    request._site_settings = biz
+    biz = get_public_site_settings(request)
     all_banners = list(get_active_banners())
     request._all_active_banners = all_banners
     hero_banners = [
@@ -288,21 +285,12 @@ def product_detail(request, slug):
     )
 
 
+@never_cache
 @require_safe
 def cms_page(request, slug):
-    normalized_slug = slug.strip().lower()
-    if not request.user.is_authenticated and request.GET.get("preview") != "1":
-        from apps.cms.signals import CMS_PAGE_CACHE_PREFIX
-
-        cache_key = f"{CMS_PAGE_CACHE_PREFIX}{normalized_slug}"
-        cached_html = cache.get(cache_key)
-        if cached_html is not None:
-            response = HttpResponse(cached_html)
-            response["Cache-Control"] = "public, max-age=120"
-            response["Vary"] = "Cookie"
-            return response
-
-    page = get_object_or_404(CmsPage, slug=normalized_slug)
+    # Always check current publication state before rendering a page.
+    # Never cache a rendered response that contains session/cart/CSRF context.
+    page = get_object_or_404(CmsPage, slug=slug.strip().lower())
     is_staff_preview = (
         request.GET.get("preview") == "1"
         and request.user.is_authenticated
@@ -312,27 +300,18 @@ def cms_page(request, slug):
     )
     if page.status != CmsPageStatus.PUBLISHED and not is_staff_preview:
         raise Http404
-    crumbs = [("Home", "/"), (page.title, None)]
-    biz = get_public_site_settings()
-    request._site_settings = biz
-    context = {
-        "cms_page": page,
-        "sanitized_content": sanitize_cms_html(page.content),
-        "is_preview": is_staff_preview and page.status != CmsPageStatus.PUBLISHED,
-        "business": biz,
-        "canonical_url": build_canonical_url(request),
-        "meta_robots": "noindex,nofollow" if page.status != CmsPageStatus.PUBLISHED else "index,follow",
-        "structured_data_json": [safe_json_ld(build_breadcrumb_schema(request, crumbs))],
-    }
-    if not request.user.is_authenticated and page.status == CmsPageStatus.PUBLISHED:
-        from apps.cms.signals import CMS_PAGE_CACHE_PREFIX
 
-        html = render_to_string("storefront/pages/cms_page.html", context, request=request)
-        cache.set(f"{CMS_PAGE_CACHE_PREFIX}{normalized_slug}", html, 120)
-        response = HttpResponse(html)
-        response["Cache-Control"] = "public, max-age=120"
-        response["Vary"] = "Cookie"
-        return response
-    response = render(request, "storefront/pages/cms_page.html", context)
-    response["Cache-Control"] = "private, no-store"
-    return response
+    crumbs = [("Home", "/"), (page.title, None)]
+    biz = get_public_site_settings(request)
+    return render(
+        request, "storefront/pages/cms_page.html",
+        {
+            "cms_page": page,
+            "sanitized_content": get_cached_sanitized_cms_html(page.content),
+            "is_preview": is_staff_preview and page.status != CmsPageStatus.PUBLISHED,
+            "business": biz,
+            "canonical_url": build_canonical_url(request),
+            "meta_robots": "noindex,nofollow" if page.status != CmsPageStatus.PUBLISHED else "index,follow",
+            "structured_data_json": [safe_json_ld(build_breadcrumb_schema(request, crumbs))],
+        },
+    )

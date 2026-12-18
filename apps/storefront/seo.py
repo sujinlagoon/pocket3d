@@ -2,7 +2,6 @@ import json
 from urllib.parse import urlencode
 from xml.sax.saxutils import escape as xml_escape
 
-from django.core.cache import cache
 from django.utils.safestring import mark_safe
 from django.db.models import Max, Q
 from django.http import HttpResponse
@@ -15,7 +14,7 @@ from apps.catalog.constants import ProductStatus
 from apps.catalog.models import Category, Product
 from apps.cms.constants import CmsPageStatus
 from apps.cms.models import CmsPage
-from apps.cms.services import get_business_settings
+from apps.cms.services import get_public_site_settings
 
 SITEMAP_CACHE_KEY = "pocket3d:seo:sitemap_urls"
 SITEMAP_CACHE_TTL = 300
@@ -41,7 +40,7 @@ def build_canonical_url(request, path=None, query_params=None):
 
 
 def build_organization_schema(request, business=None):
-    biz = business or get_business_settings()
+    biz = business or get_public_site_settings(request)
     data = {
         "@context": "https://schema.org",
         "@type": "Organization",
@@ -94,7 +93,7 @@ def build_breadcrumb_schema(request, crumbs):
 
 
 def build_product_schema(request, *, product, available, rating_summary=None, business=None):
-    biz = business or get_business_settings()
+    biz = business or get_public_site_settings(request)
     canonical = build_canonical_url(request, reverse("storefront:product_detail", kwargs={"slug": product.slug}))
     images = [request.build_absolute_uri(img.image.url) for img in product.images.all() if img.image]
 
@@ -151,58 +150,55 @@ def build_product_schema(request, *, product, available, rating_summary=None, bu
 
 
 def get_sitemap_entries(request):
-    items = cache.get(SITEMAP_CACHE_KEY)
-    if items is None:
-        items = [
-            {"path": reverse("storefront:home"), "lastmod": None, "priority": "1.0"},
-            {"path": reverse("storefront:shop"), "lastmod": None, "priority": "0.9"},
-        ]
+    # Publication changes are visible across all workers immediately.
+    items = [
+        {"path": reverse("storefront:home"), "lastmod": None, "priority": "1.0"},
+        {"path": reverse("storefront:shop"), "lastmod": None, "priority": "0.9"},
+    ]
 
-        active_categories = (
-            Category.objects.filter(is_active=True)
-            .filter(Q(parent__isnull=True) | Q(parent__is_active=True))
-            .order_by("sort_order", "name")
-            .only("slug", "updated_at")
+    active_categories = (
+        Category.objects.filter(is_active=True)
+        .filter(Q(parent__isnull=True) | Q(parent__is_active=True))
+        .order_by("sort_order", "name")
+        .only("slug", "updated_at")
+    )
+    for cat in active_categories:
+        items.append(
+            {
+                "path": f"{reverse('storefront:shop')}?{urlencode({'category': cat.slug})}",
+                "lastmod": cat.updated_at.date().isoformat() if cat.updated_at else None,
+                "priority": "0.8",
+            }
         )
-        for cat in active_categories:
-            items.append(
-                {
-                    "path": f"{reverse('storefront:shop')}?{urlencode({'category': cat.slug})}",
-                    "lastmod": cat.updated_at.date().isoformat() if cat.updated_at else None,
-                    "priority": "0.8",
-                }
-            )
 
-        active_products = (
-            Product.objects.filter(status=ProductStatus.ACTIVE, category__is_active=True)
-            .filter(Q(category__parent__isnull=True) | Q(category__parent__is_active=True))
-            .order_by("-updated_at", "-pk")
-            .only("slug", "updated_at")
+    active_products = (
+        Product.objects.filter(status=ProductStatus.ACTIVE, category__is_active=True)
+        .filter(Q(category__parent__isnull=True) | Q(category__parent__is_active=True))
+        .order_by("-updated_at", "-pk")
+        .only("slug", "updated_at")
+    )
+    for prod in active_products:
+        items.append(
+            {
+                "path": reverse("storefront:product_detail", kwargs={"slug": prod.slug}),
+                "lastmod": prod.updated_at.date().isoformat() if prod.updated_at else None,
+                "priority": "0.8",
+            }
         )
-        for prod in active_products:
-            items.append(
-                {
-                    "path": reverse("storefront:product_detail", kwargs={"slug": prod.slug}),
-                    "lastmod": prod.updated_at.date().isoformat() if prod.updated_at else None,
-                    "priority": "0.8",
-                }
-            )
 
-        published_pages = (
-            CmsPage.objects.filter(status=CmsPageStatus.PUBLISHED)
-            .order_by("display_order", "title")
-            .only("slug", "updated_at")
+    published_pages = (
+        CmsPage.objects.filter(status=CmsPageStatus.PUBLISHED)
+        .order_by("display_order", "title")
+        .only("slug", "updated_at")
+    )
+    for page in published_pages:
+        items.append(
+            {
+                "path": reverse("storefront:cms_page", kwargs={"slug": page.slug}),
+                "lastmod": page.updated_at.date().isoformat() if page.updated_at else None,
+                "priority": "0.6",
+            }
         )
-        for page in published_pages:
-            items.append(
-                {
-                    "path": reverse("storefront:cms_page", kwargs={"slug": page.slug}),
-                    "lastmod": page.updated_at.date().isoformat() if page.updated_at else None,
-                    "priority": "0.6",
-                }
-            )
-
-        cache.set(SITEMAP_CACHE_KEY, items, SITEMAP_CACHE_TTL)
 
     return [
         {
@@ -227,7 +223,7 @@ def sitemap_xml(request):
         lines.append("  </url>")
     lines.append("</urlset>")
     response = HttpResponse("\n".join(lines), content_type="application/xml; charset=utf-8")
-    response["Cache-Control"] = "public, max-age=300"
+    response["Cache-Control"] = "no-cache"
     return response
 
 
@@ -248,5 +244,5 @@ def robots_txt(request):
         ]
     )
     response = HttpResponse(content + "\n", content_type="text/plain; charset=utf-8")
-    response["Cache-Control"] = "public, max-age=300"
+    response["Cache-Control"] = "no-cache"
     return response

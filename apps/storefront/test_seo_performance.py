@@ -245,7 +245,7 @@ class Phase14SeoAndPerformanceTests(TestCase):
         self.assertContains(cart_res, 'content="noindex,nofollow"')
         self.assertNotIn("public, max-age", cart_res.get("Cache-Control", ""))
 
-        # Public CMS cache serves anonymous users with reduced queries and invalidates on save
+        # CMS shells must remain private and fresh even for anonymous users.
         faq = CmsPage.objects.get(slug="faq")
         faq.status = CmsPageStatus.PUBLISHED
         faq.content = "<p>FAQ Version One</p>"
@@ -254,12 +254,12 @@ class Phase14SeoAndPerformanceTests(TestCase):
         self.client.logout()
         cold = self.client.get(faq.get_absolute_url())
         self.assertContains(cold, "FAQ Version One")
-        self.assertEqual(cold.get("Cache-Control"), "public, max-age=120")
+        self.assertIn("no-store", cold.get("Cache-Control", ""))
+        self.assertIn("private", cold.get("Cache-Control", ""))
 
-        with CaptureQueriesContext(connection) as warm_ctx:
-            warm = self.client.get(faq.get_absolute_url())
+        warm = self.client.get(faq.get_absolute_url())
         self.assertContains(warm, "FAQ Version One")
-        self.assertEqual(len(warm_ctx), 0)
+        self.assertIn("no-store", warm.get("Cache-Control", ""))
 
         # Updating page invalidates cache immediately
         self.client.force_login(self.admin)
@@ -333,11 +333,16 @@ class Phase14SeoAndPerformanceTests(TestCase):
                 class _FakeField:
                     name = rel_path.as_posix()
 
+                from core.images import ensure_optimized_variants
+
+                self.assertEqual(webp_url(_FakeField()), "")
+                self.assertFalse((Path(tmp) / "cache").exists())
+                ensure_optimized_variants(rel_path.as_posix(), presets=("detail",))
                 result_url = webp_url(_FakeField())
-                self.assertTrue(result_url.startswith("/media/cache/webp/"))
+                self.assertTrue(result_url.startswith("/media/cache/opt/v2/"))
                 self.assertTrue(result_url.endswith(".webp"))
                 # Original file preserved untouched
                 self.assertEqual(full_orig.read_bytes(), orig_bytes)
-                webp_file = Path(tmp) / "cache/webp/catalog/products/test_sample.webp"
+                webp_file = Path(tmp) / result_url.removeprefix("/media/")
                 self.assertTrue(webp_file.is_file())
                 self.assertLess(webp_file.stat().st_size, len(orig_bytes))

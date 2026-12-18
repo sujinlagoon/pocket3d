@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -118,6 +119,31 @@ class WishlistTests(TestCase):
             response,
             "Your wishlist is empty.",
         )
+
+    def test_wishlist_page_reuses_loaded_ids_without_cross_customer_cache(self):
+        add_to_wishlist(self.other_customer, self.product.pk)
+
+        # Both empty and nonempty pages must avoid a second ID query.
+        with patch(
+            "apps.wishlist.context_processors.get_wishlist_product_ids",
+            side_effect=AssertionError("Wishlist IDs should already be loaded"),
+        ):
+            response = self.client.get(reverse("wishlist:detail"))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["wishlist_product_ids"], set())
+            self.assertEqual(response.context["wishlist_count"], 0)
+
+            self.client.force_login(self.other_customer)
+            response = self.client.get(reverse("wishlist:detail"))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["wishlist_product_ids"], {self.product.pk})
+            self.assertEqual(response.context["wishlist_count"], 1)
+            self.assertContains(response, 'aria-pressed="true"')
+
+            self.client.force_login(self.customer)
+            response = self.client.get(reverse("wishlist:detail"))
+            self.assertEqual(response.context["wishlist_product_ids"], set())
+            self.assertEqual(response.context["wishlist_count"], 0)
 
     def test_guest_requires_login(self):
 

@@ -1,4 +1,3 @@
-from django.core.cache import cache
 from django.db.models import Q
 
 from .constants import (
@@ -10,10 +9,8 @@ from .constants import (
 from .models import CmsPage, PolicyAcceptance
 
 
-def get_nav_cms_pages():
-    from .signals import CMS_NAV_CACHE_KEY
-
-    cached = cache.get(CMS_NAV_CACHE_KEY)
+def get_nav_cms_pages(request=None):
+    cached = getattr(request, "_cms_nav_pages", None) if request is not None else None
     if cached is not None:
         return cached
     pages = list(
@@ -30,7 +27,8 @@ def get_nav_cms_pages():
     header_pages = [p for p in pages if p.show_in_header]
     footer_pages = [p for p in pages if p.show_in_footer]
     result = (about_page, header_pages, footer_pages)
-    cache.set(CMS_NAV_CACHE_KEY, result, 300)
+    if request is not None:
+        request._cms_nav_pages = result
     return result
 
 

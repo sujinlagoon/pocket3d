@@ -9,7 +9,10 @@ from apps.cms.models import BusinessSettings
 from apps.promotions.constants import BannerLocation
 from apps.promotions.models import PromotionalBanner
 from apps.reviews.models import ReviewImage
-from core.images import CONTEXT_PRESETS, _format_bytes, _meta_path_for, ensure_optimized_variants, get_image_optimization_summary
+from core.images import (
+    CONTEXT_PRESETS, _format_bytes, _source_location,
+    ensure_optimized_variants, variants_are_ready,
+)
 
 
 class Command(BaseCommand):
@@ -40,35 +43,35 @@ class Command(BaseCommand):
         )
 
     def _collect_targets(self, only: str):
-        targets = []
         if only in ("all", "products"):
             for obj in ProductImage.objects.order_by("pk").iterator(chunk_size=100):
                 if obj.image and obj.image.name:
-                    targets.append(("product", obj.image, CONTEXT_PRESETS["product"]))
+                    yield "product", obj.image, CONTEXT_PRESETS["product"]
 
         if only in ("all", "categories"):
             for obj in Category.objects.exclude(image="").order_by("pk").iterator(chunk_size=100):
                 if obj.image and obj.image.name:
-                    targets.append(("category", obj.image, CONTEXT_PRESETS["category"]))
+                    yield "category", obj.image, CONTEXT_PRESETS["category"]
 
         if only in ("all", "banners"):
             for obj in PromotionalBanner.objects.order_by("pk").iterator(chunk_size=50):
                 if obj.image and obj.image.name:
                     ctx = "hero_desktop" if obj.location == BannerLocation.HOMEPAGE_HERO else "banner"
-                    targets.append((ctx, obj.image, CONTEXT_PRESETS[ctx]))
+                    yield ctx, obj.image, CONTEXT_PRESETS[ctx]
                 if obj.mobile_image and obj.mobile_image.name:
-                    targets.append(("hero_mobile", obj.mobile_image, CONTEXT_PRESETS["hero_mobile"]))
+                    yield "hero_mobile", obj.mobile_image, CONTEXT_PRESETS["hero_mobile"]
 
         if only in ("all", "reviews"):
             for obj in ReviewImage.objects.order_by("pk").iterator(chunk_size=100):
                 if obj.image and obj.image.name:
-                    targets.append(("review", obj.image, CONTEXT_PRESETS["review"]))
+                    yield "review", obj.image, CONTEXT_PRESETS["review"]
 
         if only in ("all", "branding"):
-            for obj in BusinessSettings.objects.order_by("pk"):
-                if obj.logo and obj.logo.name:
-                    targets.append(("logo", obj.logo, CONTEXT_PRESETS["logo"]))
-        return targets
+            for obj in BusinessSettings.objects.order_by("pk").iterator(chunk_size=25):
+                for name in ("logo", "mobile_logo", "footer_logo"):
+                    field = getattr(obj, name)
+                    if field and field.name:
+                        yield "logo", field, CONTEXT_PRESETS["logo"]
 
     def handle(self, *args, **options):
         dry_run = options["dry_run"]
@@ -81,58 +84,56 @@ class Command(BaseCommand):
             self.stderr.write(self.style.ERROR("MEDIA_ROOT is not configured."))
             return
 
-        targets = self._collect_targets(only)
-        total = len(targets)
-        processed = 0
-        skipped = 0
-        missing = 0
-        failed = 0
+        total = processed = skipped = missing = failed = 0
         total_orig_bytes = 0
-        total_opt_bytes = 0
+        total_cache_bytes = 0
 
-        for idx, (ctx, field, presets) in enumerate(targets, start=1):
-            rel_name = Path(field.name).as_posix().lstrip("/")
-            src_path = media_root / rel_name
-            if not src_path.is_file():
+        for idx, (ctx, field, presets) in enumerate(self._collect_targets(only), start=1):
+            total += 1
+            location = _source_location(field.name, media_root)
+            if location is None:
+                missing += 1
+                continue
+            rel_name, src_path = location
+            try:
+                src_size = src_path.stat().st_size
+            except OSError:
                 missing += 1
                 continue
 
-            if not force and _meta_path_for(rel_name, media_root).is_file():
-                meta_info = get_image_optimization_summary(field, preset_name=presets[-1])
-                if meta_info.get("has_image") and meta_info.get("status") in {"optimized", "svg_passthrough", "animated_passthrough"}:
-                    skipped += 1
-                    continue
+            # The readiness check is strictly read-only, even with partial or stale metadata.
+            if not force and variants_are_ready(rel_name, presets):
+                skipped += 1
+                continue
 
             if dry_run:
                 processed += 1
-                total_orig_bytes += src_path.stat().st_size
-                self.stdout.write(f"[DRY-RUN] Would optimize ({ctx}): {rel_name} ({_format_bytes(src_path.stat().st_size)})")
+                total_orig_bytes += src_size
+                self.stdout.write(f"[DRY-RUN] Would optimize ({ctx}): {rel_name} ({_format_bytes(src_size)})")
                 continue
 
-            meta = ensure_optimized_variants(rel_name, presets=presets, force=force)
+            meta = ensure_optimized_variants(rel_name, presets=presets, force=force, wait=True)
             if not meta:
                 failed += 1
-                self.stderr.write(self.style.WARNING(f"Skipped/failed optimization: {rel_name}"))
+                self.stderr.write(self.style.WARNING(f"Skipped/failed optimization; original kept: {rel_name}"))
                 continue
 
             processed += 1
-            summary = get_image_optimization_summary(field, preset_name=presets[-1])
-            if summary.get("original_bytes"):
-                total_orig_bytes += summary["original_bytes"]
-            if summary.get("optimized_bytes"):
-                total_opt_bytes += summary["optimized_bytes"]
-
+            total_orig_bytes += src_size
+            total_cache_bytes += sum(
+                item["webp"]["bytes"]
+                for key, item in meta["variants"].items()
+                if key in presets and item.get("webp")
+            )
             if idx % batch_size == 0:
                 gc.collect()
-
-        saved_bytes = max(0, total_orig_bytes - total_opt_bytes)
-        pct = round((saved_bytes / total_orig_bytes) * 100, 1) if total_orig_bytes and not dry_run else 0.0
 
         self.stdout.write(
             self.style.SUCCESS(
                 f"optimize_media complete (dry_run={dry_run}): "
                 f"total={total}, processed={processed}, skipped={skipped}, missing={missing}, failed={failed}, "
-                f"original={_format_bytes(total_orig_bytes)}, optimized={_format_bytes(total_opt_bytes)}, "
-                f"saved={_format_bytes(saved_bytes)} ({pct}%)"
+                f"originals_processed={_format_bytes(total_orig_bytes)}, "
+                f"active_variant_bytes_for_processed_targets={_format_bytes(total_cache_bytes)}. "
+                "Original files retained; legacy caches untouched."
             )
         )
