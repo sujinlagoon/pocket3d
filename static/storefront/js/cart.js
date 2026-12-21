@@ -25,24 +25,32 @@ function initializeCartDrawer() {
     const cartUrl = drawer.dataset.cartUrl || "/cart/";
     const closeButtons = drawer.querySelectorAll("[data-cart-drawer-close]");
     let lastTrigger = null;
+    let closeTimer;
+    let focusTimer;
+    let loadVersion = 0;
 
     function showSkeleton() {
-        body.innerHTML =
-            '<div class="p3d-drawer-loading">' +
+        const row = '<div class="p3d-skeleton-row">' +
+            '<div class="p3d-skeleton p3d-skeleton-thumb"></div>' +
+            '<div class="p3d-skeleton-copy">' +
             '<div class="p3d-skeleton p3d-skeleton-line"></div>' +
             '<div class="p3d-skeleton p3d-skeleton-line short"></div>' +
-            '<div class="p3d-skeleton p3d-skeleton-block"></div>' +
-            "</div>";
+            '</div></div>';
+        body.innerHTML = '<span class="sr-only">Loading your bag…</span>' +
+            '<div class="p3d-drawer-loading" aria-hidden="true">' + row + row + '</div>';
     }
 
     async function loadDrawerContent() {
+        const version = ++loadVersion;
         showSkeleton();
+        body.setAttribute("aria-busy", "true");
         try {
             const response = await fetch(cartUrl, { credentials: "same-origin" });
             if (!response.ok) {
                 throw new Error("Unable to load bag.");
             }
             const html = await response.text();
+            if (version !== loadVersion) return;
             const parsed = new DOMParser().parseFromString(html, "text/html");
             const cartContent = parsed.getElementById("cart-content");
             if (cartContent) {
@@ -51,26 +59,50 @@ function initializeCartDrawer() {
                 body.innerHTML = '<p class="muted">Unable to preview bag right now.</p>';
             }
         } catch {
-            body.innerHTML = `<p class="muted">Unable to load your bag. <a href="${cartUrl}" class="text-link">Open full bag page &rarr;</a></p>`;
+            if (version === loadVersion) {
+                body.innerHTML = `<p class="muted">Unable to load your bag. <a href="${cartUrl}" class="text-link">Open full bag page &rarr;</a></p>`;
+            }
+        } finally {
+            if (version === loadVersion) body.removeAttribute("aria-busy");
         }
     }
 
     function openDrawer(trigger, skipFetch = false) {
+        window.clearTimeout(closeTimer);
+        window.clearTimeout(focusTimer);
+        drawer.classList.remove("is-closing");
         lastTrigger = trigger || null;
         drawer.hidden = false;
         if (!skipFetch) {
             loadDrawerContent();
+        } else {
+            // Do not let an older drawer GET overwrite fresh POST content.
+            ++loadVersion;
+            body.removeAttribute("aria-busy");
         }
-        const closeBtn = drawer.querySelector("[data-cart-drawer-close]");
+        const closeBtn = drawer.querySelector("button[data-cart-drawer-close]");
         if (closeBtn) {
-            window.setTimeout(() => closeBtn.focus(), 40);
+            focusTimer = window.setTimeout(() => {
+                if (!drawer.hidden && !drawer.classList.contains("is-closing")) closeBtn.focus();
+            }, 40);
         }
     }
 
     function closeDrawer() {
-        drawer.hidden = true;
-        if (lastTrigger && typeof lastTrigger.focus === "function") {
-            lastTrigger.focus();
+        if (drawer.hidden || drawer.classList.contains("is-closing")) return;
+        window.clearTimeout(focusTimer);
+        const finish = () => {
+            drawer.hidden = true;
+            drawer.classList.remove("is-closing");
+            if (lastTrigger?.isConnected && typeof lastTrigger.focus === "function") {
+                lastTrigger.focus();
+            }
+        };
+        if (window.Pocket3DMotion?.motionEnabled()) {
+            drawer.classList.add("is-closing");
+            closeTimer = window.setTimeout(finish, 200);
+        } else {
+            finish();
         }
     }
 
@@ -153,6 +185,8 @@ function initializeCartForms() {
         }
 
         const formData = new FormData(form);
+        const submitter = event.submitter || form.querySelector("[data-add-cart-button]");
+        const motionSource = window.Pocket3DMotion?.captureCartSource(form, submitter);
         const buttons = Array.from(form.querySelectorAll("button"));
         const originalStates = buttons.map(button => button.disabled);
 
@@ -206,8 +240,11 @@ function initializeCartForms() {
             }
 
             const isAddForm = form.hasAttribute("data-add-cart-form");
+            // Only after the existing server-confirmed successful add.
+            // The optional visual has a bounded duration and no extra request.
             if (isAddForm && !cartContent && typeof openCartDrawerFn === "function" && typeof data.html === "string") {
-                openCartDrawerFn(document.activeElement, true);
+                await window.Pocket3DMotion?.flyToBag(motionSource);
+                openCartDrawerFn(submitter || document.activeElement, true);
             }
 
             showCartToast(data.message, false, isAddForm);

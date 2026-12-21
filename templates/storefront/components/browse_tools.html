@@ -1,0 +1,25 @@
+<section class="container p3d-recent-section" data-recent-section aria-labelledby="p3d-recent-title" hidden>
+    <div class="p3d-recent-heading">
+        <h2 id="p3d-recent-title">Recently viewed</h2>
+        <button type="button" class="p3d-recent-clear" data-recent-clear>Clear history</button>
+    </div>
+    <ul class="p3d-recent-list" data-recent-list></ul>
+</section>
+
+<dialog class="p3d-quick-dialog" data-quick-dialog aria-labelledby="p3d-quick-title">
+    <button type="button" class="p3d-quick-close" data-quick-close aria-label="Close quick view" autofocus>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="p3d-quick-media">
+        <img data-quick-image alt="" decoding="async" hidden>
+        <span data-quick-placeholder>Pocket3D</span>
+    </div>
+    <div class="p3d-quick-info">
+        <span data-quick-category class="product-category"></span>
+        <h2 id="p3d-quick-title"></h2>
+        <div class="price-row"><strong data-quick-price></strong><del data-quick-original hidden></del></div>
+        <p data-quick-summary hidden></p>
+        <p data-quick-options class="p3d-quick-options" hidden></p>
+        <a class="button button-dark p3d-quick-link" data-quick-link>View product <span aria-hidden="true">↗</span></a>
+    </div>
+</dialog>

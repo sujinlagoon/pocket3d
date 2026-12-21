@@ -76,6 +76,14 @@
         </a>
 
         {% include "storefront/wishlist/heart.html" %}
+        <button type="button" class="p3d-quick-view-button"
+                data-quick-view data-summary="{{ product.short_description|truncatechars:220 }}"
+                aria-label="Quick view {{ product.name }}" aria-haspopup="dialog" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M2 12s3.7-7 10-7 10 7 10 7-3.7 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Quick view</span>
+        </button>
 
     </div>
 

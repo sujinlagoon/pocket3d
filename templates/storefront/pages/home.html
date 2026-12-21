@@ -1,5 +1,5 @@
 {% extends "storefront/layouts/base.html" %}
-{% load media_opt %}
+{% load static media_opt %}
 
 {% block title %}{{ site_settings.store_name|default:"Pocket3D" }} | Unique 3D Printed Products{% endblock %}
 {% block meta_description %}{{ site_settings.tagline|default:"Discover unique 3D printed home decor, gifts and everyday objects from Pocket3D." }}{% endblock %}
@@ -415,4 +415,14 @@
 
 </section>
 
+{% include "storefront/components/browse_tools.html" %}
+
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=223">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=223" defer></script>
 {% endblock %}

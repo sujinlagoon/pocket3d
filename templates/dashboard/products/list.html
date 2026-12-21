@@ -18,12 +18,17 @@
             <p>Manage your 3D printed product catalog.</p>
         </div>
 
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            {% if perms.catalog.add_product and perms.catalog.view_category and perms.catalog.add_productimage and perms.catalog.add_productvariant and perms.catalog.add_printspecification %}
+            <a class="btn btn-secondary" href="{% url 'dashboard:product_import' %}">Import CSV</a>
+            {% endif %}
         {% if perms.catalog.add_product %}
         <a class="btn btn-primary"
            href="{% url 'dashboard:product_create' %}">
             + Add Product
         </a>
         {% endif %}
+        </div>
     </div>
 
     <div class="product-stats">

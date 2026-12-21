@@ -1,162 +1,97 @@
 {% extends "storefront/layouts/base.html" %}
+{% load static %}
 
-{% block title %}
-My Account | Pocket3D
+{% block title %}My Account | Pocket3D{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'storefront/css/profile_center.css' %}?v=22.1">
 {% endblock %}
 
 {% block content %}
-<section class="container section account-dashboard">
+<section class="container p3d-account-center" aria-labelledby="account-title">
+    <header class="p3d-ac-heading">
+        <div>
+            <h1 id="account-title">Hello, {{ request.user.first_name|default:"there" }}.</h1>
+            <p>Manage your Pocket3D account.</p>
+        </div>
+    </header>
 
-    <div class="account-heading">
+    <div class="p3d-ac-layout p3d-ac-dashboard-layout">
+        <aside class="p3d-ac-sidebar" aria-label="Account information">
+            <div class="p3d-ac-card p3d-ac-identity">
+                <div class="p3d-ac-identity-top">
+                    <div class="p3d-ac-avatar" aria-hidden="true">{{ request.user.first_name|default:request.user.email|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}</div>
+                    <h2>{{ request.user.get_full_name|default:request.user.email }}</h2>
+                    <p class="p3d-ac-email">{{ request.user.email }}</p>
+                </div>
+                <div class="p3d-ac-identity-body">
+                    <div class="p3d-ac-member">
+                        <span>Member since</span>
+                        <strong>{{ request.user.date_joined|date:"F Y" }}</strong>
+                    </div>
+                    {% if request.user.is_email_verified %}
+                        <span class="p3d-ac-status is-verified">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+                            Email verified
+                        </span>
+                    {% else %}
+                        <span class="p3d-ac-status is-unverified">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+                            Email unverified
+                        </span>
+                        <form method="post" action="{% url 'customer:resend_verification' %}" class="p3d-ac-resend">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="/account/">
+                            <button type="submit" class="p3d-ac-text-link">Resend verification email</button>
+                        </form>
+                    {% endif %}
+                    <a href="{% url 'customer:profile' %}" class="p3d-ac-button p3d-ac-primary">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l5-1L20 8a2.8 2.8 0 0 0-4-4L5 15l-1 5Z"/></svg>
+                        Edit profile
+                    </a>
+                </div>
+            </div>
+        </aside>
 
-        <span class="eyebrow">
-            MY POCKET3D
-        </span>
-
-        <h1>
-            Hello, {{ request.user.first_name|default:"there" }}.
-        </h1>
-
-        <p>
-            Manage your account and personal information.
-        </p>
-
-    </div>
-
-    <div class="account-summary">
-
-        <strong>
-            {{ request.user.get_full_name|default:request.user.email }}
-        </strong>
-
-        <span>{{ request.user.email }}</span>
-
-        <small>
-            Member since {{ request.user.date_joined|date:"F Y" }}
-            &middot;
-            {% if request.user.is_email_verified %}
-                Email verified
-            {% else %}
-                Email unverified
-            {% endif %}
-        </small>
-
-        {% if not request.user.is_email_verified %}
-        <form method="post" action="{% url 'customer:resend_verification' %}" style="margin-top: 10px;">
+        <nav class="p3d-ac-options" aria-label="Account shortcuts">
+            <a href="{% url 'orders:list' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10M7.5 5l9 4v4"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>My Orders</h2><p>View purchases and track delivery.</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a href="{% url 'wishlist:detail' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5a5.2 5.2 0 0 0-7.4 0l-.6.6-.6-.6A5.2 5.2 0 0 0 4 12.4l8 8 8-8A5.2 5.2 0 0 0 20 5Z"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>My Wishlist</h2><p>{{ wishlist_count }} saved products</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a href="{% url 'addresses:list' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.4"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>My Addresses</h2><p>Manage saved delivery addresses.</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a href="{% url 'reviews:my_reviews' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.8 6.4.9-4.6 4.5 1.1 6.3-5.7-3-5.7 3 1.1-6.3-4.6-4.5 6.4-.9L12 3Z"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>My Reviews</h2><p>Manage your product feedback.</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a href="{% url 'notifications:list' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9Zm-8 12a2 2 0 0 0 4 0"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>Notifications</h2><p>{% if unread_notification_count %}<span class="p3d-ac-unread-dot" aria-hidden="true"></span>{% endif %}{{ unread_notification_count }} unread</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+            <a href="{% url 'storefront:shop' %}" class="p3d-ac-option">
+                <span class="p3d-ac-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3L4 8Zm4 0V6a4 4 0 0 1 8 0v2"/></svg></span>
+                <div class="p3d-ac-option-copy"><h2>Explore Products</h2><p>Discover our latest collections.</p></div>
+                <span class="p3d-ac-arrow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>
+            </a>
+        </nav>
+        <form method="post" action="{% url 'customer:logout' %}" class="p3d-ac-signout">
             {% csrf_token %}
-            <input type="hidden" name="next" value="/account/">
-            <button type="submit" class="button button-outline">Resend verification email</button>
+            <button type="submit" class="p3d-ac-button p3d-ac-outline">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m10-8h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"/></svg>
+                Sign Out
+            </button>
         </form>
-        {% endif %}
-
     </div>
-
-    <div class="account-grid">
-
-        <a href="{% url 'customer:profile' %}"
-           class="account-option">
-
-            <span class="account-option-number">01</span>
-
-            <h2>My Profile</h2>
-
-            <p>
-                Manage your personal information.
-            </p>
-
-            <strong>Edit profile &#8599;</strong>
-
-        </a>
-
-        <a href="{% url 'storefront:shop' %}"
-           class="account-option">
-
-            <span class="account-option-number">02</span>
-
-            <h2>Explore Products</h2>
-
-            <p>
-                Discover our latest collections.
-            </p>
-
-            <strong>Shop now &#8599;</strong>
-
-        </a>
-
-        <a href="{% url 'orders:list' %}" class="account-option">
-            <span class="account-option-number">03</span>
-            <h2>My Orders</h2>
-            <p>View your purchases and follow their progress.</p>
-            <strong>View orders &#8599;</strong>
-        </a>
-
-        <a
-            href="{% url 'wishlist:detail' %}"
-            class="account-option"
-        >
-            <span class="account-option-number">04</span>
-
-            <h2>My Wishlist</h2>
-
-            <p>
-                View and manage your saved products.
-            </p>
-
-            <strong>
-                {{ wishlist_count }} saved products &#8599;
-            </strong>
-
-        </a>
-
-        <a
-            href="{% url 'addresses:list' %}"
-            class="account-option"
-        >
-            <span class="account-option-number">05</span>
-
-            <h2>My Addresses</h2>
-
-            <p>
-                Manage your saved shipping addresses.
-            </p>
-
-            <strong>
-                Manage addresses &#8599;
-            </strong>
-
-        </a>
-
-        <a href="{% url 'reviews:my_reviews' %}" class="account-option">
-            <span class="account-option-number">06</span>
-            <h2>My Reviews</h2>
-            <p>Track and update your product reviews.</p>
-            <strong>View reviews &#8599;</strong>
-        </a>
-
-        <a href="{% url 'notifications:list' %}" class="account-option">
-            <span class="account-option-number">07</span>
-            <h2>Notifications</h2>
-            <p>Order updates, security notices, and account alerts.</p>
-            <strong>{{ unread_notification_count }} unread &#8599;</strong>
-        </a>
-
-    </div>
-
-    <form method="post"
-          action="{% url 'customer:logout' %}"
-          class="account-logout">
-
-        {% csrf_token %}
-
-        <button type="submit"
-                class="button button-outline">
-
-            Sign Out
-
-        </button>
-
-    </form>
-
 </section>
-
 {% endblock %}

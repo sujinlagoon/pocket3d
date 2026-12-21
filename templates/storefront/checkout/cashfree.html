@@ -1,7 +1,7 @@
 {% extends 'storefront/layouts/base.html' %}{% load static %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'storefront/css/cashfree-checkout.css' %}">
-<section class="cf-sandbox" aria-labelledby="cf-title">
+<section class="cf-sandbox" aria-labelledby="cf-title"{% if order.inventory_status == 'committed' and order.payment_status == 'paid' %}{% if order.status == 'confirmed' or order.status == 'processing' %} data-order-celebration="{{ order.pk }}"{% endif %}{% endif %}>
 <p class="cf-kicker">POCKET3D · SECURE TEST PAYMENT</p>
 {% if order.payment_status == 'paid' %}<div class="cf-symbol cf-success" aria-hidden="true">✓</div><h1 id="cf-title">Payment successful</h1><p>Your order is confirmed.</p>
 {% elif order.status == 'expired' %}<h1 id="cf-title">Payment session expired</h1><p>Return to your cart to start again.</p>

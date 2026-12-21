@@ -63,6 +63,9 @@
     <link rel="stylesheet"
           href="{% static 'storefront/css/wishlist.css' %}">
 
+    <link rel="stylesheet"
+          href="{% static 'storefront/css/micro_interactions.css' %}">
+
     {% block extra_css %}{% endblock %}
 
 </head>
@@ -242,6 +245,9 @@
     </nav>
 
     <script src="{% static 'storefront/js/storefront.js' %}"
+            defer></script>
+
+    <script src="{% static 'storefront/js/micro_interactions.js' %}"
             defer></script>
 
     <script src="{% static 'storefront/js/cart.js' %}"

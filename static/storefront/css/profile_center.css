@@ -1,0 +1,443 @@
+/* Pocket3D customer account center. Only loaded on account and profile pages. */
+.p3d-account-center {
+    --ac-line: #eae2ef;
+    --ac-purple: var(--color-accent-ink, #681a8b);
+    --ac-lavender: var(--color-accent-soft, #f5edfc);
+    max-width: 1160px;
+    padding-top: clamp(24px, 4vw, 52px);
+    padding-bottom: clamp(32px, 5vw, 64px);
+}
+
+.p3d-account-center h1,
+.p3d-account-center h2,
+.p3d-account-center p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.p3d-account-center svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.p3d-ac-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 24px;
+}
+
+.p3d-ac-heading > div { min-width: 0; }
+.p3d-ac-heading h1 {
+    font-size: clamp(26px, 3.7vw, 40px);
+    font-weight: 720;
+    letter-spacing: -0.045em;
+    line-height: 1.16;
+}
+.p3d-ac-heading p {
+    margin-top: 7px;
+    color: var(--color-muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+.p3d-ac-text-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 3px 0;
+    border: 0;
+    background: transparent;
+    color: var(--ac-purple);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+    text-align: left;
+    text-decoration: none;
+}
+.p3d-ac-text-link svg { width: 17px; height: 17px; }
+.p3d-ac-text-link:hover { text-decoration: underline; }
+.p3d-ac-back { margin-bottom: 12px; }
+
+.p3d-ac-layout {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.88fr) minmax(0, 2.05fr);
+    align-items: start;
+    gap: 22px;
+}
+.p3d-ac-layout > * { min-width: 0; }
+.p3d-ac-dashboard-layout {
+    grid-template-areas: "identity options" "signout options";
+    row-gap: 12px;
+}
+.p3d-ac-dashboard-layout .p3d-ac-sidebar { grid-area: identity; }
+.p3d-ac-dashboard-layout .p3d-ac-options { grid-area: options; }
+.p3d-ac-signout { grid-area: signout; }
+.p3d-ac-signout .p3d-ac-button { width: 100%; }
+.p3d-ac-sidebar {
+    display: grid;
+    gap: 12px;
+}
+.p3d-ac-card {
+    background: var(--color-surface, #fff);
+    border: 1px solid var(--ac-line);
+    border-radius: 20px;
+    box-shadow: 0 5px 18px rgba(53, 25, 66, 0.04);
+    min-width: 0;
+}
+.p3d-ac-identity {
+    overflow: hidden;
+}
+.p3d-ac-identity-top {
+    padding: 24px 20px 23px;
+    background: linear-gradient(135deg, #44205a, #76219c 95%);
+    color: white;
+}
+.p3d-ac-avatar {
+    width: 62px;
+    height: 62px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 14px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.35);
+    color: white;
+    font-size: 23px;
+    letter-spacing: -.04em;
+    font-weight: 700;
+}
+.p3d-ac-identity h2 {
+    font-size: 19px;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.3;
+}
+.p3d-ac-email {
+    margin-top: 4px !important;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #f0e2f9;
+}
+.p3d-ac-identity-body {
+    display: grid;
+    justify-items: start;
+    gap: 14px;
+    padding: 19px 20px 20px;
+}
+.p3d-ac-member {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+.p3d-ac-member strong {
+    color: var(--color-text);
+    font-size: 13px;
+    font-weight: 650;
+}
+.p3d-ac-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 650;
+    padding: 6px 10px;
+    border-radius: 100px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+.p3d-ac-status svg { width: 16px; height: 16px; }
+.p3d-ac-status.is-verified {
+    color: var(--color-success, #1f6e43);
+    background: var(--color-success-soft, #e7f4ec);
+}
+.p3d-ac-status.is-unverified {
+    color: var(--color-warning, #925610);
+    background: var(--color-warning-soft, #fef6e7);
+}
+.p3d-ac-resend { margin-top: -8px; max-width: 100%; }
+.p3d-ac-resend .p3d-ac-text-link { padding: 0; min-height: 32px; }
+
+.p3d-ac-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 10px 17px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.35;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s;
+}
+.p3d-ac-button svg { width: 18px; height: 18px; }
+.p3d-ac-primary { color: #fff; background: var(--color-accent, #9333b8); }
+.p3d-ac-primary:hover { color: #fff; background: var(--color-accent-hover, #76219c); }
+.p3d-ac-outline {
+    color: var(--color-muted);
+    background: #fff;
+    border-color: var(--ac-line);
+}
+.p3d-ac-outline:hover {
+    color: var(--color-danger);
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+}
+.p3d-ac-sidebar .p3d-ac-button { width: 100%; }
+
+.p3d-ac-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.p3d-ac-option {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: 13px;
+    min-width: 0;
+    min-height: 105px;
+    padding: 17px;
+    background: #fff;
+    border: 1px solid var(--ac-line);
+    border-radius: 16px;
+    color: var(--color-text);
+    text-decoration: none;
+    transition: border-color .18s, box-shadow .18s, transform .18s, background-color .18s;
+}
+.p3d-ac-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
+    background: var(--ac-lavender);
+    color: var(--ac-purple);
+    flex: 0 0 auto;
+}
+.p3d-ac-icon svg { width: 22px; height: 22px; }
+.p3d-ac-option-copy { min-width: 0; flex: 1; }
+.p3d-ac-option h2 {
+    color: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.3;
+}
+.p3d-ac-option p {
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--color-muted);
+}
+.p3d-ac-arrow {
+    flex: 0 0 auto;
+    color: var(--ac-purple);
+    transition: transform .18s;
+}
+.p3d-ac-arrow svg { width: 16px; height: 16px; }
+.p3d-ac-unread-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    vertical-align: 1px;
+    background: var(--color-accent);
+    border-radius: 50%;
+}
+@media (hover: hover) and (pointer: fine) {
+    .p3d-ac-option:hover {
+        border-color: var(--color-accent-secondary, #b76add);
+        background: #fdfaff;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(104,26,139,.08);
+    }
+    .p3d-ac-option:hover .p3d-ac-arrow { transform: translateX(2px); }
+}
+.p3d-ac-security { min-height: 82px; padding: 14px; }
+.p3d-ac-form {
+    padding: clamp(20px, 3.5vw, 32px);
+}
+.p3d-ac-form h2 {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.35;
+}
+.p3d-ac-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 16px;
+    margin-top: 24px;
+}
+.p3d-ac-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+.p3d-ac-field label,
+.p3d-ac-label {
+    font-size: 13px;
+    line-height: 1.4;
+    font-weight: 650;
+    color: var(--color-text);
+}
+.p3d-ac-required { color: var(--color-danger); }
+.p3d-ac-field input:not([type="checkbox"]),
+.p3d-ac-field select,
+.p3d-ac-field textarea,
+.p3d-ac-readonly {
+    border: 1px solid var(--ac-line);
+    border-radius: 11px;
+    background: #fff;
+    font: inherit;
+    font-size: 16px;
+    color: var(--color-text);
+    min-height: 46px;
+    padding: 11px 13px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.p3d-ac-readonly {
+    background: var(--color-soft);
+    color: var(--color-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 13px;
+}
+.p3d-ac-readonly span { min-width: 0; overflow-wrap: anywhere; }
+.p3d-ac-readonly svg { width: 16px; height: 16px; }
+.p3d-ac-field small,
+.p3d-ac-preferences small {
+    color: var(--color-muted);
+    font-size: 12px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+.p3d-ac-field.has-errors input,
+.p3d-ac-field.has-errors select,
+.p3d-ac-field.has-errors textarea { border-color: var(--color-danger); }
+.p3d-ac-form .errorlist {
+    color: var(--color-danger);
+    margin: 4px 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.p3d-ac-form > .errorlist {
+    padding: 12px;
+    background: var(--color-danger-soft);
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+.p3d-ac-preferences {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--ac-line);
+}
+.p3d-ac-preferences h2 { font-size: 15px; }
+.p3d-ac-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 11px;
+    background: var(--color-soft);
+}
+.p3d-ac-checkbox input[type="checkbox"] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 2px 0 0;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+.p3d-ac-checkbox label {
+    flex: 1;
+    color: var(--color-text);
+    font-size: 13px;
+    line-height: 1.65;
+    cursor: pointer;
+}
+.p3d-ac-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+.p3d-ac-form-actions .p3d-ac-primary { min-width: 154px; }
+
+.p3d-account-center :is(a, button, input, select, textarea):focus-visible {
+    outline: 2px solid var(--color-accent-hover, #76219c);
+    outline-offset: 3px;
+}
+@media (max-width: 960px) {
+    .p3d-ac-layout { grid-template-columns: minmax(240px, .9fr) minmax(0, 1.7fr); gap: 16px; }
+    .p3d-ac-options { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .p3d-ac-option { min-height: 78px; padding: 14px; }
+}
+@media (max-width: 720px) {
+    .p3d-ac-layout { grid-template-columns: minmax(0, 1fr); }
+    .p3d-ac-heading { margin-bottom: 18px; align-items: flex-start; }
+    .p3d-ac-heading .p3d-ac-text-link { min-height: 28px; }
+    .p3d-ac-identity-top {
+        display: grid;
+        grid-template-columns: 52px minmax(0, 1fr);
+        align-items: center;
+        gap: 5px 12px;
+        padding: 17px;
+    }
+    .p3d-ac-avatar { grid-row: 1 / 3; width: 52px; height: 52px; margin: 0; font-size: 20px; }
+    .p3d-ac-identity h2 { align-self: end; font-size: 17px; }
+    .p3d-ac-email { align-self: start; margin-top: 0 !important; }
+    .p3d-ac-identity-body { padding: 15px 17px; gap: 10px; }
+    .p3d-ac-dashboard-layout { grid-template-areas: "identity" "options" "signout"; }
+    .p3d-ac-option { min-height: 76px; padding: 13px; }
+    .p3d-ac-options { gap: 9px; }
+    .p3d-ac-form-actions .p3d-ac-primary { width: 100%; }
+}
+@media (min-width: 480px) and (max-width: 720px) {
+    .p3d-ac-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .p3d-ac-options .p3d-ac-option { flex-direction: column; align-items: flex-start; gap: 9px; }
+    .p3d-ac-options .p3d-ac-arrow { position: absolute; top: 19px; right: 12px; }
+}
+@media (max-width: 480px) {
+    .p3d-ac-fields { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 18px; }
+    .p3d-ac-icon { width: 40px; height: 40px; border-radius: 11px; }
+    .p3d-ac-icon svg { width: 20px; height: 20px; }
+    .p3d-ac-form { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .p3d-account-center *,
+    .p3d-account-center *::before,
+    .p3d-account-center *::after { transition: none !important; animation: none !important; }
+    .p3d-ac-option:hover,
+    .p3d-ac-option:hover .p3d-ac-arrow { transform: none; }
+}

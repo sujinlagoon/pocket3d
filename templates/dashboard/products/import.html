@@ -1,0 +1,62 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+{% block title %}Bulk product import{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'dashboard/css/pages/product_import.css' %}?v=224">
+{% endblock %}
+{% block content %}
+<section class="bulk-product-import">
+    <div class="crud-heading">
+        <div><h1>Bulk product import</h1><p>Create new products with images, options and manufacturing details.</p></div>
+        <a class="btn btn-secondary" href="{% url 'dashboard:product_list' %}">Back to products</a>
+    </div>
+    <div class="crud-panel import-downloads">
+        <h2>1. Download templates</h2>
+        <div class="import-buttons">
+            <a class="btn btn-secondary" href="{% url 'dashboard:product_import_template' 'products' %}">Products CSV</a>
+            <a class="btn btn-secondary" href="{% url 'dashboard:product_import_template' 'variants' %}">Variants CSV (optional)</a>
+            <a class="btn btn-secondary" href="{% url 'dashboard:product_import_template' 'categories' %}">Category &amp; subcategory reference</a>
+        </div>
+        <details class="import-help">
+            <summary>How to fill the templates</summary>
+            <ul>
+                <li>One row per new product. Keep every header. Save files as UTF-8 comma-separated CSV. Quote fields containing commas or line breaks.</li>
+                <li>Copy <code>category_slug</code> and, if applicable, <code>subcategory_slug</code> from the category reference. New categories must first be created in Studio.</li>
+                <li>Fill name, SKU, price, stock quantity, low stock threshold, fulfillment type and status. Existing or duplicate SKUs are rejected.</li>
+                <li>Use <code>ready_stock</code> or <code>made_to_order</code>; status: <code>draft</code>, <code>active</code> or <code>archived</code>. Use <code>true</code>/<code>false</code> for checkboxes (featured defaults false; variant active defaults true).</li>
+                <li>Optional offer dates: <code>YYYY-MM-DDTHH:MM</code> in the store timezone. HSN and SEO fields may be blank; GST and offer price are optional decimal values.</li>
+                <li>In <code>images</code>, enter exact filenames separated by <code>|</code>, e.g. <code>tree-front.jpg|tree-side.jpg|tree-detail.jpg</code>. Select those photos below. No ZIP needed. Up to 10 images per product per batch.</li>
+                <li>Optional <code>image_alt_texts</code> and <code>image_sort_orders</code> use the same pipe-separated sequence. Leave entire cells blank for product-name alt text and sequential order. Lowest sort order is shown first.</li>
+                <li>Leave every <code>print_*</code> field blank to skip print specifications, or fill all required specification fields, including costs and dimensions (use 0 where applicable). Production notes are optional.</li>
+                <li>Variants go in the optional Variants CSV. Use the parent product's <code>product_sku</code> in each row. Material codes: <code>pla</code>, <code>pla_plus</code>, <code>petg</code>, <code>abs</code>, <code>tpu</code>, <code>asa</code>, <code>other</code>. Variant price override may be blank. Existing variant stock rules remain unchanged.</li>
+                <li>Batch limits: 10 products, 60 variants, 40 image files/references, 20 MiB total. Each CSV max 512 KiB; individual image validation is unchanged.</li>
+            </ul>
+        </details>
+    </div>
+    <form class="crud-panel import-form" method="post" enctype="multipart/form-data" data-import-form>
+        {% csrf_token %}
+        <h2>2. Select files</h2>
+        <div class="import-fields">
+            <label>Products CSV <input class="form-control" type="file" name="products" accept=".csv,text/csv" required></label>
+            <label>Variants CSV (optional) <input class="form-control" type="file" name="variants" accept=".csv,text/csv"></label>
+            <label class="import-images-field">Product images (optional) <input class="form-control" type="file" name="images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+                <small data-file-count>Match each filename to the products CSV.</small>
+            </label>
+        </div>
+        <p class="import-note">Preview validates your files without creating products or saving images permanently. Confirm creates new products only; existing products remain unchanged.</p>
+        <noscript><p>Enable JavaScript to use the safe preview and confirmation workflow. Manual product creation is still available.</p></noscript>
+        <div class="import-buttons">
+            <button class="btn btn-primary" type="submit" data-preview disabled>Preview products</button>
+            <button class="btn btn-primary" type="button" data-confirm hidden>Confirm import</button>
+        </div>
+        <p role="status" aria-live="polite" class="import-status" data-import-status></p>
+    </form>
+    <section class="crud-panel import-preview" data-import-results hidden aria-label="Import preview">
+        <h2>3. Review products</h2>
+        <div data-preview-rows></div>
+    </section>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'dashboard/js/product_import.js' %}?v=224" defer></script>
+{% endblock %}

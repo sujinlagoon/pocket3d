@@ -129,7 +129,8 @@
 
                 updateHeartButtons(
                     data.product_id,
-                    data.saved
+                    data.saved,
+                    form
                 );
 
                 if (!data.saved) {
@@ -211,7 +212,7 @@
     }
 
 
-    function updateHeartButtons(productId, saved) {
+    function updateHeartButtons(productId, saved, sourceForm) {
 
         document.querySelectorAll(
             "[data-wishlist-heart]"
@@ -227,6 +228,7 @@
             );
 
             if (!button) return;
+            const changed = button.classList.contains("is-saved") !== saved;
 
             form.action = saved
                 ? form.dataset.removeUrl
@@ -252,6 +254,9 @@
             );
 
             button.title = label;
+            if (changed && form === sourceForm) {
+                window.Pocket3DMotion?.heart(button, saved);
+            }
 
         });
 

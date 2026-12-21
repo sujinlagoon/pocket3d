@@ -1,0 +1,141 @@
+/* Phase 22.3: isolated, compact browsing enhancements. */
+.p3d-quick-view-button[hidden],
+.p3d-recent-section[hidden],
+.p3d-quick-dialog [hidden],
+.p3d-product-share [hidden] { display: none !important; }
+
+.p3d-quick-view-button {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 38px;
+    max-width: calc(100% - 70px);
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-xs);
+    font: 600 12px/1.2 var(--font-body);
+    cursor: pointer;
+}
+.p3d-quick-view-button svg { flex-shrink: 0; }
+.p3d-quick-view-button:hover,
+.p3d-share-action:hover { color: var(--color-accent-text); border-color: var(--color-accent); }
+
+.p3d-quick-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(740px, calc(100% - 32px));
+    max-height: calc(100% - 32px);
+    padding: 0;
+    border: 0;
+    border-radius: 20px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.p3d-quick-dialog:not([open]) { display: none; }
+.p3d-quick-dialog[open] { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); }
+.p3d-quick-dialog::backdrop { background: rgba(25, 13, 34, .58); }
+html:has(.p3d-quick-dialog[open]) { overflow: hidden; }
+.p3d-quick-close {
+    position: absolute;
+    right: 12px; top: 12px;
+    z-index: 1;
+    display: grid; place-items: center;
+    width: 44px; height: 44px;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-surface);
+    color: var(--color-text);
+    cursor: pointer;
+}
+.p3d-quick-media {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    aspect-ratio: 1;
+    align-self: start;
+    background: var(--color-soft);
+    color: var(--color-muted);
+}
+.p3d-quick-media img { width: 100%; height: 100%; max-height: 420px; object-fit: contain; }
+.p3d-quick-info { display: flex; flex-direction: column; gap: 14px; align-self: center; padding: 48px 26px 28px; min-width: 0; }
+.p3d-quick-info h2 { margin: 0; font-size: clamp(23px, 3vw, 32px); line-height: 1.18; overflow-wrap: anywhere; }
+.p3d-quick-info p { margin: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; color: var(--color-muted); }
+.p3d-quick-info .price-row strong { font-size: 22px; overflow-wrap: anywhere; }
+.p3d-quick-link { align-self: stretch; display: flex; justify-content: space-between; margin-top: 6px; }
+.p3d-quick-info .p3d-quick-options { color: var(--color-accent-text); }
+
+.p3d-recent-section { padding-block: 26px 34px; }
+.p3d-recent-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.p3d-recent-heading h2 { margin: 0; font-size: clamp(20px, 2vw, 26px); }
+.p3d-recent-clear { min-height: 44px; border: 0; background: transparent; color: var(--color-muted); font: 600 12px var(--font-body); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.p3d-recent-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: clamp(158px, 17vw, 210px);
+    gap: 10px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    margin: 0;
+    padding: 2px 2px 8px;
+    list-style: none;
+}
+.p3d-recent-list li { min-width: 0; max-width: 240px; scroll-snap-align: start; }
+.p3d-recent-item {
+    display: flex; align-items: center; gap: 9px;
+    min-height: 80px; padding: 8px;
+    border: 1px solid var(--color-border); border-radius: 12px;
+    color: var(--color-text); background: var(--color-surface);
+}
+.p3d-recent-item:hover { border-color: var(--color-accent); }
+.p3d-recent-image {
+    display: grid; place-items: center; flex: 0 0 58px;
+    width: 58px; height: 58px; border-radius: 8px; overflow: hidden;
+    background: var(--color-accent-soft); color: var(--color-muted); font-size: 11px;
+}
+.p3d-recent-image img { width: 100%; height: 100%; object-fit: cover; }
+.p3d-recent-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; font-weight: 600; line-height: 1.35; }
+
+.p3d-product-share { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-block: 12px; }
+.p3d-share-label { font-size: 12px; font-weight: 600; color: var(--color-muted); }
+.p3d-share-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.p3d-share-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--color-border); border-radius: 9px; color: var(--color-text); background: var(--color-surface); font: 600 12px var(--font-body); cursor: pointer; text-decoration: none; }
+.p3d-share-status { flex-basis: 100%; font-size: 12px; color: var(--color-muted); }
+.p3d-share-status:empty { display: none; }
+.p3d-share-fallback { flex-basis: 100%; width: 100%; min-width: 0; padding: 8px; font-size: 13px; }
+
+@media (max-width: 768px) {
+    .p3d-quick-view-button { left: 8px; bottom: 8px; padding: 6px; width: 44px; height: 44px; max-width: none; }
+    .p3d-quick-view-button span { display: none; }
+    .p3d-quick-view-button svg { width: 21px; height: 21px; }
+    .p3d-quick-dialog { width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); }
+    .p3d-quick-dialog[open] { grid-template-columns: minmax(0, 1fr); }
+    .p3d-quick-media { aspect-ratio: 4 / 3; }
+    .p3d-quick-media img { max-height: 34vh; }
+    .p3d-quick-info { gap: 10px; padding: 16px 18px 20px; }
+    .p3d-recent-section { padding-block: 18px 22px; }
+    .p3d-recent-list { grid-auto-columns: 168px; }
+    .p3d-share-action { min-height: 44px; }
+}
+@media (min-width: 400px) and (max-width: 768px) {
+    .p3d-quick-view-button { width: auto; max-width: calc(100% - 56px); padding: 6px 9px; }
+    .p3d-quick-view-button span { display: inline; font-size: 11px; }
+    .p3d-quick-view-button svg { width: 16px; height: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .p3d-quick-dialog[open] { animation: p3d-quick-enter 180ms ease-out; }
+    @keyframes p3d-quick-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+}

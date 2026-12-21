@@ -1,0 +1,130 @@
+/* Pocket3D: presentation-only micro-interactions. No layout redesign. */
+
+.p3d-cart-flyer {
+    position: fixed;
+    z-index: calc(var(--z-toast) + 2);
+    pointer-events: none;
+    border: 2px solid var(--color-surface);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-md);
+    object-fit: contain;
+}
+
+/* A saved heart should not pop on every page load. JS animates the confirmed
+   state change only; the existing selected color and fill remain intact. */
+.wishlist-heart.is-saved {
+    animation: none;
+}
+
+.wishlist-heart svg {
+    transform-origin: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .product-card-media img {
+        transition: transform 440ms var(--ease-out), opacity 260ms ease-out;
+    }
+
+    .product-card:hover .product-card-media img {
+        transform: scale(1.055);
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .product-card:hover .product-card-media img {
+        transform: none;
+    }
+
+    .product-card:hover .product-card-img-alt {
+        opacity: 0;
+    }
+}
+
+/* Preserve the existing dimensions and open behavior. Closing now slides out
+   as well; the JS hides the dialog when the 200ms exit completes. */
+.p3d-drawer-panel {
+    animation-duration: 300ms;
+}
+
+.p3d-drawer.is-closing .p3d-drawer-panel {
+    animation: p3d-motion-drawer-out 200ms ease-in both;
+}
+
+.p3d-drawer.is-closing .p3d-drawer-backdrop {
+    animation: p3d-motion-fade-out 200ms ease-in both;
+}
+
+@keyframes p3d-motion-drawer-out {
+    from { transform: translateX(0); }
+    to { transform: translateX(100%); }
+}
+
+@keyframes p3d-motion-fade-out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+
+/* Genuine loading placeholders: keep the image box in place while its
+   original request is pending. A finite shimmer avoids perpetual motion. */
+.p3d-image-pending,
+.p3d-drawer-loading .p3d-skeleton {
+    background: linear-gradient(100deg, var(--color-soft) 25%, var(--color-accent-soft) 50%, var(--color-soft) 75%);
+    background-size: 220% 100%;
+    animation: p3d-shimmer 1.1s linear 3;
+}
+
+.p3d-image-pending img:not(.product-card-img-alt) {
+    opacity: 0;
+}
+
+.p3d-drawer-loading .p3d-skeleton-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0,1fr);
+    align-items: center;
+    gap: 14px;
+    padding-block: 8px;
+}
+
+.p3d-skeleton-thumb {
+    aspect-ratio: 1;
+}
+
+.p3d-skeleton-copy {
+    display: grid;
+    gap: 10px;
+}
+
+.p3d-celebration {
+    position: fixed;
+    width: 0;
+    height: 0;
+    z-index: calc(var(--z-toast) + 2);
+    pointer-events: none;
+}
+
+.p3d-celebration-piece {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6px;
+    height: 10px;
+    border-radius: 2px;
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .p3d-cart-flyer,
+    .p3d-celebration {
+        display: none;
+    }
+
+    .p3d-image-pending,
+    .p3d-drawer-loading .p3d-skeleton {
+        animation: none;
+    }
+
+    .product-card:hover .product-card-media img {
+        transform: none;
+    }
+}

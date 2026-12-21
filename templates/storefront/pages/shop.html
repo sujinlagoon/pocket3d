@@ -1,4 +1,5 @@
 {% extends "storefront/layouts/base.html" %}
+{% load static %}
 
 {% block title %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_title }}{% else %}Shop 3D Printed Products{% endif %} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
 {% block meta_description %}{% if selected_category_obj %}{{ selected_category_obj.effective_seo_description }}{% else %}Explore all 3D printed decor, gifts, and accessories from {{ site_settings.store_name|default:"Pocket3D" }}.{% endif %}{% endblock %}
@@ -272,4 +273,14 @@
 
 </section>
 
+{% include "storefront/components/browse_tools.html" %}
+
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=223">
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=223" defer></script>
 {% endblock %}

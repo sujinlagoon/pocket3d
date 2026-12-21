@@ -1,277 +1,110 @@
 {% extends "storefront/layouts/base.html" %}
-{% load media_opt %}
+{% load static media_opt %}
 
-{% block title %}
-    Your Wishlist | Pocket3D
-{% endblock %}
-
-{% block meta_description %}
-    Explore your saved Pocket3D products.
+{% block title %}Your Wishlist | Pocket3D{% endblock %}
+{% block meta_description %}Explore your saved Pocket3D products.{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'storefront/css/account_collections.css' %}?v=22.2">
 {% endblock %}
 
 {% block content %}
-
-<section class="wishlist-banner">
-
-    <div class="container">
-
-        <span class="eyebrow">
-            Saved for later
+<section class="container p3d-collection-page p3d-wishlist-list" data-wishlist-page aria-labelledby="wishlist-title">
+    <a class="p3d-cl-back" href="{% url 'customer:dashboard' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m6 6-6-6 6-6"/></svg>
+        My account
+    </a>
+    <header class="p3d-cl-header">
+        <div>
+            <h1 id="wishlist-title">My wishlist</h1>
+            <p>Keep your favourites in one place.</p>
+        </div>
+        <span class="p3d-cl-count" data-wishlist-heading {% if not items %}hidden{% endif %}>
+            <span data-wishlist-count>{{ wishlist_count }}</span> saved
         </span>
+    </header>
 
-        <h1>Your wishlist.</h1>
-
-        <p>
-            Keep the things you love close.
-        </p>
-
-    </div>
-
-</section>
-
-<section
-    class="section"
-    data-wishlist-page
->
-
-    <div class="container">
-
-        <div
-            class="wishlist-page-heading"
-            data-wishlist-heading
-            {% if not items %}hidden{% endif %}
-        >
-
-            <h2>
-                Your saved products
-            </h2>
-
-            <span>
-                <span data-wishlist-count>
-                    {{ wishlist_count }}
-                </span>
-                saved
-            </span>
-
-        </div>
-
-        <div
-            class="wishlist-grid"
-            data-wishlist-grid
-        >
-
-            {% for item in items %}
-
-            <article
-                class="wishlist-item"
-                data-wishlist-item
-                data-product-id="{{ item.product_id }}"
-            >
-
-                <div class="wishlist-item-media">
-
-                    {% with image=item.product.images.all.0 %}
-
-                        {% if image %}
-                            {% opt_srcset image.image "thumb,card" as wl_src %}
-                            <picture>
-                                {% if wl_src.webp_srcset %}
-                                <source srcset="{{ wl_src.webp_srcset }}" sizes="(max-width: 768px) 46vw, 300px" type="image/webp">
-                                {% endif %}
-                                <img
-                                    src="{{ wl_src.fallback_url|default:image.image.url }}"
-                                    alt="{{ image.alt_text|default:item.product.name }}"
-                                    loading="lazy"
-                                    decoding="async"
-                                    width="{{ wl_src.width|default:400 }}"
-                                    height="{{ wl_src.height|default:500 }}"
-                                >
-                            </picture>
-                        {% else %}
-
-                            <span class="wishlist-placeholder">
-                                P3D.
-                            </span>
-
-                        {% endif %}
-
-                    {% endwith %}
-
-                    {% include "storefront/wishlist/heart.html" with product=item.product %}
-
-                </div>
-
-                <div class="wishlist-item-info">
-
-                    <span class="wishlist-category">
-                        {{ item.product.category.name }}
-                    </span>
-
-                    <h3>
-
-                        {% if item.is_public %}
-
-                            <a href="{% url 'storefront:product_detail' item.product.slug %}">
-                                {{ item.product.name }}
-                            </a>
-
-                        {% else %}
-
-                            {{ item.product.name }}
-
-                        {% endif %}
-
-                    </h3>
-
-                    {% if item.is_public %}
-
-                        <div class="price-row">
-
-                            <strong>
-                                {{ item.product.price_label }}
-                            </strong>
-
-                            {% if item.product.show_base_discount %}
-
-                                <del>
-                                    ₹{{ item.product.price|floatformat:2 }}
-                                </del>
-
+    <div class="wishlist-grid p3d-cl-wishlist-grid" data-wishlist-grid>
+        {% for item in items %}
+        <article class="wishlist-item p3d-cl-wishlist-item" data-wishlist-item data-product-id="{{ item.product_id }}">
+            <div class="wishlist-item-media p3d-cl-thumb">
+                {% with image=item.product.images.all.0 %}
+                    {% if image %}
+                        {% opt_srcset image.image "thumb,card" as wl_src %}
+                        {% if item.is_public %}<a class="p3d-cl-thumb-link" href="{% url 'storefront:product_detail' item.product.slug %}" aria-label="View {{ item.product.name }}">{% endif %}
+                        <picture>
+                            {% if wl_src.webp_srcset %}
+                            <source srcset="{{ wl_src.webp_srcset }}" sizes="(max-width: 360px) 76px, (max-width: 560px) 94px, 120px" type="image/webp">
                             {% endif %}
-
-                        </div>
-
+                            <img
+                                src="{{ wl_src.fallback_url|default:image.image.url }}"
+                                alt="{{ image.alt_text|default:item.product.name }}"
+                                loading="lazy"
+                                decoding="async"
+                                width="{{ wl_src.width|default:400 }}"
+                                height="{{ wl_src.height|default:500 }}"
+                            >
+                        </picture>
+                        {% if item.is_public %}</a>{% endif %}
+                    {% else %}
+                        <span class="wishlist-placeholder" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="m3 7 9-4 9 4v10l-9 4-9-4V7Zm0 0 9 4 9-4m-9 4v10"/></svg>
+                        </span>
                     {% endif %}
-
-                    <div class="wishlist-item-actions">
-
-                        {% if not item.is_public %}
-
-                            <span class="wishlist-unavailable">
-                                Product unavailable
-                            </span>
-
-                        {% elif item.requires_variant and item.has_active_variants %}
-
-                            <a
-                                href="{% url 'storefront:product_detail' item.product.slug %}"
-                                class="button button-dark"
-                            >
-                                Select options
-                            </a>
-
-                        {% elif item.can_move_to_cart %}
-
-                            <form
-                                method="post"
-                                action="{% url 'wishlist:move' item.product_id %}"
-                                data-wishlist-form
-                            >
-                                {% csrf_token %}
-
-                                <input
-                                    type="hidden"
-                                    name="next"
-                                    value="{% url 'wishlist:detail' %}"
-                                >
-
-                                <button
-                                    type="submit"
-                                    class="button button-dark"
-                                >
-                                    Move to bag
-                                </button>
-
-                            </form>
-
-                        {% else %}
-
-                            <button
-                                type="button"
-                                class="button button-dark"
-                                disabled
-                            >
-                                Currently unavailable
-                            </button>
-
-                        {% endif %}
-
-                        <form
-                            method="post"
-                            action="{% url 'wishlist:remove' item.product_id %}"
-                            data-wishlist-form
-                        >
-                            {% csrf_token %}
-
-                            <input
-                                type="hidden"
-                                name="next"
-                                value="{% url 'wishlist:detail' %}"
-                            >
-
-                            <button
-                                type="submit"
-                                class="wishlist-remove-button"
-                            >
-                                Remove
-                            </button>
-
-                        </form>
-
-                    </div>
-
-                </div>
-
-            </article>
-
-            {% endfor %}
-
-        </div>
-
-        <div
-            class="wishlist-empty"
-            data-wishlist-empty
-            {% if items %}hidden{% endif %}
-        >
-
-            <div class="wishlist-empty-icon">
-
-                <svg
-                    width="52"
-                    height="52"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.2"
-                    aria-hidden="true"
-                >
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                </svg>
-
+                {% endwith %}
             </div>
 
-            <span class="eyebrow">
-                Find your favourites
-            </span>
+            <div class="wishlist-item-info p3d-cl-wishlist-info">
+                <div class="p3d-cl-product-heading">
+                    <span class="wishlist-category">{{ item.product.category.name }}</span>
+                    <h3>
+                        {% if item.is_public %}
+                            <a href="{% url 'storefront:product_detail' item.product.slug %}">{{ item.product.name }}</a>
+                        {% else %}
+                            {{ item.product.name }}
+                        {% endif %}
+                    </h3>
+                </div>
 
-            <h2>Your wishlist is empty.</h2>
+                {% if item.is_public %}
+                    <div class="price-row">
+                        <strong>{{ item.product.price_label }}</strong>
+                        {% if item.product.show_base_discount %}
+                            <del>₹{{ item.product.price|floatformat:2 }}</del>
+                        {% endif %}
+                    </div>
+                {% endif %}
 
-            <p>
-                Save the products you love and
-                come back to them anytime.
-            </p>
+                <div class="wishlist-item-actions p3d-cl-wishlist-actions">
+                    {% if not item.is_public %}
+                        <span class="wishlist-unavailable">Product unavailable</span>
+                    {% elif item.requires_variant and item.has_active_variants %}
+                        <a href="{% url 'storefront:product_detail' item.product.slug %}" class="p3d-cl-button p3d-cl-primary">Select options</a>
+                    {% elif item.can_move_to_cart %}
+                        <form method="post" action="{% url 'wishlist:move' item.product_id %}" data-wishlist-form>
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'wishlist:detail' %}">
+                            <button type="submit" class="p3d-cl-button p3d-cl-primary">Move to bag</button>
+                        </form>
+                    {% else %}
+                        <button type="button" class="p3d-cl-button p3d-cl-primary" disabled>Currently unavailable</button>
+                    {% endif %}
 
-            <a
-                href="{% url 'storefront:shop' %}"
-                class="button button-dark"
-            >
-                Explore collection →
-            </a>
-
-        </div>
-
+                    {# The shared saved-heart form is the existing remove action; no duplicate remove form. #}
+                    {% include "storefront/wishlist/heart.html" with product=item.product %}
+                </div>
+            </div>
+        </article>
+        {% endfor %}
     </div>
 
+    <div class="wishlist-empty p3d-cl-empty" data-wishlist-empty {% if items %}hidden{% endif %}>
+        <span class="p3d-cl-empty-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5a5.2 5.2 0 0 0-7.4 0l-.6.6-.6-.6A5.2 5.2 0 0 0 4 12.4l8 8 8-8A5.2 5.2 0 0 0 20 5Z"/></svg>
+        </span>
+        <h2>Your wishlist is empty.</h2>
+        <p>Save the products you love and come back to them anytime.</p>
+        <a class="p3d-cl-button p3d-cl-primary" href="{% url 'storefront:shop' %}">Explore collection</a>
+    </div>
 </section>
-
 {% endblock %}

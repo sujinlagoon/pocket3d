@@ -1,0 +1,32 @@
+.bulk-product-import { display: grid; gap: 18px; }
+.bulk-product-import .crud-panel { padding: clamp(16px, 2.3vw, 26px); min-width: 0; }
+.bulk-product-import h2 { margin: 0 0 15px; font-size: 18px; }
+.import-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.import-help { margin-top: 15px; }
+.import-help summary { font-weight: 600; cursor: pointer; }
+.import-help ul { padding-inline-start: 22px; line-height: 1.6; }
+.import-help li + li { margin-top: 7px; }
+.import-help code { overflow-wrap: anywhere; }
+.import-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.import-fields label { display: grid; gap: 8px; font-weight: 600; min-width: 0; }
+.import-fields input { width: 100%; min-width: 0; }
+.import-images-field { grid-column: 1 / -1; }
+.import-fields small, .import-note { font-size: 13px; opacity: .85; font-weight: 400; }
+.import-note { margin-block: 16px; max-width: 850px; line-height: 1.6; }
+.import-status { margin: 12px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.import-status:empty { display: none; }
+.import-status[data-error="true"] { color: #a42626; }
+.import-preview[hidden], .bulk-product-import button[hidden] { display: none !important; }
+.import-preview-card { padding: 14px 0; border-top: 1px solid rgba(100, 90, 110, .2); }
+.import-preview-card h3 { margin: 0 0 6px; overflow-wrap: anywhere; font-size: 16px; }
+.import-preview-card p { margin: 0 0 8px; overflow-wrap: anywhere; }
+.import-preview-card summary { cursor: pointer; font-weight: 600; padding-block: 6px; }
+.import-preview-card dl { display: grid; grid-template-columns: minmax(110px, 35%) minmax(0, 1fr); gap: 6px 12px; margin: 8px 0 16px; font-size: 13px; }
+.import-preview-card dt, .import-preview-card dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.import-preview-card dt { font-weight: 600; }
+@media (max-width: 640px) { .import-fields { grid-template-columns: minmax(0, 1fr); } }
+
+.import-thumbnails { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.import-thumbnails figure { margin: 0; width: 100px; min-width: 0; }
+.import-thumbnails img { display: block; width: 100px; height: 76px; object-fit: contain; border: 1px solid rgba(100, 90, 110, .2); border-radius: 8px; background: #faf8fc; }
+.import-thumbnails figcaption { font-size: 11px; overflow-wrap: anywhere; margin-top: 4px; }
