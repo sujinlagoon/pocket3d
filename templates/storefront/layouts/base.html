@@ -66,6 +66,8 @@
     <link rel="stylesheet"
           href="{% static 'storefront/css/micro_interactions.css' %}">
 
+    <link rel="stylesheet" href="{% static 'storefront/css/live_search.css' %}?v=227">
+
     {% block extra_css %}{% endblock %}
 
 </head>
@@ -138,9 +140,17 @@
                        name="search"
                        value="{{ request.GET.search|default:'' }}"
                        placeholder="Search planters, lamps, desk objects, gifts..."
-                       autocomplete="off">
+                       autocomplete="off"
+                       maxlength="200"
+                       aria-controls="p3d-live-search">
                 <button type="submit" class="button button-dark button-sm">Search</button>
             </form>
+            <div id="p3d-live-search" class="p3d-live-search"
+                 data-search-suggestions-url="{% url 'storefront:search_suggestions' %}"
+                 aria-label="Search suggestions" hidden>
+                <p class="p3d-live-status" data-live-status role="status" aria-live="polite"></p>
+                <div data-live-results></div>
+            </div>
             <div class="p3d-search-quick">
                 <span>Quick browse</span>
                 <div class="p3d-search-chips">
@@ -255,6 +265,8 @@
 
     <script src="{% static 'storefront/js/wishlist.js' %}"
             defer></script>
+
+    <script src="{% static 'storefront/js/live_search.js' %}?v=227" defer></script>
 
     {% block extra_js %}{% endblock %}
 

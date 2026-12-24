@@ -1,0 +1,45 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+{% block title %}Product Costing{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=231">{% endblock %}
+{% block content %}
+<section class="bh-page">
+    <div class="crud-heading">
+        <div>
+            <p class="bh-eyebrow">Business Hub · Private</p>
+            <h1>Product Costing</h1>
+            <p>Calculate manufacturing costs and safe wholesale rates. Retail prices are not changed.</p>
+        </div>
+    </div>
+    <div class="crud-panel bh-panel">
+        <form method="get" class="bh-search">
+            <label for="bh-search" class="bh-label">Find product</label>
+            <input id="bh-search" type="search" class="form-control" name="search" maxlength="200" value="{{ search }}" placeholder="Product name or SKU">
+            <button class="btn btn-primary" type="submit">Search</button>
+            {% if search %}<a class="btn btn-secondary" href="{% url 'dashboard:business_cost_list' %}">Reset</a>{% endif %}
+        </form>
+        <div class="table-responsive">
+            <table class="data-table bh-table">
+                <thead><tr><th>Product</th><th>Category</th><th>Base cost profile</th><th></th></tr></thead>
+                <tbody>
+                    {% for product in page_obj %}
+                    <tr>
+                        <td><strong>{{ product.name }}</strong><small>{{ product.sku }} · {{ product.get_status_display }}</small></td>
+                        <td>{{ product.category.name }}</td>
+                        <td>{% if product.business_cost_profile %}<span class="bh-status good">Configured</span>{% else %}<span class="bh-status warning">Not configured</span>{% endif %}</td>
+                        <td><a class="btn btn-secondary" href="{% url 'dashboard:business_cost_detail' product.pk %}">Open costing</a></td>
+                    </tr>
+                    {% empty %}<tr><td colspan="4">No products found.</td></tr>{% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if page_obj.paginator.num_pages > 1 %}
+        <nav class="bh-pagination" aria-label="Product pages">
+            {% if page_obj.has_previous %}<a class="btn btn-secondary" href="?search={{ search|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}
+            <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+            {% if page_obj.has_next %}<a class="btn btn-secondary" href="?search={{ search|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}
+        </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

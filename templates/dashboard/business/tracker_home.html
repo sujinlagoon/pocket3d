@@ -1,0 +1,44 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Shop Supply Tracker{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}
+<section class="st-page">
+    <div class="st-title"><div><h1>Shop Supply Tracker</h1><p>Products supplied and payments received.</p></div>
+        <div class="st-actions">{% if perms.business_hub.add_retailpartner %}<a class="btn btn-secondary" href="{% url 'dashboard:tracker_shop_add' %}">+ Add shop</a>{% endif %}
+        {% if perms.business_hub.add_wholesalesupply %}<a class="btn btn-primary" href="{% url 'dashboard:tracker_delivery' %}">+ Record supply</a>{% endif %}</div>
+    </div>
+    {% include "dashboard/business/_tracker_totals.html" %}
+    {% if has_archived %}<p class="st-scope">Totals include all shops, including archived shops with outstanding balances.</p>{% endif %}
+    <div class="crud-panel st-panel st-directory">
+        <div class="st-heading"><h2>Shops</h2><form method="get" class="st-search"><input type="hidden" name="status" value="{{ status }}"><input class="form-control" type="search" aria-label="Search shops" name="search" value="{{ search }}" placeholder="Find by name or phone"><button class="btn btn-secondary" type="submit">Search</button></form></div>
+        <nav class="st-tabs" aria-label="Filter shops">
+            <a href="?status=active&amp;search={{ search|urlencode }}" {% if status == "active" %}class="is-current" aria-current="page"{% endif %}>Active</a>
+            <a href="?status=archived&amp;search={{ search|urlencode }}" {% if status == "archived" %}class="is-current" aria-current="page"{% endif %}>Archived</a>
+            <a href="?status=all&amp;search={{ search|urlencode }}" {% if status == "all" %}class="is-current" aria-current="page"{% endif %}>All</a>
+        </nav>
+        <div class="table-responsive st-directory-table"><table class="data-table st-table"><thead><tr><th>Shop</th><th>Supplied value</th><th>Received</th><th>Pending</th><th>Actions</th></tr></thead><tbody>
+            {% for shop, sales, received, pending in rows %}<tr>
+                <td class="st-shop-cell"><div class="st-identity"><span class="st-avatar" aria-hidden="true">{{ shop.name|slice:":1"|upper }}</span><div class="st-identity-text"><a class="st-shop-name" href="{% url 'dashboard:tracker_shop' shop.pk %}">{{ shop.name }}</a>
+                    {% if shop.phone %}<small>{{ shop.phone }}</small>{% endif %}
+                    {% if not shop.is_active %}<span class="st-badge st-archived">Archived</span>{% endif %}</div></div></td>
+                <td data-label="Supplied">₹{{ sales|floatformat:2 }}</td>
+                <td data-label="Received" class="st-received">₹{{ received|floatformat:2 }}</td>
+                <td data-label="Pending" class="st-pending">{% if pending == 0 %}<span class="st-badge st-settled">₹0.00</span>{% else %}₹{{ pending|floatformat:2 }}{% endif %}</td>
+                <td class="st-row-actions">
+                    <div class="st-actions"><a class="btn btn-secondary st-small-btn" href="{% url 'dashboard:tracker_shop' shop.pk %}">Open</a>
+                    {% if shop.saved_supplies or shop.saved_rates %}
+                        {% if shop.is_active and perms.business_hub.change_retailpartner %}<a class="st-text-action" href="{% url 'dashboard:tracker_shop_remove' shop.pk %}">Archive</a>{% endif %}
+                    {% elif perms.business_hub.delete_retailpartner %}
+                        <a class="st-delete-link" href="{% url 'dashboard:tracker_shop_remove' shop.pk %}" aria-label="Delete {{ shop.name }}">Delete</a>
+                    {% endif %}</div>
+                </td>
+            </tr>{% empty %}<tr class="st-empty-row"><td colspan="5"><div class="st-empty">
+                {% if search %}<strong>No matching shops</strong><p>Try a different name or phone number.</p><a href="?status={{ status }}">Clear search</a>
+                {% elif status == "archived" %}<strong>No archived shops</strong><a href="?status=active">View active shops</a>
+                {% else %}<strong>No active shops</strong>{% if perms.business_hub.add_retailpartner %}<a class="btn btn-primary" href="{% url 'dashboard:tracker_shop_add' %}">+ Add shop</a>{% endif %}{% endif %}
+            </div></td></tr>{% endfor %}
+        </tbody></table></div>
+        {% if page_obj.paginator.num_pages > 1 %}<nav class="st-pagination" aria-label="Shop pages">{% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&amp;status={{ status }}&amp;search={{ search|urlencode }}">Previous</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&amp;status={{ status }}&amp;search={{ search|urlencode }}">Next</a>{% endif %}</nav>{% endif %}
+    </div>
+</section>
+{% endblock %}

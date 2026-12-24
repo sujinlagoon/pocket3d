@@ -25,32 +25,140 @@
         const placeholder = dialog.querySelector("[data-quick-placeholder]");
         const title = dialog.querySelector("#p3d-quick-title");
         const link = dialog.querySelector("[data-quick-link]");
+        const groupLabel = dialog.querySelector("[data-quick-section]");
+        const counter = dialog.querySelector("[data-quick-counter]");
+        const navigation = dialog.querySelector("[data-quick-navigation]");
+        const status = dialog.querySelector("[data-quick-status]");
+        const media = dialog.querySelector("[data-quick-media]");
+        const info = dialog.querySelector("[data-quick-info]");
+        const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+        const swipeSurfaces = [media, info];
+        let slideAnimations = [];
+        // A group is the actual product-grid element, not a page-wide list or slug.
+        // The same product may appear in several groups; each occurrence stays local.
+        const groups = new Map();
         let opener = null;
+        let active = [];
+        let index = 0;
+        let swipe = null;
         const field = (selector, value) => {
             const node = dialog.querySelector(selector);
             node.textContent = value;
             node.hidden = !value;
         };
+
+        function render() {
+            const {card, heading, button, path} = active[index];
+            const name = text(heading);
+            const primary = card.querySelector(".product-card-img-primary img, img.product-card-img-primary");
+            const src = safePath(primary?.currentSrc || primary?.getAttribute("src"), "image");
+            title.textContent = name;
+            field("[data-quick-category]", text(card.querySelector(".product-category")));
+            field("[data-quick-price]", text(card.querySelector(".price-row strong")));
+            field("[data-quick-original]", text(card.querySelector(".price-row del")));
+            field("[data-quick-summary]", shortText(button.dataset.summary, 220));
+            field("[data-quick-options]", text(card.querySelector(".product-options")));
+            image.removeAttribute("src");
+            image.alt = name;
+            image.hidden = !src;
+            placeholder.hidden = !!src;
+            if (src) image.src = src;
+            link.href = path;
+            counter.textContent = (index + 1) + " / " + active.length;
+            navigation.hidden = active.length < 2;
+            status.textContent = name + ", product " + (index + 1) + " of " + active.length + " in " + groupLabel.textContent;
+            dialog.scrollTop = 0;
+        }
+        function clearSlide() {
+            slideAnimations.forEach(animation => animation.cancel());
+            slideAnimations = [];
+        }
+        function step(direction) {
+            if (!dialog.open || active.length < 2) return;
+            clearSlide();
+            index = (index + direction + active.length) % active.length;
+            render();
+            // A short directional entrance gives swiping a carousel feel.
+            if (reducedMotion && !reducedMotion.matches) {
+                swipeSurfaces.forEach(surface => {
+                    if (typeof surface.animate !== "function") return;
+                    slideAnimations.push(surface.animate(
+                        [{transform: "translateX(" + (direction * 18) + "px)", opacity: 0.7},
+                         {transform: "translateX(0)", opacity: 1}],
+                        {duration: 160, easing: "ease-out"}
+                    ));
+                });
+            }
+        }
         image.addEventListener("error", () => {
             image.hidden = true;
             placeholder.hidden = false;
         });
+        image.addEventListener("load", () => {
+            if (!dialog.open || !image.getAttribute("src")) return;
+            image.hidden = false;
+            placeholder.hidden = true;
+        });
+        dialog.querySelector("[data-quick-prev]").addEventListener("click", () => step(-1));
+        dialog.querySelector("[data-quick-next]").addEventListener("click", () => step(1));
         dialog.querySelector("[data-quick-close]").addEventListener("click", () => dialog.close());
+
+        // Keyboard navigation is local to the open dialog.
+        dialog.addEventListener("keydown", event => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+                event.target?.closest?.("input, textarea, select, [contenteditable]") ||
+                !dialog.open || active.length < 2) return;
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+                event.preventDefault();
+                step(event.key === "ArrowLeft" ? -1 : 1);
+            }
+        });
+        // Swipe across the photo or non-interactive product details. A tap is
+        // never navigation. Leave links, vertical scrolling and pinch zoom alone.
+        swipeSurfaces.forEach(surface => {
+            surface.addEventListener("pointerdown", event => {
+                if (event.pointerType !== "touch" || !event.isPrimary ||
+                    !dialog.open || active.length < 2 ||
+                    event.target?.closest?.("a, button, input, textarea, select, [contenteditable]")) {
+                    swipe = null;
+                    return;
+                }
+                swipe = {id: event.pointerId, x: event.clientX, y: event.clientY};
+            });
+            surface.addEventListener("pointercancel", () => { swipe = null; });
+            surface.addEventListener("pointerup", event => {
+                const start = swipe;
+                swipe = null;
+                if (!start || start.id !== event.pointerId) return;
+                const dx = event.clientX - start.x;
+                const dy = event.clientY - start.y;
+                if (Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4) step(dx < 0 ? 1 : -1);
+            });
+        });
+
         // Only close on a true backdrop click, not while selecting content.
         let backdropDown = false;
         function outside(event) {
             const {left, right, top, bottom} = dialog.getBoundingClientRect();
             return event.target === dialog && (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom);
         }
-        dialog.addEventListener("pointerdown", event => { backdropDown = outside(event); });
+        dialog.addEventListener("pointerdown", event => {
+            backdropDown = outside(event);
+            if (event.pointerType === "touch" && !event.isPrimary) swipe = null;
+        });
         dialog.addEventListener("click", event => {
             if (backdropDown && outside(event)) dialog.close();
             backdropDown = false;
         });
         dialog.addEventListener("close", () => {
+            clearSlide();
             image.removeAttribute("src");
             image.hidden = true;
             placeholder.hidden = false;
+            active = [];
+            index = 0;
+            swipe = null;
+            backdropDown = false;
             if (opener?.isConnected) opener.focus({preventScroll: true});
             opener = null;
         });
@@ -60,24 +168,21 @@
             const heading = card?.querySelector(".product-card-info h3 a");
             const path = safePath(heading?.getAttribute("href"), "product");
             if (!path || !heading) return;
+            const group = card.closest("[data-quick-group]");
+            // An unmarked card is intentionally standalone, never mixed with others.
+            const key = group || button;
+            if (!groups.has(key)) groups.set(key, []);
+            const entries = groups.get(key);
+            const entry = {card, heading, button, path};
+            entries.push(entry);
             button.hidden = false;
             button.addEventListener("click", () => {
                 if (dialog.open) return;
-                const name = text(heading);
-                const primary = card.querySelector(".product-card-img-primary img, img.product-card-img-primary");
-                const src = safePath(primary?.currentSrc || primary?.getAttribute("src"), "image");
-                title.textContent = name;
-                field("[data-quick-category]", text(card.querySelector(".product-category")));
-                field("[data-quick-price]", text(card.querySelector(".price-row strong")));
-                field("[data-quick-original]", text(card.querySelector(".price-row del")));
-                field("[data-quick-summary]", shortText(button.dataset.summary, 220));
-                field("[data-quick-options]", text(card.querySelector(".product-options")));
-                image.alt = name;
-                image.hidden = !src;
-                placeholder.hidden = !!src;
-                if (src) image.src = src;
-                link.href = path;
+                active = entries;
+                index = active.indexOf(entry);
+                groupLabel.textContent = group?.dataset.quickGroup || "Quick view";
                 opener = button;
+                render();
                 dialog.showModal();
             });
         });

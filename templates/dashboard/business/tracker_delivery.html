@@ -1,0 +1,27 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Record supply{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}
+<section class="st-page">
+    <a class="st-back" href="{% url 'dashboard:tracker_home' %}">← All shops</a>
+    <div class="st-title"><h1>Record supply</h1></div>
+    <form method="post" data-tracker-form>{% csrf_token %}{{ form.token }}{{ form.token.errors }}{{ form.non_field_errors }}
+        <div class="crud-panel st-panel"><div class="st-fields"><div class="st-field">{{ form.partner.label_tag }}{{ form.partner }}{{ form.partner.errors }}</div><div class="st-field">{{ form.date.label_tag }}{{ form.date }}{{ form.date.errors }}</div></div></div>
+        <div class="crud-panel st-panel">
+            <div class="st-heading"><h2>Products supplied</h2><button type="button" class="btn btn-secondary" data-add>+ Add product</button></div>
+            {{ items.management_form }}{{ items.non_form_errors }}
+            <div data-items>{% for item in items %}{% include "dashboard/business/_tracker_item.html" with item=item %}{% endfor %}</div>
+            <template data-item-template>{% include "dashboard/business/_tracker_item.html" with item=items.empty_form %}</template>
+            <p class="st-hint">The website rate fills automatically; change it to the agreed rate.</p>
+        </div>
+        <div class="crud-panel st-panel st-tally">
+            <div><span>Total supplied value</span><strong data-total>—</strong></div>
+            {% if perms.business_hub.add_supplypayment %}<div class="st-field">{{ form.received_now.label_tag }}{{ form.received_now }}{{ form.received_now.errors }}</div>
+            <div><span>Pending from this supply</span><strong data-pending>—</strong></div>{% endif %}
+        </div>
+        <div class="st-actions"><button type="submit" class="btn btn-primary">Save supply</button><a class="btn btn-secondary" href="{% url 'dashboard:tracker_home' %}">Cancel</a></div>
+    </form>
+    {{ prices|json_script:"tracker-prices" }}
+</section>
+<script defer src="{% static 'dashboard/js/shop_tracker.js' %}?v=233"></script>
+{% endblock %}

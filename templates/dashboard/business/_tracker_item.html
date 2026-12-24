@@ -1,0 +1,9 @@
+<div class="st-item" data-item>
+    {{ item.non_field_errors }}
+    <div class="st-field st-product">{{ item.item.label_tag }}{{ item.item }}{{ item.item.errors }}</div>
+    <div class="st-field">{{ item.quantity.label_tag }}{{ item.quantity }}{{ item.quantity.errors }}</div>
+    <div class="st-field">{{ item.unit_price.label_tag }}{{ item.unit_price }}{{ item.unit_price.errors }}</div>
+    <div class="st-line-amount"><span>Amount</span><strong data-line-total>—</strong></div>
+    <button type="button" class="btn btn-secondary" data-remove aria-label="Remove product">Remove</button>
+    <div hidden>{{ item.DELETE }}</div>
+</div>

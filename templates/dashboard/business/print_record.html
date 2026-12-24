@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pocket3D · {{ record.number }}</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;color:#24212b;margin:36px auto;padding:0 24px;max-width:860px}
+header{display:flex;justify-content:space-between;align-items:start;border-bottom:2px solid #7139ae;padding-bottom:16px;gap:20px}
+h1,h2,p{margin:0 0 8px}h1{font-size:28px}h2{font-size:17px}
+.brand{font-weight:800;color:#7139ae;font-size:26px}.recipient{padding:24px 0}
+table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:12px 8px;border-bottom:1px solid #ddd}th{background:#f5f0fb}
+.num{text-align:right;white-space:nowrap}.total{margin:20px 0 0 auto;max-width:320px}
+.total div{display:flex;justify-content:space-between;gap:16px;padding:6px 0}
+.note{margin-top:24px;color:#666;font-size:13px}@media print{.no-print{display:none}body{margin:0;padding:0}tr{break-inside:avoid}}
+</style></head><body>
+<header><div><div class="brand">pocket3D.</div><p>Business supply</p></div><div><h1>{% if record.is_quote %}Quotation{% else %}Supply statement{% endif %}</h1><p>{{ record.number }} · {{ record.date|date:"d M Y" }}</p></div></header>
+<section class="recipient"><h2>{{ record.name }}</h2>{% if record.contact %}<p>{{ record.contact }}</p>{% endif %}{% if record.phone %}<p>{{ record.phone }}</p>{% endif %}{% if record.address %}<p>{{ record.address|linebreaksbr }}</p>{% endif %}</section>
+<table><thead><tr><th>Product</th><th class="num">Quantity</th><th class="num">Rate (₹)</th><th class="num">Amount (₹)</th></tr></thead><tbody>
+{% for item in items %}<tr><td>{{ item.item_name }}<br><small>{{ item.sku }}</small></td><td class="num">{{ item.quantity }}</td><td class="num">{{ item.unit_price|floatformat:2 }}</td><td class="num">{{ item.line_revenue|floatformat:2 }}</td></tr>{% endfor %}
+</tbody></table>
+<section class="total"><div><strong>Total</strong><strong>₹{{ record.total|floatformat:2 }}</strong></div>{% if not record.is_quote %}<div><span>Received</span><span>₹{{ record.paid|floatformat:2 }}</span></div><div><strong>Balance</strong><strong>₹{{ record.balance|floatformat:2 }}</strong></div>{% endif %}</section>
+<p class="note">Amounts exclude collected tax. This is a {% if record.is_quote %}quotation{% else %}supply statement{% endif %}, not a tax invoice.</p>
+<p class="note no-print">Use your browser’s Print or Save as PDF command to share this copy.</p>
+</body></html>

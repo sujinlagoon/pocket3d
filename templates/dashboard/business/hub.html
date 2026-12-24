@@ -1,0 +1,28 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Business Hub{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}
+<section class="bh-page">
+    {% include "dashboard/business/_nav.html" %}
+    <div class="crud-heading"><div><h1>Business Hub</h1><p>{{ partner_count }} active shops / customers · Private</p></div><div class="bh-actions">
+        {% if perms.business_hub.add_retailpartner %}<a class="btn btn-secondary" href="{% url 'dashboard:business_partner_add' %}">+ Add shop</a>{% endif %}
+        {% if perms.business_hub.add_wholesalesupply %}<a class="btn btn-primary" href="{% url 'dashboard:business_supply_create' %}">+ New supply</a>{% endif %}
+    </div></div>
+    {% include "dashboard/business/_summary.html" %}
+    <div class="crud-panel bh-panel">
+        <div class="bh-heading"><h2>Shops &amp; special customers</h2>
+            <form class="bh-search" method="get"><input aria-label="Find shop" class="form-control" name="search" value="{{ search }}" placeholder="Name or phone"><button class="btn btn-secondary" type="submit">Search</button></form>
+        </div>
+        <div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Shop / customer</th><th>Sales</th><th>Received</th><th>Pending</th><th></th></tr></thead><tbody>
+            {% for partner, sales, received, pending in rows %}<tr><td><strong>{{ partner.name }}</strong><small>{{ partner.get_kind_display }}{% if partner.phone %} · {{ partner.phone }}{% endif %}{% if not partner.is_active %} · Inactive{% endif %}</small></td><td>₹{{ sales|floatformat:2 }}</td><td>₹{{ received|floatformat:2 }}</td><td>₹{{ pending|floatformat:2 }}</td><td><a class="btn btn-secondary" href="{% url 'dashboard:business_partner' partner.pk %}">Open</a></td></tr>
+            {% empty %}<tr><td colspan="5">No shops found. Add your first shop or special customer.</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% include "dashboard/business/_pagination.html" %}
+    </div>
+    <div class="crud-panel bh-panel"><div class="bh-heading"><h2>Recent records</h2><a href="{% url 'dashboard:business_supplies' %}">View all</a></div>
+        <div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Record</th><th>Shop</th><th>Status</th><th>Amount</th></tr></thead><tbody>
+        {% for record in recent %}<tr><td><a href="{% url 'dashboard:business_supply' record.pk %}">BH-{{ record.pk }}</a></td><td>{{ record.partner_name }}</td><td>{{ record.get_status_display }}</td><td>₹{{ record.total_revenue|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="4">No records yet.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+</section>
+{% endblock %}

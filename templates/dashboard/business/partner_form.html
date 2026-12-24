@@ -1,0 +1,9 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}<section class="bh-page">
+<a class="bh-back" href="{% url 'dashboard:business_hub' %}">← Business Hub</a><h1>{{ page_title }}</h1>
+<form method="post" class="crud-panel bh-panel bh-narrow">{% csrf_token %}{{ form.non_field_errors }}
+    <div class="bh-fields">{% for field in form %}<div class="bh-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Save shop</button>
+</form></section>{% endblock %}

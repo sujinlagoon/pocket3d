@@ -1,0 +1,35 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}BH-{{ supply.pk }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}<section class="bh-page">
+<a class="bh-back" href="{% url 'dashboard:business_supplies' %}">← Supply &amp; payments</a>
+<div class="crud-heading"><div><h1>{{ supply.get_status_display }} BH-{{ supply.pk }}</h1><p>{{ supply.partner_name }} · {{ supply.supply_date|default:supply.created_at|date:"d M Y" }}</p></div>
+<div class="bh-actions"><a class="btn btn-secondary" href="{% url 'dashboard:business_partner' supply.partner_id %}">Shop</a><a class="btn btn-primary" href="{% url 'dashboard:business_supply_print' supply.pk %}" target="_blank" rel="noopener">Customer copy</a></div></div>
+<div class="bh-overview-kpis">
+    <div><span>Sales value</span><strong>₹{{ supply.total_revenue|floatformat:2 }}</strong></div>
+    <div><span>Expense (private)</span><strong>₹{{ supply.total_cost|floatformat:2 }}</strong></div>
+    <div><span>Estimated profit (private)</span><strong>₹{{ profit|floatformat:2 }}</strong></div>
+    {% if supply.status == 'supplied' %}<div><span>Pending balance</span><strong>₹{{ balance|floatformat:2 }}</strong></div>{% endif %}
+</div>
+<div class="crud-panel bh-panel"><h2>Products</h2><div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Product</th><th>Qty</th><th>Rate / pc</th><th>Sales</th><th>Private expense</th></tr></thead><tbody>
+{% for line in lines %}<tr><td><strong>{{ line.item_name }}</strong><small>{{ line.sku }}</small></td><td>{{ line.quantity }}</td><td>₹{{ line.unit_price|floatformat:2 }}</td><td>₹{{ line.line_revenue|floatformat:2 }}</td><td>₹{{ line.line_cost|floatformat:2 }}</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="bh-hint">Delivery expense included in private cost: ₹{{ supply.delivery_expense|floatformat:2 }}. Customer copy excludes all costs and margins.</p></div>
+{% if supply.status == 'quote' %}
+<div class="crud-panel bh-panel"><h2>Mark supplied</h2><p>Once goods are handed over, confirm the supply date. Current costs are rechecked before confirmation.</p>
+{% if perms.business_hub.change_wholesalesupply %}<form method="post" class="bh-filters">{% csrf_token %}<input type="hidden" name="action" value="confirm">{{ confirm.non_field_errors }}<div class="bh-field">{{ confirm.date.label_tag }}{{ confirm.date }}{{ confirm.date.errors }}</div><button type="submit" class="btn btn-primary">Confirm supplied</button></form>{% endif %}
+</div>
+{% else %}
+<div class="bh-columns">
+<div class="crud-panel bh-panel"><h2>Payments received</h2><p>Total received: <strong>₹{{ paid|floatformat:2 }}</strong></p>
+<div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Date</th><th>Amount</th><th>Method</th></tr></thead><tbody>
+{% for payment in payments %}<tr><td>{{ payment.paid_on|date:"d M Y" }}</td><td>₹{{ payment.amount|floatformat:2 }}</td><td>{{ payment.get_method_display }}{% if payment.reference %}<small>{{ payment.reference }}</small>{% endif %}</td></tr>{% empty %}<tr><td colspan="3">No payments recorded.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="crud-panel bh-panel"><h2>Record payment</h2>
+{% if balance <= 0 %}<p class="bh-status-box good">Fully paid.</p>{% elif perms.business_hub.add_supplypayment %}
+<form method="post" class="bh-profile-form">{% csrf_token %}<input type="hidden" name="action" value="payment">{{ form.non_field_errors }}
+<div class="bh-fields">{% for field in form %}{% if field.is_hidden %}{{ field }}{{ field.errors }}{% else %}<div class="bh-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}</div>
+<button class="btn btn-primary" type="submit">Record received payment</button></form>
+{% else %}<p>Read-only access.</p>{% endif %}</div></div>
+{% endif %}
+</section>{% endblock %}

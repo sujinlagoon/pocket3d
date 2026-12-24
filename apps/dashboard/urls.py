@@ -3,6 +3,8 @@ from django.urls import path
 from .views.auth import login_view, logout_view
 from .views.overview import overview_view
 from apps.dashboard.views import products, product_import
+from apps.business_hub import views as business_views
+from apps.business_hub import wholesale_views, tracker_views
 
 from .views.categories import (
     category_list,
@@ -188,4 +190,36 @@ urlpatterns += [
     path("cms/pages/<int:pk>/edit/", cms.cms_page_update, name="cms_page_update"),
     path("cms/pages/<int:pk>/toggle/", cms.cms_page_toggle_status, name="cms_page_toggle_status"),
     path("cms/legal-acceptances/", cms.legal_acceptance_list, name="legal_acceptances"),
+]
+
+# Private Business Hub (Phase 23.1)
+urlpatterns += [
+    path("business/costing/", business_views.costing_list, name="business_cost_list"),
+    path("business/costing/<int:product_pk>/", business_views.costing_detail, name="business_cost_detail"),
+    path("business/costing/<int:product_pk>/variants/<int:variant_pk>/", business_views.costing_detail, name="business_cost_variant"),
+]
+
+# Private shop supply and collections
+urlpatterns += [
+    path("business/legacy/", wholesale_views.overview, name="business_hub"),
+    path("business/legacy/shops/add/", wholesale_views.partner_form, name="business_partner_add"),
+    path("business/legacy/shops/<int:pk>/", wholesale_views.partner_detail, name="business_partner"),
+    path("business/legacy/shops/<int:pk>/edit/", wholesale_views.partner_form, name="business_partner_edit"),
+    path("business/legacy/shops/<int:pk>/rates/<int:rate_pk>/remove/", wholesale_views.remove_rate, name="business_rate_remove"),
+    path("business/legacy/rate-preview/", wholesale_views.rate_preview, name="business_rate_preview"),
+    path("business/legacy/supplies/", wholesale_views.supply_list, name="business_supplies"),
+    path("business/legacy/supplies/new/", wholesale_views.supply_create, name="business_supply_create"),
+    path("business/legacy/supplies/<int:pk>/", wholesale_views.supply_detail, name="business_supply"),
+    path("business/legacy/supplies/<int:pk>/print/", wholesale_views.printable, name="business_supply_print"),
+]
+
+# Shop Supply Tracker — normal Studio workflow
+urlpatterns += [
+    path("business/", tracker_views.overview, name="tracker_home"),
+    path("business/shops/add/", tracker_views.shop_form, name="tracker_shop_add"),
+    path("business/shops/<int:pk>/", tracker_views.shop, name="tracker_shop"),
+    path("business/shops/<int:pk>/edit/", tracker_views.shop_form, name="tracker_shop_edit"),
+    path("business/shops/<int:pk>/remove/", tracker_views.shop_remove, name="tracker_shop_remove"),
+    path("business/supplies/new/", tracker_views.new_delivery, name="tracker_delivery"),
+    path("business/supplies/<int:pk>/", tracker_views.delivery_detail, name="tracker_record"),
 ]

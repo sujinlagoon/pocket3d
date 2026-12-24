@@ -1,0 +1,29 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ partner.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}<section class="bh-page">{% include "dashboard/business/_nav.html" %}
+<div class="crud-heading"><div><h1>{{ partner.name }}</h1><p>{{ partner.get_kind_display }}{% if partner.phone %} · {{ partner.phone }}{% endif %}{% if not partner.is_active %} · Inactive{% endif %}</p></div>
+<div class="bh-actions">{% if perms.business_hub.change_retailpartner %}<a class="btn btn-secondary" href="{% url 'dashboard:business_partner_edit' partner.pk %}">Edit</a>{% endif %}
+{% if partner.is_active and perms.business_hub.add_wholesalesupply %}<a class="btn btn-primary" href="{% url 'dashboard:business_supply_create' %}?partner={{ partner.pk }}">+ New supply</a>{% endif %}</div></div>
+{% include "dashboard/business/_summary.html" %}
+<div class="crud-panel bh-panel">
+    <h2>Shop-specific prices</h2><p>For each product, enter the rate for quantity 1, 10, 50, or any minimum quantity. The highest qualifying tier applies; manual rate can be negotiated when creating a supply.</p>
+    {% if partner.is_active %}{% if perms.business_hub.add_partnerrate or perms.business_hub.change_partnerrate %}
+    <form method="post" class="bh-compact-form">{% csrf_token %}{{ form.non_field_errors }}
+        <div class="bh-fields">{% for field in form %}<div class="bh-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}</div>
+        <button class="btn btn-primary" type="submit">Save rate</button>
+    </form>{% endif %}{% endif %}
+    <div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Product</th><th>Minimum qty</th><th>Rate / piece</th><th></th></tr></thead><tbody>
+    {% for rate, label in rates %}<tr><td>{{ label }}</td><td>{{ rate.minimum_quantity }}+</td><td>₹{{ rate.unit_price|floatformat:2 }}</td><td>{% if perms.business_hub.delete_partnerrate %}<form method="post" action="{% url 'dashboard:business_rate_remove' partner.pk rate.pk %}">{% csrf_token %}<button class="btn btn-secondary" type="submit">Remove</button></form>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4">No saved quantity rates. You can still enter a manual rate in each supply.</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+<div class="crud-panel bh-panel"><h2>Top supplied products</h2>
+<div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Product</th><th>Pieces supplied</th><th>Sales</th></tr></thead><tbody>
+{% for item in products %}<tr><td>{{ item.item_name }}<small>{{ item.sku }}</small></td><td>{{ item.quantity_total }}</td><td>₹{{ item.sales_total|floatformat:2 }}</td></tr>{% empty %}<tr><td colspan="3">No supplied products yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<div class="crud-panel bh-panel"><div class="bh-heading"><h2>Recent supply &amp; quotations</h2><a href="{% url 'dashboard:business_supplies' %}?partner={{ partner.pk }}">View all</a></div>
+<div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Record</th><th>Status</th><th>Amount</th><th>Date</th></tr></thead><tbody>
+{% for record in supplies %}<tr><td><a href="{% url 'dashboard:business_supply' record.pk %}">BH-{{ record.pk }}</a></td><td>{{ record.get_status_display }}</td><td>₹{{ record.total_revenue|floatformat:2 }}</td><td>{{ record.supply_date|default:record.created_at|date:"d M Y" }}</td></tr>{% empty %}<tr><td colspan="4">No records yet.</td></tr>{% endfor %}
+</tbody></table></div></div>
+</section>{% endblock %}

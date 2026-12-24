@@ -314,7 +314,7 @@
 
         </div>
 
-        <div class="product-grid" data-reveal>
+        <div class="product-grid" data-reveal data-quick-group="Featured favorites">
 
             {% for product in featured_products %}
 
@@ -349,7 +349,7 @@
 
     </div>
 
-    <div class="product-grid" data-reveal>
+    <div class="product-grid" data-reveal data-quick-group="New arrivals">
 
         {% for product in latest_products %}
 
@@ -420,9 +420,9 @@
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=223">
+<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'storefront/js/browse_tools.js' %}?v=223" defer></script>
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=226" defer></script>
 {% endblock %}

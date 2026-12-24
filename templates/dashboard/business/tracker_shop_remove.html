@@ -1,0 +1,27 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}
+<section class="st-page">
+    <a class="st-back" href="{% url 'dashboard:tracker_shop' shop.pk %}">← {{ shop.name }}</a>
+    <div class="crud-panel st-panel st-confirm">
+        <div class="st-confirm-icon {% if not has_history %}st-confirm-danger{% endif %}" aria-hidden="true">!</div>
+        <h1>{% if has_history %}Archive{% else %}Delete{% endif %} {{ shop.name }}?</h1>
+        {% if has_history %}
+            <p>This shop has business records. It cannot be permanently deleted.</p>
+            <div class="st-confirm-info"><span>Pending payment</span><strong class="st-pending">₹{{ summary.pending|floatformat:2 }}</strong></div>
+            <p>Archiving hides the shop from active supply selection. All products supplied, payments and balances remain saved. You can still record payment and reactivate the shop later.</p>
+            {% if shop.is_active and perms.business_hub.change_retailpartner %}
+                <form method="post" class="st-actions">{% csrf_token %}<input type="hidden" name="action" value="archive"><button class="btn btn-primary" type="submit">Archive shop</button><a class="btn btn-secondary" href="{% url 'dashboard:tracker_shop' shop.pk %}">Cancel</a></form>
+            {% elif not shop.is_active and perms.business_hub.change_retailpartner %}
+                <form method="post" class="st-actions">{% csrf_token %}<input type="hidden" name="action" value="reactivate"><button class="btn btn-primary" type="submit">Reactivate shop</button><a class="btn btn-secondary" href="{% url 'dashboard:tracker_shop' shop.pk %}">Cancel</a></form>
+            {% endif %}
+        {% else %}
+            <p>No supply, payment or pricing history is linked to this shop. Deleting it permanently removes its name and contact details. This cannot be undone.</p>
+            {% if perms.business_hub.delete_retailpartner %}
+                <form method="post" class="st-actions">{% csrf_token %}<input type="hidden" name="action" value="delete"><button class="btn st-danger-btn" type="submit">Delete shop</button><a class="btn btn-secondary" href="{% url 'dashboard:tracker_shop' shop.pk %}">Cancel</a></form>
+            {% endif %}
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import seo, views
+from . import search, seo, views
 
 
 app_name = "storefront"
@@ -23,6 +23,8 @@ urlpatterns = [
         views.home,
         name="home",
     ),
+
+    path("search/suggestions/", search.search_suggestions, name="search_suggestions"),
 
     path(
         "shop/",

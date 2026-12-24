@@ -1,0 +1,13 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Supply #{{ record.pk }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}<section class="st-page">
+    <a class="st-back" href="{% url 'dashboard:tracker_shop' record.partner_id %}">← {{ record.partner_name }}</a>
+    <div class="st-title"><div><h1>Supply #{{ record.pk }}</h1><p>{{ record.partner_name }} · {{ record.supply_date|date:"d M Y" }}</p></div></div>
+    {% include "dashboard/business/_tracker_totals.html" %}
+    <div class="crud-panel st-panel"><h2>Products supplied</h2>
+        <div class="table-responsive"><table class="data-table st-table"><thead><tr><th>Product</th><th>Qty</th><th>Rate / pc</th><th>Amount</th></tr></thead><tbody>
+        {% for line in lines %}<tr><td>{{ line.item_name }}<small>{{ line.sku }}</small></td><td>{{ line.quantity }}</td><td>₹{{ line.unit_price|floatformat:2 }}</td><td>₹{{ line.line_revenue|floatformat:2 }}</td></tr>{% endfor %}
+        </tbody></table></div>
+    </div>
+</section>{% endblock %}

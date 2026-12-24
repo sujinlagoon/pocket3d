@@ -1,0 +1,7 @@
+<div class="bh-overview-kpis">
+    <div><span>Sales value</span><strong>₹{{ summary.revenue|floatformat:2 }}</strong></div>
+    <div><span>Received</span><strong>₹{{ summary.paid|floatformat:2 }}</strong></div>
+    <div><span>Pending</span><strong>₹{{ summary.balance|floatformat:2 }}</strong></div>
+    <div><span>Estimated profit (private)</span><strong>₹{{ summary.profit|floatformat:2 }}</strong></div>
+</div>
+<p class="bh-summary-note">{{ summary.quantity }} pieces supplied · {{ summary.supplied_count }} supply records. Quotations excluded.</p>

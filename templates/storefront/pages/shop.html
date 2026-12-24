@@ -213,7 +213,7 @@
 
         </div>
 
-        <div class="product-grid shop-product-grid">
+        <div class="product-grid shop-product-grid" data-quick-group="Shop products">
 
             {% for product in page_obj %}
 
@@ -278,9 +278,9 @@
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=223">
+<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'storefront/js/browse_tools.js' %}?v=223" defer></script>
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=226" defer></script>
 {% endblock %}

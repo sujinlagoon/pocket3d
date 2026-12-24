@@ -1,0 +1,9 @@
+<div class="bh-line" data-line>
+    {{ line.non_field_errors }}
+    <div class="bh-field bh-line-product">{{ line.profile.label_tag }}{{ line.profile }}{{ line.profile.errors }}</div>
+    <div class="bh-field">{{ line.quantity.label_tag }}{{ line.quantity }}{{ line.quantity.errors }}</div>
+    <div class="bh-field">{{ line.unit_price.label_tag }}{{ line.unit_price }}{{ line.unit_price.errors }}</div>
+    <button type="button" class="btn btn-secondary bh-remove" data-remove aria-label="Remove product">Remove</button>
+    <div hidden>{{ line.DELETE }}</div>
+    <p class="bh-line-hint" data-hint aria-live="polite">Leave rate empty to apply a saved shop quantity rate.</p>
+</div>

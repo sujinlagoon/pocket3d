@@ -20,6 +20,7 @@ RELEVANT_PERMISSION_APPS = (
     "addresses",
     "auth",
     "catalog",
+    "business_hub",
     "notifications",
     "orders",
     "payments",

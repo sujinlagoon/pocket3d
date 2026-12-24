@@ -590,7 +590,7 @@
 
     </div>
 
-    <div class="product-grid">
+    <div class="product-grid" data-quick-group="You may also like">
 
         {% for product in related_products %}
 
@@ -609,9 +609,9 @@
 {% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=223">
+<link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'storefront/js/browse_tools.js' %}?v=223" defer></script>
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=226" defer></script>
 {% endblock %}

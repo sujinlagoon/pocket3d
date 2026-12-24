@@ -1,0 +1,27 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}New supply / quotation{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}<section class="bh-page">
+<a class="bh-back" href="{% url 'dashboard:business_supplies' %}">← Supply &amp; payments</a>
+<h1>New supply / quotation</h1>
+<form method="post" data-supply-form data-rate-url="{% url 'dashboard:business_rate_preview' %}">
+{% csrf_token %}{{ form.token }}{{ form.token.errors }}{{ form.non_field_errors }}
+<div class="crud-panel bh-panel"><h2>Shop details</h2>
+<div class="bh-fields">
+    <div class="bh-field">{{ form.partner.label_tag }}{{ form.partner }}{{ form.partner.errors }}</div>
+    <div class="bh-field">{{ form.status.label_tag }}{{ form.status }}{{ form.status.errors }}</div>
+    <div class="bh-field">{{ form.date.label_tag }}{{ form.date }}{{ form.date.errors }}</div>
+    <div class="bh-field">{{ form.delivery.label_tag }}{{ form.delivery }}{{ form.delivery.errors }}</div>
+</div></div>
+<div class="crud-panel bh-panel">
+    <div class="bh-heading"><h2>Products</h2><button class="btn btn-secondary" type="button" data-add>+ Add product</button></div>
+    {{ lines.management_form }}{{ lines.non_form_errors }}
+    <div class="bh-lines" data-lines>{% for line in lines %}{% include "dashboard/business/_supply_line.html" with line=line %}{% endfor %}</div>
+    <template data-line-template>{% include "dashboard/business/_supply_line.html" with line=lines.empty_form %}</template>
+    <p class="bh-hint">Only products with a saved cost appear here. <a href="{% url 'dashboard:business_cost_list' %}" target="_blank" rel="noopener">Configure product costs</a>. Rate must cover the current expenses, including allocated delivery. Amounts exclude collected tax.</p>
+</div>
+<div class="bh-actions"><button type="submit" class="btn btn-primary">Save business record</button><a href="{% url 'dashboard:business_supplies' %}" class="btn btn-secondary">Cancel</a></div>
+</form>
+</section>
+<script defer src="{% static 'dashboard/js/business_hub.js' %}?v=232"></script>
+{% endblock %}

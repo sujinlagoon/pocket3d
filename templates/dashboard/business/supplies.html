@@ -1,0 +1,11 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Supply records{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}<section class="bh-page">{% include "dashboard/business/_nav.html" %}
+<div class="crud-heading"><div><h1>Supply &amp; payments</h1></div>{% if perms.business_hub.add_wholesalesupply %}<a class="btn btn-primary" href="{% url 'dashboard:business_supply_create' %}">+ New supply / quote</a>{% endif %}</div>
+<div class="crud-panel bh-panel">
+<form method="get" class="bh-filters"><label>Shop <select class="form-control" name="partner"><option value="">All shops</option>{% for shop in partners %}<option value="{{ shop.pk }}" {% if partner_filter == shop.pk|stringformat:"s" %}selected{% endif %}>{{ shop.name }}</option>{% endfor %}</select></label>
+<label>Status <select name="status" class="form-control"><option value="">All</option><option value="quote" {% if status == 'quote' %}selected{% endif %}>Quotations</option><option value="supplied" {% if status == 'supplied' %}selected{% endif %}>Supplied</option></select></label><button type="submit" class="btn btn-secondary">Filter</button></form>
+<div class="table-responsive"><table class="data-table bh-table"><thead><tr><th>Record</th><th>Shop</th><th>Status</th><th>Sales value</th><th>Received</th><th>Pending</th><th>Date</th></tr></thead><tbody>
+{% for record, paid, pending in rows %}<tr><td><a href="{% url 'dashboard:business_supply' record.pk %}">BH-{{ record.pk }}</a></td><td>{{ record.partner_name }}</td><td>{{ record.get_status_display }}</td><td>₹{{ record.total_revenue|floatformat:2 }}</td><td>{% if record.status == "supplied" %}₹{{ paid|floatformat:2 }}{% else %}—{% endif %}</td><td>{% if record.status == "supplied" %}₹{{ pending|floatformat:2 }}{% else %}—{% endif %}</td><td>{{ record.supply_date|default:record.created_at|date:"d M Y" }}</td></tr>{% empty %}<tr><td colspan="7">No records found.</td></tr>{% endfor %}
+</tbody></table></div>{% include "dashboard/business/_pagination.html" %}</div></section>{% endblock %}

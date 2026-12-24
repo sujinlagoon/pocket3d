@@ -1,0 +1,13 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}
+<section class="st-page">
+    <a class="st-back" href="{% url 'dashboard:tracker_home' %}">← All shops</a>
+    <div class="st-title"><h1>{{ page_title }}</h1></div>
+    <form method="post" class="crud-panel st-panel st-narrow">{% csrf_token %}{{ form.non_field_errors }}
+        {% for field in form %}<div class="st-field">{% if field.name == 'is_active' %}<label class="st-check">{{ field }} {{ field.label }}</label>{% else %}{{ field.label_tag }}{{ field }}{% endif %}{{ field.errors }}</div>{% endfor %}
+        <div class="st-actions"><button type="submit" class="btn btn-primary">Save shop</button><a class="btn btn-secondary" href="{% url 'dashboard:tracker_home' %}">Cancel</a></div>
+    </form>
+</section>
+{% endblock %}

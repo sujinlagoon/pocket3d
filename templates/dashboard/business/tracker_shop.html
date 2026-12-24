@@ -1,0 +1,49 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/shop_tracker.css' %}?v=234">{% endblock %}
+{% block content %}
+<section class="st-page">
+    <a class="st-back" href="{% url 'dashboard:tracker_home' %}">← All shops</a>
+    <div class="st-title st-shop-header">
+        <div class="st-identity"><span class="st-avatar st-avatar-large" aria-hidden="true">{{ shop.name|slice:":1"|upper }}</span><div class="st-identity-text">
+            <h1>{{ shop.name }}</h1>
+            {% if shop.phone or shop.address %}<p>{{ shop.phone }}{% if shop.address %}{% if shop.phone %} · {% endif %}{{ shop.address }}{% endif %}</p>{% endif %}
+            {% if not shop.is_active %}<span class="st-badge st-archived">Archived</span>{% endif %}
+        </div></div>
+        <div class="st-actions">
+            {% if perms.business_hub.change_retailpartner %}<a class="btn btn-secondary st-small-btn" href="{% url 'dashboard:tracker_shop_edit' shop.pk %}">Edit shop</a>{% endif %}
+            {% if not shop.is_active and perms.business_hub.change_retailpartner %}<form method="post" action="{% url 'dashboard:tracker_shop_remove' shop.pk %}">{% csrf_token %}<input type="hidden" name="action" value="reactivate"><button class="btn btn-secondary" type="submit">Reactivate</button></form>
+            {% elif has_history and perms.business_hub.change_retailpartner %}<a class="st-text-action" href="{% url 'dashboard:tracker_shop_remove' shop.pk %}">Archive shop</a>
+            {% endif %}
+            {% if not has_history and perms.business_hub.delete_retailpartner %}<a class="st-delete-link" href="{% url 'dashboard:tracker_shop_remove' shop.pk %}">Delete shop</a>{% endif %}
+            {% if shop.is_active and perms.business_hub.add_wholesalesupply %}<a class="btn btn-primary" href="{% url 'dashboard:tracker_delivery' %}?shop={{ shop.pk }}">+ Record supply</a>{% endif %}
+        </div>
+    </div>
+    {% include "dashboard/business/_tracker_totals.html" %}
+    <div class="st-shop-grid">
+        <div class="crud-panel st-panel">
+            <h2>Products supplied</h2>
+            <div class="table-responsive st-supply-table"><table class="data-table st-table"><thead><tr><th>Date</th><th>Product</th><th>Qty</th><th>Rate / pc</th><th>Amount</th></tr></thead><tbody>
+                {% for line in line_page %}<tr><td class="st-supply-date" data-label="Date"><a href="{% url 'dashboard:tracker_record' line.supply_id %}">{{ line.supply.supply_date|date:"d M Y" }}</a></td><td class="st-supply-product">{{ line.item_name }}<small>{{ line.sku }}</small></td><td data-label="Qty">{{ line.quantity }}</td><td data-label="Rate / pc">₹{{ line.unit_price|floatformat:2 }}</td><td data-label="Amount" class="st-row-total">₹{{ line.line_revenue|floatformat:2 }}</td></tr>
+                {% empty %}<tr class="st-empty-row"><td colspan="5"><div class="st-empty"><strong>No supplies yet</strong>{% if shop.is_active and perms.business_hub.add_wholesalesupply %}<a href="{% url 'dashboard:tracker_delivery' %}?shop={{ shop.pk }}">Record the first supply</a>{% endif %}</div></td></tr>{% endfor %}
+            </tbody></table></div>
+            {% if line_page.paginator.num_pages > 1 %}<nav class="st-pagination" aria-label="Supply pages">{% if line_page.has_previous %}<a href="?page={{ line_page.previous_page_number }}&amp;payments={{ pay_page.number }}">Previous</a>{% endif %}<span>{{ line_page.number }} / {{ line_page.paginator.num_pages }}</span>{% if line_page.has_next %}<a href="?page={{ line_page.next_page_number }}&amp;payments={{ pay_page.number }}">Next</a>{% endif %}</nav>{% endif %}
+        </div>
+        <div class="st-side">
+            {% if perms.business_hub.add_supplypayment %}
+            <form method="post" class="crud-panel st-panel" id="receive-payment">{% csrf_token %}<h2>Record payment</h2>
+                {{ receipt.token }}{{ receipt.token.errors }}{{ receipt.non_field_errors }}
+                {% if summary.pending > 0 or receipt.is_bound %}
+                <div class="st-field">{{ receipt.amount.label_tag }}{{ receipt.amount }}{{ receipt.amount.errors }}</div>
+                <div class="st-field">{{ receipt.date.label_tag }}{{ receipt.date }}{{ receipt.date.errors }}</div>
+                <button type="submit" class="btn btn-primary">Save payment</button>
+                {% else %}<div class="st-paid-state"><strong>All payments settled</strong><p>No pending balance.</p></div>{% endif %}
+            </form>{% endif %}
+            <div class="crud-panel st-panel"><h2>Payment history</h2>
+                {% for payment in pay_page %}<div class="st-receipt"><span>{{ payment.paid_on|date:"d M Y" }}</span><strong class="st-received">+ ₹{{ payment.amount|floatformat:2 }}</strong></div>{% empty %}<div class="st-empty"><p>No payments recorded.</p></div>{% endfor %}
+                {% if pay_page.paginator.num_pages > 1 %}<nav class="st-pagination" aria-label="Payment pages">{% if pay_page.has_previous %}<a href="?page={{ line_page.number }}&amp;payments={{ pay_page.previous_page_number }}">Previous</a>{% endif %}<span>{{ pay_page.number }} / {{ pay_page.paginator.num_pages }}</span>{% if pay_page.has_next %}<a href="?page={{ line_page.number }}&amp;payments={{ pay_page.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

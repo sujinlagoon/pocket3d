@@ -57,6 +57,7 @@ LOCAL_APPS = [
     "apps.accounts.apps.AccountsConfig",
     "apps.dashboard.apps.DashboardConfig",
     "apps.catalog.apps.CatalogConfig",
+    "apps.business_hub.apps.BusinessHubConfig",
     "apps.storefront.apps.StorefrontConfig",
     "apps.cart.apps.CartConfig",
     "apps.wishlist.apps.WishlistConfig",

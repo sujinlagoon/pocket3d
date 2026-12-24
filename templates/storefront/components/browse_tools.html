@@ -7,14 +7,28 @@
 </section>
 
 <dialog class="p3d-quick-dialog" data-quick-dialog aria-labelledby="p3d-quick-title">
-    <button type="button" class="p3d-quick-close" data-quick-close aria-label="Close quick view" autofocus>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-    <div class="p3d-quick-media">
+    <div class="p3d-quick-toolbar">
+        <span class="p3d-quick-section" data-quick-section>Quick view</span>
+        <div class="p3d-quick-navigation" data-quick-navigation hidden>
+            <button type="button" class="p3d-quick-arrow" data-quick-prev aria-label="Previous product">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <span class="p3d-quick-swipe-hint">Swipe to browse</span>
+            <span class="p3d-quick-counter" data-quick-counter></span>
+            <button type="button" class="p3d-quick-arrow" data-quick-next aria-label="Next product">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+        </div>
+        <button type="button" class="p3d-quick-close" data-quick-close aria-label="Close quick view" autofocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+        <span class="p3d-quick-status" data-quick-status role="status" aria-atomic="true"></span>
+    </div>
+    <div class="p3d-quick-media" data-quick-media>
         <img data-quick-image alt="" decoding="async" hidden>
         <span data-quick-placeholder>Pocket3D</span>
     </div>
-    <div class="p3d-quick-info">
+    <div class="p3d-quick-info" data-quick-info>
         <span data-quick-category class="product-category"></span>
         <h2 id="p3d-quick-title"></h2>
         <div class="price-row"><strong data-quick-price></strong><del data-quick-original hidden></del></div>

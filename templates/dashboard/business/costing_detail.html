@@ -1,0 +1,65 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+{% block title %}Costing · {{ product.name }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/business_costing.css' %}?v=232">{% endblock %}
+{% block content %}
+<section class="bh-page">
+    <a class="bh-back" href="{% url 'dashboard:business_cost_list' %}">← Product Costing</a>
+    <div class="crud-heading"><div><h1>{{ product.name }}</h1><p>{% if variant %}Variant {{ variant.sku }}{% else %}{{ product.sku }}{% endif %}</p></div>
+        {% if variant %}<a class="btn btn-secondary" href="{% url 'dashboard:business_cost_detail' product.pk %}">Back to product</a>{% endif %}
+    </div>
+    {% if variants %}<div class="crud-panel bh-panel"><h2>Variants</h2><div class="bh-variant-list">
+        {% for item in variants %}<a class="bh-variant" href="{% url 'dashboard:business_cost_variant' product.pk item.pk %}">{{ item.sku }} {{ item.color }} {{ item.size }} · {% if item.business_cost_profile %}Configured{% else %}Not configured{% endif %}</a>{% endfor %}
+    </div></div>{% endif %}
+    <div class="bh-columns">
+        <div class="crud-panel bh-panel"><h2>Product cost</h2><p>Private · amounts in ₹</p>
+        {% if can_edit %}
+        <form method="post" class="bh-profile-form">
+            {% csrf_token %}<input type="hidden" name="action" value="save_simple">
+            {{ simple_form.expected_revision }}{{ simple_form.expected_revision.errors }}{{ simple_form.non_field_errors }}
+            {% if form.is_bound %}{{ form.non_field_errors }}{% endif %}
+            <div class="bh-field">{{ simple_form.unit_cost.label_tag }}{{ simple_form.unit_cost }}{{ simple_form.unit_cost.errors }}
+            <small>Include filament, labour, electricity, packing, wastage and other per-piece expenses together.</small></div>
+            <details class="bh-details" {% if simple_form.is_bound or profile.setup_per_batch %}open{% endif %}><summary>Optional: extra batch expense</summary>
+                <div class="bh-fields">
+                    <div class="bh-field">{{ simple_form.setup_per_batch.label_tag }}{{ simple_form.setup_per_batch }}{{ simple_form.setup_per_batch.errors }}</div>
+                    <div class="bh-field">{{ simple_form.batch_capacity.label_tag }}{{ simple_form.batch_capacity }}{{ simple_form.batch_capacity.errors }}</div>
+                </div><small>Only enter costs not already included in the price per piece.</small>
+            </details>
+            {% if profile %}<p class="bh-hint">Saving replaces the current detailed estimate with your total. Previous revisions remain saved.</p>{% endif %}
+            <label class="bh-review">{{ simple_form.reviewed }} {{ simple_form.reviewed.label }}</label>{{ simple_form.reviewed.errors }}
+            <button class="btn btn-primary" type="submit">Save cost</button>
+        </form>
+        {% elif profile %}<p>Cost configured. Read-only access.</p>{% else %}<p>No cost configured yet.</p>{% endif %}
+        </div>
+        <div class="crud-panel bh-panel"><h2>Check a selling rate</h2>
+        {% if profile %}
+        <form method="post" class="bh-calculation-form">
+            {% csrf_token %}<input type="hidden" name="action" value="calculate">
+            {{ simulation.non_field_errors }}
+            <div class="bh-fields">
+                <div class="bh-field">{{ simulation.quantity.label_tag }}{{ simulation.quantity }}{{ simulation.quantity.errors }}</div>
+                <div class="bh-field">{{ simulation.proposed_unit_price.label_tag }}{{ simulation.proposed_unit_price }}{{ simulation.proposed_unit_price.errors }}</div>
+            </div>
+            <details class="bh-details" {% if simulation.is_bound %}open{% endif %}><summary>Optional: delivery / extra expenses</summary><div class="bh-fields">
+                <div class="bh-field">{{ simulation.delivery.label_tag }}{{ simulation.delivery }}{{ simulation.delivery.errors }}</div>
+                <div class="bh-field">{{ simulation.extra_order_cost.label_tag }}{{ simulation.extra_order_cost }}{{ simulation.extra_order_cost.errors }}</div>
+            </div></details>
+            <button class="btn btn-primary" type="submit">Calculate</button>
+        </form>
+        {% if result %}<div class="bh-result">
+            <div class="bh-kpis">
+                <div><span>Total expense</span><strong>₹{{ result.total_cost|floatformat:2 }}</strong></div>
+                <div><span>Minimum per piece</span><strong>₹{{ result.minimum_unit_price|floatformat:2 }}</strong></div>
+                {% if result.proposed_unit_price is not None %}<div><span>Estimated profit / loss</span><strong>₹{{ result.estimated_profit|floatformat:2 }}</strong></div>{% endif %}
+            </div>
+            {% if result.price_status == 'below_cost' %}<div class="bh-status-box bad">Below cost — this rate cannot be used for wholesale supply.</div>{% elif result.proposed_unit_price is not None %}<div class="bh-status-box good">Rate covers estimated costs.</div>{% endif %}
+        </div>{% endif %}
+        {% else %}<p>Save the product cost first.</p>{% endif %}
+        </div>
+    </div>
+    {% if revisions %}<details class="crud-panel bh-panel"><summary>Cost history</summary><div class="table-responsive"><table class="data-table"><thead><tr><th>Revision</th><th>Date</th><th>Past minimum for one</th></tr></thead><tbody>
+        {% for rev, floor in revisions %}<tr><td>{{ rev.revision }}</td><td>{{ rev.created_at|date:"d M Y, H:i" }}</td><td>{% if floor is not None %}₹{{ floor|floatformat:2 }}{% else %}—{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></details>{% endif %}
+</section>
+{% endblock %}

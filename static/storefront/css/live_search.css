@@ -1,0 +1,64 @@
+/* Pocket3D: live search, scoped to the existing header search overlay. */
+.p3d-live-search[hidden] { display: none !important; }
+#p3d-search-overlay .p3d-search-panel {
+    max-height: calc(100vh - 112px);
+    max-height: calc(100dvh - 112px);
+    overflow: auto;
+    overscroll-behavior: contain;
+}
+.p3d-live-search { margin-top: 14px; }
+.p3d-live-status { margin: 0; font-size: 13px; color: var(--color-muted); }
+.p3d-live-status:empty { display: none; }
+.p3d-live-heading {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin: 12px 0 5px;
+}
+.p3d-live-heading h3 {
+    margin: 0; font-size: 12px; font-weight: 600; color: var(--color-muted);
+}
+.p3d-live-clear {
+    border: 0; background: transparent; color: var(--color-accent-text);
+    cursor: pointer; font: 600 12px var(--font-body); min-height: 36px;
+}
+.p3d-live-list { margin: 0; padding: 0; list-style: none; }
+.p3d-live-row {
+    display: flex; align-items: center; gap: 10px; padding: 7px 8px;
+    min-height: 44px; border-radius: 12px; color: var(--color-text);
+    text-decoration: none; min-width: 0;
+}
+.p3d-live-row:hover, .p3d-live-row:focus-visible {
+    background: var(--color-accent-soft);
+}
+.p3d-live-row:focus-visible, .p3d-live-all:focus-visible, .p3d-live-clear:focus-visible {
+    outline: 2px solid var(--color-accent-text); outline-offset: -2px;
+}
+.p3d-live-thumb {
+    flex: 0 0 48px; width: 48px; height: 48px; overflow: hidden;
+    display: grid; place-items: center; border-radius: 9px;
+    background: var(--color-soft); color: var(--color-muted); font-size: 10px;
+}
+.p3d-live-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.p3d-live-info { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.p3d-live-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.p3d-live-meta { font-size: 12px; color: var(--color-muted); overflow-wrap: anywhere; }
+.p3d-live-price { font-size: 12px; font-weight: 600; color: var(--color-accent-text); }
+.p3d-live-chevron { flex: 0 0 auto; color: var(--color-muted); font-size: 18px; }
+.p3d-live-all {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; min-height: 44px; padding: 8px 12px; margin-top: 9px;
+    border: 1px solid var(--color-border); border-radius: 12px;
+    color: var(--color-accent-text); text-decoration: none; font-size: 13px;
+    font-weight: 600; overflow-wrap: anywhere;
+}
+.p3d-live-all:hover { border-color: var(--color-accent); }
+@media (max-width: 768px) {
+    #p3d-search-overlay { padding: 12px 8px; }
+    #p3d-search-overlay .p3d-search-panel {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+        padding: 15px 12px;
+    }
+    #p3d-search-overlay .p3d-search-form input[type="search"] { font-size: 16px; }
+    .p3d-live-row { padding-inline: 4px; }
+    .p3d-live-clear { min-height: 44px; }
+}

@@ -1,0 +1,7 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="bh-pagination" aria-label="Pages">
+    {% if page_obj.has_previous %}<a class="btn btn-secondary" href="?page={{ page_obj.previous_page_number }}&amp;search={{ search|default:''|urlencode }}&amp;status={{ status|default:''|urlencode }}&amp;partner={{ partner_filter|default:''|urlencode }}">Previous</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn-secondary" href="?page={{ page_obj.next_page_number }}&amp;search={{ search|default:''|urlencode }}&amp;status={{ status|default:''|urlencode }}&amp;partner={{ partner_filter|default:''|urlencode }}">Next</a>{% endif %}
+</nav>
+{% endif %}
