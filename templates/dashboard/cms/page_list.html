@@ -10,6 +10,9 @@
         <p>Manage informational pages, FAQ, and draft or published legal policies.</p>
     </div>
     <div class="studio-actions-row">
+        {% if perms.cms.view_businesssettings %}
+        <a href="{% url 'dashboard:public_contact' %}" class="btn btn-secondary">Public Contact Details</a>
+        {% endif %}
         {% if perms.cms.view_policyacceptance %}
         <a href="{% url 'dashboard:legal_acceptances' %}" class="btn btn-secondary">Consent Logs</a>
         {% endif %}
@@ -82,9 +85,7 @@
                                 </button>
                             </form>
                             {% endif %}
-                            {% if item.is_published %}
-                            <a href="{{ item.get_absolute_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">View</a>
-                            {% endif %}
+                            <a href="{{ item.get_absolute_url }}{% if not item.is_published %}?preview=1{% endif %}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">{% if item.is_published %}View{% else %}Preview{% endif %}</a>
                         </div>
                     </td>
                 </tr>

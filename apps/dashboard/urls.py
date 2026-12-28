@@ -183,6 +183,7 @@ urlpatterns += [
 
     # CMS, Business Settings, GST & Legal
     path("settings/business/", cms.business_settings_view, name="business_settings"),
+    path("settings/contact/", cms.public_contact_view, name="public_contact"),
     path("settings/branding/", cms.branding_settings_view, name="branding_settings"),
     path("settings/tax/", cms.tax_settings_view, name="tax_settings"),
     path("cms/pages/", cms.cms_page_list, name="cms_page_list"),

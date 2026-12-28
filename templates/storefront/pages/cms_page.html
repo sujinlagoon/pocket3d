@@ -1,4 +1,5 @@
 {% extends "storefront/layouts/base.html" %}
+{% load static %}
 
 {% block title %}{{ cms_page.effective_seo_title }} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
 {% block meta_description %}{{ cms_page.effective_seo_description }}{% endblock %}
@@ -6,57 +7,81 @@
 {% block og_description %}{{ cms_page.effective_seo_description }}{% endblock %}
 {% block twitter_title %}{{ cms_page.effective_seo_title }} | {{ site_settings.store_name|default:"Pocket3D" }}{% endblock %}
 {% block twitter_description %}{{ cms_page.effective_seo_description }}{% endblock %}
+{% block extra_css %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'storefront/css/cms_pages.css' %}?v=237">
+{% endblock %}
 
 {% block content %}
-<section class="cms-banner">
-    <div class="container cms-shell">
-        <span class="eyebrow">{{ cms_page.get_page_type_display }}</span>
-        <h1>{{ cms_page.title }}</h1>
-        {% if cms_page.summary %}
-        <p class="cms-summary">{{ cms_page.summary }}</p>
-        {% endif %}
-        {% if cms_page.page_type == "legal" %}
-        <p class="cms-legal-meta">
-            Version {{ cms_page.policy_version }} &middot; Last updated {{ cms_page.updated_at|date:"d M Y" }}
-        </p>
-        {% endif %}
-    </div>
-</section>
-
-<section class="section">
-    <div class="container cms-shell">
-        {% if is_preview %}
-        <div class="cart-server-message warning" role="status">
-            Draft preview &mdash; this page is not published to customers yet.
+<div class="p3d-cms-page{% if cms_page.slug == "contact-us" %} p3d-cms-contact{% elif cms_page.page_type == "legal" %} p3d-cms-legal{% elif cms_page.slug == "about-us" %} p3d-cms-about{% endif %}">
+    <section class="cms-banner">
+        <div class="container cms-shell">
+            <nav class="p3d-cms-breadcrumb" aria-label="Breadcrumb">
+                <a href="{% url 'storefront:home' %}">Home</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ cms_page.title }}</span>
+            </nav>
+            <h1>{{ cms_page.title }}</h1>
+            {% if cms_page.summary %}
+            <p class="cms-summary">{{ cms_page.summary }}</p>
+            {% endif %}
+            {% if cms_page.page_type == "legal" %}
+            <p class="cms-legal-meta">Last updated {{ cms_page.updated_at|date:"d M Y" }} &middot; Version {{ cms_page.policy_version }}</p>
+            {% endif %}
         </div>
-        {% endif %}
+    </section>
 
-        <article class="cms-article-card">
-            <div class="cms-page-body">
-                {{ sanitized_content|safe }}
+    <section class="p3d-cms-content">
+        <div class="container cms-shell">
+            {% if is_preview %}
+            <div class="cart-server-message warning" role="status">
+                Draft preview &mdash; this page is not published to customers yet.
             </div>
-        </article>
+            {% endif %}
 
-        {% if cms_page.slug == "contact-us" %}
-        <div class="cms-support-card">
-            <span class="eyebrow">Direct Studio Support</span>
-            <h2>Support details</h2>
-            <div class="cms-support-rows">
-                {% if business.effective_support_email %}
-                <p><strong>Email:</strong> <a href="mailto:{{ business.effective_support_email }}" class="text-link">{{ business.effective_support_email }}</a></p>
+            <div class="p3d-cms-layout{% if cms_page.slug == "contact-us" %}{% if business.has_public_contact_details or business.has_grievance_details %} p3d-cms-contact-layout{% endif %}{% endif %}">
+                {% if cms_page.slug == "contact-us" %}
+                    {% include "storefront/components/cms_contact_details.html" with full_contact=True %}
+                {% elif cms_page.page_type == "legal" %}
+                    <nav class="p3d-cms-toc" aria-label="On this page" data-cms-toc hidden>
+                        <details>
+                            <summary>On this page</summary>
+                            <ul data-cms-toc-links></ul>
+                        </details>
+                    </nav>
                 {% endif %}
-                {% if business.support_phone %}
-                <p><strong>Phone:</strong> {{ business.support_phone }}</p>
-                {% endif %}
-                {% if business.formatted_address %}
-                <p><strong>Address:</strong> {{ business.formatted_address }}</p>
-                {% endif %}
-                {% if business.contact_note %}
-                <p>{{ business.contact_note }}</p>
-                {% endif %}
+
+                <div class="p3d-cms-main">
+                    <article class="cms-article-card">
+                        <div class="cms-page-body" data-cms-body>
+                            {{ sanitized_content|safe }}
+                        </div>
+                        {% if cms_page.slug == "about-us" %}
+                        <a class="p3d-cms-action" href="{% url 'storefront:shop' %}">Explore our products <span aria-hidden="true">→</span></a>
+                        {% endif %}
+                    </article>
+
+                    {% if cms_page.slug == "privacy-policy" or cms_page.slug == "terms-and-conditions" or cms_page.slug == "return-and-refund-policy" %}
+                        {% include "storefront/components/cms_contact_details.html" with full_contact=False %}
+                    {% endif %}
+
+                    {% if cms_page.slug != "contact-us" %}
+                        {% for item in cms_footer_pages %}
+                            {% if item.slug == "contact-us" %}
+                            <p class="p3d-cms-footer-link">Need assistance? <a href="{{ item.get_absolute_url }}">Contact Us</a></p>
+                            {% endif %}
+                        {% endfor %}
+                    {% endif %}
+                </div>
             </div>
         </div>
-        {% endif %}
-    </div>
-</section>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ block.super }}
+{% if cms_page.page_type == "legal" and cms_page.slug != "contact-us" %}
+<script src="{% static 'storefront/js/cms_navigation.js' %}?v=237" defer></script>
+{% endif %}
 {% endblock %}

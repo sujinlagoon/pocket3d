@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 
 from apps.addresses.constants import IndianState
@@ -34,6 +34,15 @@ class BusinessSettings(TimeStampedModel):
     support_email = models.EmailField(blank=True, default="")
     support_phone = models.CharField(max_length=30, blank=True, default="")
     contact_note = models.CharField(max_length=255, blank=True, default="")
+    whatsapp_number = models.CharField(
+        max_length=16, blank=True, default="",
+        validators=[RegexValidator(r"^\+[1-9][0-9]{6,14}$", "Use an international number with country code.")],
+    )
+    business_hours = models.CharField(max_length=160, blank=True, default="")
+    grievance_name = models.CharField(max_length=120, blank=True, default="")
+    grievance_designation = models.CharField(max_length=120, blank=True, default="")
+    grievance_email = models.EmailField(blank=True, default="")
+    grievance_phone = models.CharField(max_length=30, blank=True, default="")
 
     business_address_line_1 = models.CharField(max_length=255, blank=True, default="")
     business_address_line_2 = models.CharField(max_length=255, blank=True, default="")
@@ -249,6 +258,29 @@ class BusinessSettings(TimeStampedModel):
             ", ".join(filter(None, [self.business_city, self.get_business_state_display() if self.business_state else "", self.business_postal_code])),
         ]
         return ", ".join(p for p in parts if p)
+
+    @property
+    def public_whatsapp_url(self):
+        number = self.whatsapp_number or ""
+        if re.fullmatch(r"\+[1-9][0-9]{6,14}", number):
+            return "https://wa.me/" + number[1:]
+        return ""
+
+    @property
+    def has_public_support_details(self):
+        return bool(self.support_email or self.support_phone or self.public_whatsapp_url)
+
+    @property
+    def has_public_contact_details(self):
+        return bool(
+            self.legal_name or self.support_email or self.support_phone
+            or self.public_whatsapp_url or self.formatted_address
+            or self.business_hours or self.contact_note
+        )
+
+    @property
+    def has_grievance_details(self):
+        return bool(self.grievance_name or self.grievance_designation or self.grievance_email or self.grievance_phone)
 
     def __str__(self):
         return self.store_name

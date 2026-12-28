@@ -1,45 +1,20 @@
-{% load media_opt %}<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}"
-   class="category-card">
-
-    <div class="category-card-info">
-
-        <h3>{{ category.name }}</h3>
-
-        <span aria-hidden="true">&#8599;</span>
-
-    </div>
-
-    <div class="category-card-media">
-
+{% load media_opt %}
+<a href="{% url 'storefront:shop' %}?category={{ category.slug|urlencode }}" class="p3d-category-tile">
+    <div class="p3d-category-art" aria-hidden="true">
         {% if category.image %}
-        {% opt_srcset category.image "thumb,category" as cat_src %}
-        {% if cat_src.webp_srcset %}
-        <picture>
-            <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 768px) 100px, 140px" type="image/webp">
-            <img src="{{ cat_src.fallback_url|default:category.image.url }}"
-                 alt="{{ category.name }}"
-                 loading="lazy"
-                 decoding="async"
-                 width="{{ cat_src.width|default:400 }}"
-                 height="{{ cat_src.height|default:400 }}">
-        </picture>
+            {% opt_srcset category.image "thumb,category" as cat_src %}
+            <picture>
+                {% if cat_src.webp_srcset %}
+                <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 359px) 126px, (max-width: 599px) 110px, 160px" type="image/webp">
+                {% endif %}
+                <img src="{{ cat_src.fallback_url|default:category.image.url }}"
+                     alt="" loading="lazy" decoding="async"
+                     width="{{ cat_src.width|default:400 }}"
+                     height="{{ cat_src.height|default:400 }}">
+            </picture>
         {% else %}
-        <img src="{{ cat_src.fallback_url|default:category.image.url }}"
-             alt="{{ category.name }}"
-             loading="lazy"
-             decoding="async"
-             width="{{ cat_src.width|default:400 }}"
-             height="{{ cat_src.height|default:400 }}">
+            <span class="p3d-category-initial">{{ category.name|first|upper }}</span>
         {% endif %}
-
-        {% else %}
-
-        <div class="image-placeholder" aria-hidden="true">
-            <span>{{ category.name|first|upper }}</span>
-        </div>
-
-        {% endif %}
-
     </div>
-
+    <h3>{{ category.name }}</h3>
 </a>

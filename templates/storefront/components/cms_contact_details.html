@@ -1,0 +1,49 @@
+{% if full_contact and business.has_public_contact_details or business.has_public_support_details or business.has_grievance_details %}
+<section class="cms-support-card{% if full_contact %} p3d-full-contact-card{% endif %}" aria-labelledby="cms-contact-heading">
+    <h2 id="cms-contact-heading">{% if full_contact %}Contact details{% else %}Questions or concerns?{% endif %}</h2>
+    <dl class="p3d-contact-grid">
+        {% if full_contact and business.legal_name %}
+        <div><dt>Legal business name</dt><dd>{{ business.legal_name }}</dd></div>
+        {% endif %}
+        {% if business.support_email %}
+        <div class="p3d-contact-channel"><dt>Email</dt><dd><a href="mailto:{{ business.support_email }}">{{ business.support_email }}</a></dd></div>
+        {% endif %}
+        {% if business.support_phone %}
+        <div class="p3d-contact-channel"><dt>Phone</dt><dd><a href="tel:{{ business.support_phone|cut:" "|cut:"("|cut:")" }}">{{ business.support_phone }}</a></dd></div>
+        {% endif %}
+        {% if business.public_whatsapp_url %}
+        <div class="p3d-contact-channel"><dt>WhatsApp</dt><dd><a href="{{ business.public_whatsapp_url }}" target="_blank" rel="noopener noreferrer">{{ business.whatsapp_number }} <span aria-hidden="true">↗</span></a></dd></div>
+        {% endif %}
+        {% if full_contact and business.formatted_address %}
+        <div class="p3d-contact-wide"><dt>Business address</dt><dd>{{ business.formatted_address }}{% if business.business_country == "IN" %}, India{% elif business.business_country %}, {{ business.business_country }}{% endif %}</dd></div>
+        {% endif %}
+        {% if full_contact and business.business_hours %}
+        <div><dt>Business hours</dt><dd>{{ business.business_hours }}</dd></div>
+        {% endif %}
+    </dl>
+    {% if full_contact and business.contact_note %}
+    <p class="p3d-contact-note">{{ business.contact_note }}</p>
+    {% endif %}
+    {% if business.has_grievance_details %}
+    <div class="p3d-contact-grievance">
+        <h3>Grievance officer</h3>
+        <dl class="p3d-contact-grid">
+            {% if business.grievance_name %}
+            <div><dt>Name</dt><dd>{{ business.grievance_name }}</dd></div>
+            {% endif %}
+            {% if business.grievance_designation %}
+            <div><dt>Designation</dt><dd>{{ business.grievance_designation }}</dd></div>
+            {% endif %}
+            {% if business.grievance_email %}
+            <div><dt>Email</dt><dd><a href="mailto:{{ business.grievance_email }}">{{ business.grievance_email }}</a></dd></div>
+            {% endif %}
+            {% if business.grievance_phone %}
+            <div><dt>Phone</dt><dd><a href="tel:{{ business.grievance_phone|cut:" "|cut:"("|cut:")" }}">{{ business.grievance_phone }}</a></dd></div>
+            {% endif %}
+        </dl>
+    </div>
+    {% endif %}
+</section>
+{% elif full_contact and is_preview %}
+<p class="p3d-contact-note">No public contact details are configured. Update Public Contact Details in Studio before publishing.</p>
+{% endif %}

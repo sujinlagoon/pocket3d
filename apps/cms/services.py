@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .constants import CmsPageStatus, CmsPageType, ConsentSource
+from .contact_fields import PUBLIC_CONTACT_FIELDS
 from .models import BusinessSettings, BusinessSettingsAudit, CmsPage, PolicyAcceptance
 from .sanitizer import sanitize_cms_html
 from core.images import optimize_field_for_context, schedule_media_cleanup
@@ -85,6 +86,16 @@ def _settings_snapshot(obj):
         "legal_name": obj.legal_name,
         "support_email": obj.support_email,
         "support_phone": obj.support_phone,
+        "contact_note": obj.contact_note,
+        "whatsapp_number": obj.whatsapp_number,
+        "business_hours": obj.business_hours,
+        "grievance_name": obj.grievance_name,
+        "grievance_designation": obj.grievance_designation,
+        "grievance_email": obj.grievance_email,
+        "grievance_phone": obj.grievance_phone,
+        "business_address_line_1": obj.business_address_line_1,
+        "business_address_line_2": obj.business_address_line_2,
+        "business_city": obj.business_city,
         "business_state": obj.business_state,
         "business_postal_code": obj.business_postal_code,
         "currency": obj.currency,
@@ -159,6 +170,27 @@ def save_business_settings(form, actor, *, summary):
             schedule_media_cleanup(old_name, storage=old_storage, delete_master=True)
         if field_name != "favicon" and current_file:
             transaction.on_commit(lambda f=current_file: optimize_field_for_context(f, "logo"), robust=True)
+    return instance
+
+
+@transaction.atomic
+def save_public_contact_details(cleaned_data, actor):
+    """Lock the current settings and update public fields only."""
+    instance = get_or_create_business_settings_locked()
+    before = _settings_snapshot(instance)
+    for field in PUBLIC_CONTACT_FIELDS:
+        setattr(instance, field, cleaned_data[field])
+    # Preserve tax validation: legal identity/address are shared with invoices.
+    instance.full_clean()
+    after = _settings_snapshot(instance)
+    if before != after:
+        instance.save(update_fields=[*PUBLIC_CONTACT_FIELDS, "updated_at"])
+        BusinessSettingsAudit.objects.create(
+            actor=actor,
+            summary="Updated public contact details",
+            before_state=before,
+            after_state=after,
+        )
     return instance
 
 

@@ -1,0 +1,52 @@
+{% extends "dashboard/layouts/base.html" %}
+
+{% block title %}Public Contact Details{% endblock %}
+
+{% block content %}
+<div class="crud-heading">
+    <div>
+        <h1>Public Contact Details</h1>
+        <p>Update the business and support information displayed on your Contact Us and policy pages.</p>
+    </div>
+    <div class="studio-actions-row">
+        {% if contact_page and perms.cms.view_cmspage %}
+        <a href="{{ contact_page.get_absolute_url }}{% if not contact_page.is_published %}?preview=1{% endif %}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Preview Contact Us</a>
+        <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">CMS Pages</a>
+        {% endif %}
+        <a href="{% url 'dashboard:business_settings' %}" class="btn btn-secondary">Business Settings</a>
+    </div>
+</div>
+
+<form method="POST" class="form-panel">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for title, fields in sections %}
+    <section class="crud-panel">
+        <h2>{{ title }}</h2>
+        {% if forloop.first %}
+        <p class="field-help">Legal name and registered address are shared with tax and invoice settings. Enter your correct public business information.</p>
+        {% endif %}
+        {% if forloop.last %}
+        <p class="field-help">Use business contact information that you are authorized to publish.</p>
+        {% endif %}
+        <div class="product-form-grid">
+            {% for field in fields %}
+            <div class="crud-field">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+                {{ field.errors }}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+    {% if can_edit %}
+    <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Save Contact Details</button>
+    </div>
+    {% else %}
+    <p class="field-help">Read-only access. Change permission is required to save.</p>
+    {% endif %}
+</form>
+{% endblock %}

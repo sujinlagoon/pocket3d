@@ -260,8 +260,6 @@
 
         <div>
 
-            <span class="eyebrow">FIND YOUR STYLE</span>
-
             <h2>Shop by collection.</h2>
 
         </div>
@@ -273,7 +271,7 @@
 
     </div>
 
-    <div class="category-grid category-bento" data-reveal>
+    <div class="p3d-category-grid" data-reveal>
 
         {% for category in categories %}
 
@@ -293,7 +291,7 @@
 
 {% if featured_products %}
 
-<section class="section featured-section">
+<section class="section featured-section home-product-section">
 
     <div class="container">
 
@@ -314,7 +312,7 @@
 
         </div>
 
-        <div class="product-grid" data-reveal data-quick-group="Featured favorites">
+        <div class="product-grid home-product-grid" data-reveal data-quick-group="Featured favorites">
 
             {% for product in featured_products %}
 
@@ -330,7 +328,7 @@
 
 {% endif %}
 
-<section class="section container">
+<section class="section container home-product-section">
 
     <div class="section-heading" data-reveal>
 
@@ -349,7 +347,7 @@
 
     </div>
 
-    <div class="product-grid" data-reveal data-quick-group="New arrivals">
+    <div class="product-grid home-product-grid" data-reveal data-quick-group="New arrivals">
 
         {% for product in latest_products %}
 
@@ -421,6 +419,8 @@
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
+<link rel="stylesheet" href="{% static 'storefront/css/home_product_grid.css' %}">
+<link rel="stylesheet" href="{% static 'storefront/css/home_categories.css' %}?v=237">
 {% endblock %}
 
 {% block extra_js %}

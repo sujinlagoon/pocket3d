@@ -1,0 +1,204 @@
+/* Phase 23.6: compact product discovery, homepage only.
+   The shop grid, shared product template and Quick View JS are unchanged. */
+.home-product-section {
+    padding-block: clamp(28px, 3vw, 44px);
+}
+
+.home-product-section .section-heading {
+    align-items: flex-end;
+    flex-direction: row;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.home-product-section .section-heading h2 {
+    font-size: clamp(25px, 2.8vw, 36px);
+    line-height: 1.15;
+    margin-top: 5px;
+}
+
+.home-product-section .section-heading > a {
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-size: 14px;
+}
+
+.home-product-grid.product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+    align-items: start;
+}
+
+.home-product-grid > .muted {
+    grid-column: 1 / -1;
+}
+
+.home-product-grid .product-card-media {
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background: var(--color-surface);
+}
+
+.home-product-grid .product-card-media picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.home-product-grid .product-card-media img {
+    object-fit: contain;
+    object-position: center;
+}
+
+.home-product-grid .product-card-media .image-placeholder {
+    min-height: 0;
+}
+
+/* The image and title are already links to the product; remove the redundant
+   decorative arrow and let the accessible Quick View button stand on its own. */
+.home-product-grid .product-card-arrow {
+    display: none;
+}
+
+.home-product-grid .p3d-quick-view-button {
+    bottom: 8px;
+    left: 8px;
+    max-width: calc(100% - 16px);
+    gap: 5px;
+    min-height: 36px;
+    padding: 6px 10px;
+}
+
+.home-product-grid .wishlist-card-media > .wishlist-heart-form {
+    top: 8px;
+    right: 8px;
+}
+
+.home-product-grid .discount-label {
+    top: 8px;
+    left: 8px;
+    padding: 3px 8px;
+    font-size: 11px;
+}
+
+.home-product-grid .product-card-info {
+    padding: 9px 1px 0;
+}
+
+.home-product-grid .product-category {
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: 0.065em;
+    overflow-wrap: anywhere;
+}
+
+.home-product-grid .product-card-info h3 {
+    font-size: 15px;
+    line-height: 1.35;
+    margin: 4px 0 5px;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+}
+
+.home-product-grid .product-card-info h3 a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+
+.home-product-grid .price-row {
+    gap: 4px 6px;
+    line-height: 1.35;
+}
+
+.home-product-grid .price-row strong {
+    font-size: 15px;
+}
+
+.home-product-grid .price-row del {
+    font-size: 12px;
+}
+
+.home-product-grid .product-card-rating,
+.home-product-grid .product-options {
+    font-size: 12px;
+    line-height: 1.35;
+    margin-top: 4px;
+}
+
+@media (min-width: 601px) {
+    .home-product-grid.product-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 20px 16px;
+    }
+}
+
+@media (min-width: 860px) {
+    .home-product-grid.product-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1080px) {
+    .home-product-grid.product-grid {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 24px 18px;
+    }
+}
+
+@media (min-width: 1320px) {
+    .home-product-grid.product-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+}
+
+/* Keep large touch targets even on a smaller card. */
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+    .home-product-grid .p3d-quick-view-button {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 6px 9px;
+    }
+
+    .home-product-grid .wishlist-heart {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (max-width: 399px) {
+    .home-product-grid .p3d-quick-view-button {
+        width: 44px;
+        padding: 6px;
+    }
+
+    .home-product-grid .p3d-quick-view-button span {
+        display: none;
+    }
+
+    .home-product-section .section-heading {
+        gap: 8px;
+        margin-bottom: 16px;
+    }
+
+    .home-product-section .section-heading h2 {
+        font-size: 24px;
+    }
+
+    .home-product-section .section-heading > a {
+        font-size: 12px;
+    }
+
+    .home-product-grid .product-card-info h3,
+    .home-product-grid .price-row strong {
+        font-size: 14px;
+    }
+}
+
+/* Don't crop product photography with a hover zoom in the compact grid. */
+@media (hover: hover) and (pointer: fine) {
+    .home-product-grid .product-card:hover .product-card-media img {
+        transform: scale(1.015);
+    }
+}

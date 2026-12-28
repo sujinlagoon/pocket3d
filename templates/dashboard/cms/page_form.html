@@ -9,8 +9,30 @@
         <h1>{{ page_title }}</h1>
         <p>Edit page content. Legal pages require review and explicit publishing before customers accept them.</p>
     </div>
-    <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">Back to Pages</a>
+    <div class="studio-actions-row">
+        {% if cms_page.slug == "contact-us" and perms.cms.view_businesssettings %}
+        <a href="{% url 'dashboard:public_contact' %}" class="btn btn-secondary">Edit Contact Details</a>
+        {% endif %}
+        {% if cms_page %}
+        <a href="{{ cms_page.get_absolute_url }}{% if not cms_page.is_published %}?preview=1{% endif %}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">Preview Saved Page</a>
+        {% endif %}
+        <a href="{% url 'dashboard:cms_page_list' %}" class="btn btn-secondary">Back to Pages</a>
+    </div>
 </div>
+
+{% if has_suggestion %}
+<section class="crud-panel">
+    {% if suggestion_loaded %}
+    <p>Suggested content is loaded below but has not been saved. Review the wording and publish only when it matches your business. Saving a published page makes the changes public.</p>
+    {% else %}
+    <p>Want a simple starting point? Load the suggested Pocket3D wording into the editor. Your saved page remains unchanged until you save.</p>
+    <a href="?suggested=1" class="btn btn-secondary">Load Suggested Content</a>
+    {% endif %}
+    {% if cms_page.slug == "contact-us" %}
+    <p class="field-help">The contact details are automatically displayed from Business Settings. Do not duplicate them in the page text.</p>
+    {% endif %}
+</section>
+{% endif %}
 
 <section class="crud-panel form-panel">
     <form method="POST">

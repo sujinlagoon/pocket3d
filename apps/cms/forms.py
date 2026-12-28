@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.core.exceptions import ValidationError
 
@@ -9,7 +11,10 @@ from core.images import (
     validate_uploaded_image,
 )
 
+from .constants import CmsPageStatus
+from .contact_fields import PUBLIC_CONTACT_FIELDS
 from .models import BusinessSettings, CmsPage
+from .page_defaults import PAGE_DEFAULTS
 
 
 class BrandingImageField(forms.ImageField):
@@ -95,6 +100,43 @@ class BusinessSettingsForm(StyledModelForm):
             allowed_formats=ALLOWED_FORMATS_FAVICON,
             label="Favicon",
         )
+
+
+class PublicContactForm(forms.Form):
+    """Update only public contact fields, without touching branding or tax switches."""
+
+    legal_name = forms.CharField(label="Legal business name", max_length=200, required=False)
+    business_address_line_1 = forms.CharField(label="Address line 1", max_length=255, required=False)
+    business_address_line_2 = forms.CharField(label="Address line 2 (optional)", max_length=255, required=False)
+    business_city = forms.CharField(label="City / town", max_length=100, required=False)
+    business_state = BusinessSettings._meta.get_field("business_state").formfield(label="State")
+    business_postal_code = forms.CharField(label="PIN code", max_length=10, required=False)
+    support_email = forms.EmailField(label="Support email", required=False)
+    support_phone = forms.CharField(label="Support phone", max_length=30, required=False)
+    whatsapp_number = forms.CharField(
+        label="WhatsApp number (optional)", max_length=30, required=False,
+        help_text="Include country code, for example +91 followed by the phone number.",
+    )
+    business_hours = forms.CharField(label="Business hours", max_length=160, required=False)
+    contact_note = forms.CharField(label="Additional contact note (optional)", max_length=255, required=False)
+    grievance_name = forms.CharField(label="Officer name", max_length=120, required=False)
+    grievance_designation = forms.CharField(label="Designation", max_length=120, required=False)
+    grievance_email = forms.EmailField(label="Officer email", required=False)
+    grievance_phone = forms.CharField(label="Officer phone", max_length=30, required=False)
+
+    def __init__(self, *args, instance, **kwargs):
+        kwargs.setdefault("initial", {name: getattr(instance, name) for name in PUBLIC_CONTACT_FIELDS})
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-control"
+        self.fields["legal_name"].help_text = "This is the same legal name used for tax documents, where enabled."
+        self.fields["business_hours"].widget.attrs["placeholder"] = "e.g. Mon–Sat, 10 AM–6 PM (IST)"
+
+    def clean_whatsapp_number(self):
+        number = re.sub(r"[ ()-]", "", self.cleaned_data.get("whatsapp_number", ""))
+        if number and not re.fullmatch(r"\+[1-9][0-9]{6,14}", number):
+            raise forms.ValidationError("Enter an international number beginning with + and the country code.")
+        return number
 
 
 class TaxSettingsForm(StyledModelForm):
@@ -236,3 +278,16 @@ class CmsPageForm(StyledModelForm):
 
     def clean_slug(self):
         return (self.cleaned_data.get("slug") or "").strip().lower()
+
+    def clean(self):
+        cleaned = super().clean()
+        if (
+            cleaned.get("slug") in PAGE_DEFAULTS
+            and cleaned.get("status") == CmsPageStatus.PUBLISHED
+            and cleaned.get("requires_business_review")
+        ):
+            self.add_error(
+                "requires_business_review",
+                "Review the content and clear this checkbox before publishing.",
+            )
+        return cleaned

@@ -1,0 +1,146 @@
+/* Compact home collection tiles. No changes to product or shop grids. */
+.home-collections-section {
+    padding-block: clamp(26px, 3vw, 44px);
+}
+
+.home-collections-section .section-heading {
+    align-items: flex-end;
+    flex-direction: row;
+    justify-content: space-between;
+    margin-bottom: 22px;
+    gap: 12px;
+}
+
+.home-collections-section .section-heading h2 {
+    font-size: clamp(25px, 2.8vw, 36px);
+    line-height: 1.15;
+    margin: 0;
+}
+
+.home-collections-section .section-heading > a {
+    white-space: nowrap;
+    flex: none;
+    font-size: 14px;
+}
+
+.home-collections-section .p3d-category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 12px;
+    align-items: start;
+    text-align: center;
+}
+
+.home-collections-section .p3d-category-grid > .muted {
+    grid-column: 1 / -1;
+    text-align: start;
+}
+
+.home-collections-section .p3d-category-tile {
+    --tile-bg: #f4edf8;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 3px;
+    border-radius: 18px;
+    text-decoration: none;
+    color: var(--color-text);
+}
+
+.home-collections-section .p3d-category-tile:nth-child(6n+2) { --tile-bg: #f9f0e7; }
+.home-collections-section .p3d-category-tile:nth-child(6n+3) { --tile-bg: #eaf1ee; }
+.home-collections-section .p3d-category-tile:nth-child(6n+4) { --tile-bg: #eeeffa; }
+.home-collections-section .p3d-category-tile:nth-child(6n+5) { --tile-bg: #f7eaed; }
+.home-collections-section .p3d-category-tile:nth-child(6n+6) { --tile-bg: #eef2f5; }
+
+.home-collections-section .p3d-category-art {
+    width: min(100%, 164px);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    padding: clamp(5px, 0.6vw, 9px);
+    border-radius: clamp(18px, 2vw, 30px);
+    background: var(--tile-bg);
+    border: 1px solid rgba(36, 21, 46, 0.06);
+    transition: transform var(--dur-base) var(--ease-out),
+                border-color var(--dur-base) var(--ease-out),
+                box-shadow var(--dur-base) var(--ease-out);
+}
+
+.home-collections-section .p3d-category-art picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+}
+
+.home-collections-section .p3d-category-art img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: contain;
+    object-position: center;
+    border-radius: clamp(12px, 1.5vw, 22px);
+    transition: transform var(--dur-base) var(--ease-out);
+}
+
+.home-collections-section .p3d-category-initial {
+    color: var(--color-accent-ink);
+    font-size: clamp(28px, 4vw, 52px);
+    font-weight: 700;
+    line-height: 1;
+}
+
+.home-collections-section .p3d-category-tile h3 {
+    font-size: clamp(13px, 1.15vw, 16px);
+    font-weight: 650;
+    line-height: 1.35;
+    margin: 0;
+    overflow-wrap: anywhere;
+    transition: color var(--dur-base) var(--ease-out);
+}
+
+.home-collections-section .p3d-category-tile:focus-visible {
+    outline: 2px solid var(--color-focus-ring, #9333b8);
+    outline-offset: 3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .home-collections-section .p3d-category-tile:hover .p3d-category-art {
+        transform: translateY(-3px);
+        border-color: rgba(147, 51, 184, 0.25);
+        box-shadow: 0 8px 24px rgba(36, 21, 46, 0.08);
+    }
+
+    .home-collections-section .p3d-category-tile:hover .p3d-category-art img { transform: scale(1.025); }
+    .home-collections-section .p3d-category-tile:hover h3 { color: var(--color-accent-ink); }
+}
+
+@media (max-width: 359px) {
+    .home-collections-section .p3d-category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 600px) {
+    .home-collections-section .p3d-category-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+}
+
+@media (min-width: 860px) {
+    .home-collections-section .p3d-category-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1080px) {
+    .home-collections-section .p3d-category-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-collections-section .p3d-category-art,
+    .home-collections-section .p3d-category-art img,
+    .home-collections-section .p3d-category-tile h3 {
+        transition: none;
+        transform: none !important;
+    }
+}
