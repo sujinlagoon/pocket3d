@@ -2,7 +2,7 @@ from django.urls import path
 
 from .views.auth import login_view, logout_view
 from .views.overview import overview_view
-from apps.dashboard.views import products, product_import
+from apps.dashboard.views import products, product_import, variant_import
 from apps.business_hub import views as business_views
 from apps.business_hub import wholesale_views, tracker_views
 
@@ -62,6 +62,8 @@ urlpatterns += [
 
     path("products/import/", product_import.product_import, name="product_import"),
     path("products/import/template/<str:kind>/", product_import.product_import_template, name="product_import_template"),
+    path("products/variants/import/", variant_import.variant_import, name="variant_import"),
+    path("products/variants/import/<str:kind>/", variant_import.variant_download, name="variant_download"),
 
 
     path(

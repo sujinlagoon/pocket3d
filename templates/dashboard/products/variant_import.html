@@ -1,0 +1,71 @@
+{% extends "dashboard/layouts/base.html" %}
+{% load static %}
+{% block title %}Import Variants | Pocket3D{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'dashboard/css/pages/variant_import.css' %}">
+{% endblock %}
+{% block content %}
+<section class="variant-import">
+    <div class="crud-heading">
+        <div>
+            <h1>Import Variants</h1>
+            <p>Add colors, sizes or materials to products already in your catalog.</p>
+        </div>
+        <a class="btn btn-secondary" href="{% url 'dashboard:product_list' %}">Back to products</a>
+    </div>
+    <div class="crud-panel variant-panel">
+        <h2>1. Get your CSV</h2>
+        <div class="variant-actions">
+            <a class="btn btn-secondary" href="{% url 'dashboard:variant_download' 'products' %}">Download product reference</a>
+            <a class="btn btn-secondary" href="{% url 'dashboard:variant_download' 'template' %}">Download variant template</a>
+        </div>
+        <details>
+            <summary>CSV instructions</summary>
+            <ul>
+                <li>Copy exact product slug and name from the reference. Include the product SKU if available; older templates without that column also work.</li>
+                <li>One row per option. Use a unique option code for each product (e.g. RED or RED-L). Color and size may be blank; use a hex color only with a color name.</li>
+                <li>Use <code>auto</code> to use the existing material, or supply a material code: pla, pla_plus, petg, abs, tpu, asa, other. A missing material requires an explicit fallback.</li>
+                <li>Leave price override blank to inherit the product's current price. Set an override only for a different selling price.</li>
+                <li>Enter actual stock for ready-stock variants and 0 for made-to-order variants. Use true or false for is_active.</li>
+                <li>Save as CSV UTF-8, up to 100 rows, 30 products and 512 KB. Existing matching options are skipped; conflicting options must be edited separately.</li>
+            </ul>
+        </details>
+    </div>
+    <form class="crud-panel variant-panel" method="post" enctype="multipart/form-data" data-variant-form>
+        {% csrf_token %}
+        <h2>2. Upload variants</h2>
+        <div class="variant-fields">
+            <label>Variant CSV
+                <input class="form-control" name="variants" type="file" accept=".csv,text/csv" required>
+            </label>
+            <label>Material if not set on the product
+                <select class="form-control" name="fallback">
+                    <option value="">No fallback — validate existing material</option>
+                    {% for value, name in materials %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+                </select>
+                <small>Only applies to auto rows with no material information.</small>
+            </label>
+        </div>
+        <p class="variant-note">Preview does not save anything. Confirm adds new options only. Products, photos, saved options and past orders are not overwritten.</p>
+        <button class="btn btn-primary" type="submit" data-preview disabled>Preview CSV</button>
+        <noscript><p>Enable JavaScript to review and confirm the import.</p></noscript>
+        <p class="variant-status" role="status" aria-live="polite" data-status></p>
+        <section data-results hidden aria-label="Variant preview">
+            <h2>3. Review changes</h2>
+            <div class="variant-summary" data-summary></div>
+            <p data-warning class="variant-warning" hidden>These products will gain their first selectable options. Customers will have to select a variant before adding them to the cart. Import only colors, sizes and materials you can produce.</p>
+            <div class="variant-table-wrap">
+                <table class="variant-table">
+                    <thead><tr><th>Product / SKU</th><th>Option / material</th><th>Price</th><th>Stock / status</th><th>Action</th></tr></thead>
+                    <tbody data-rows></tbody>
+                </table>
+            </div>
+            <label class="variant-ack"><input type="checkbox" data-ack> I checked the options, materials, prices and stock and want to add the new variants.</label>
+            <button type="button" class="btn btn-primary" data-confirm disabled>Confirm import</button>
+        </section>
+    </form>
+</section>
+{% endblock %}
+{% block extra_js %}
+<script src="{% static 'dashboard/js/variant_import.js' %}" defer></script>
+{% endblock %}

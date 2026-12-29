@@ -224,6 +224,10 @@ def add_to_cart(
     original_cart = cart
     cart = lock_cart(cart)
 
+    # Serialize adding a cart line with first-variant conversion. Acquire the
+    # parent product lock before reading its availability and variant state.
+    if not Product.objects.select_for_update().filter(pk=product_id).exists():
+        raise ProductUnavailableError("Product not found.")
     product = get_product(product_id)
 
     variant = get_variant(
