@@ -1,0 +1,61 @@
+/* Decorative loading indicator: never blocks or reserves page space. */
+.p3d-print-loader[hidden] { display: none !important; }
+.p3d-print-loader {
+    position: fixed;
+    z-index: var(--z-toast, 1200);
+    inset-block-start: max(10px, env(safe-area-inset-top));
+    inset-inline-start: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 8px 19px 6px;
+    border: 1px solid #e8dff1;
+    border-radius: 13px;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(36,21,46,.12);
+    pointer-events: none;
+    user-select: none;
+}
+.p3d-print-logo {
+    display: grid;
+    line-height: 1.14;
+    font-family: var(--font-heading, system-ui, sans-serif);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -.05em;
+    white-space: nowrap;
+}
+.p3d-print-logo > span { grid-area: 1 / 1; }
+.p3d-print-ghost { color: #e6dfea; }
+.p3d-print-ink {
+    color: #26182f;
+    animation: p3d-print-layers .92s steps(9, end) both;
+}
+.p3d-print-ink > span { color: #913bb7; }
+.p3d-print-bed {
+    width: 100%;
+    height: 2px;
+    border-radius: 3px;
+    background: #d4c1e4;
+}
+.p3d-print-caption {
+    font-size: 10px;
+    line-height: 1.2;
+    font-weight: 600;
+    color: #70647b;
+}
+@keyframes p3d-print-layers {
+    from { clip-path: inset(100% 0 0 0); }
+    to { clip-path: inset(0 0 0 0); }
+}
+@media (max-width: 599px) {
+    .p3d-print-loader { padding: 6px 14px 5px; }
+    .p3d-print-logo { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .p3d-print-loader { display: none !important; }
+    .p3d-print-ink { animation: none; clip-path: none; }
+}

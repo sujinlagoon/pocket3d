@@ -97,7 +97,8 @@ class Phase17DesignV2Tests(TestCase):
         self.assertIn('id="cart-drawer"', html)
         self.assertIn('class="p3d-bottom-nav"', html)
         self.assertIn('class="hero-cta-row"', html)
-        self.assertIn('class="category-grid category-bento"', html)
+        self.assertIn('class="p3d-category-grid"', html)
+        self.assertIn('class="p3d-category-label"', html)
         self.assertNotIn("fonts.googleapis.com", html)
 
     def test_shop_breadcrumbs_mobile_drawer_and_active_filter_chips(self):

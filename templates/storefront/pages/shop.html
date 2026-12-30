@@ -26,11 +26,26 @@
             {% endif %}
         </nav>
 
-        <span class="eyebrow">THE {{ site_settings.store_name|default:"POCKET3D"|upper }} COLLECTION</span>
+        <h1>{% if selected_category_obj %}{{ selected_category_obj.name }}{% else %}Shop{% endif %}</h1>
 
-        <h1>{% if selected_category_obj %}{{ selected_category_obj.name }}{% else %}Explore our collection.{% endif %}</h1>
-
-        <p>{% if selected_category_obj and selected_category_obj.description %}{{ selected_category_obj.description }}{% else %}Find something uniquely yours.{% endif %}</p>
+        {% if selected_category_obj and selected_category_obj.description %}
+            {% if selected_category_obj.description|length > 180 %}
+                <details class="shop-category-description">
+                    <summary><span class="shop-description-preview">{{ selected_category_obj.description|truncatechars:160 }}</span> <span class="shop-description-more">Read more</span><span class="shop-description-less">Read less</span></summary>
+                    <p>{{ selected_category_obj.description }}</p>
+                </details>
+            {% else %}
+                <p>{{ selected_category_obj.description }}</p>
+            {% endif %}
+        {% elif not selected_category_obj %}
+            <p>Explore our 3D printed gifts, decor and accessories.</p>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <div class="p3d-shop-progress" data-shop-progress hidden>
+            <p data-shop-status role="status" aria-live="polite"></p>
+            <a class="button button-outline button-sm" data-shop-retry hidden href="{{ next_page_url }}">Load more products</a>
+        </div>
+        {% endif %}
 
     </div>
 
@@ -213,13 +228,12 @@
 
         </div>
 
-        <div class="product-grid shop-product-grid" data-quick-group="Shop products">
+        <div class="product-grid shop-product-grid" data-quick-group="Shop products" data-shop-grid data-shop-page="{{ page_obj.number }}" data-shop-total="{{ product_count }}">
 
-            {% for product in page_obj %}
+            {% if page_obj.object_list %}
+                {% include "storefront/components/shop_product_batch.html" %}
+            {% else %}
 
-                {% include "storefront/components/product_card.html" with product=product %}
-
-            {% empty %}
 
                 <div class="empty-state">
 
@@ -236,18 +250,18 @@
 
                 </div>
 
-            {% endfor %}
+            {% endif %}
 
         </div>
 
         {% if page_obj.paginator.num_pages > 1 %}
 
         <nav class="pagination"
-             aria-label="Product pagination">
+             aria-label="Product pagination" data-shop-pagination>
 
             {% if page_obj.has_previous %}
 
-            <a href="?{{ filter_query }}&page={{ page_obj.previous_page_number }}">
+            <a href="{{ previous_page_url }}">
                 &larr; Previous
             </a>
 
@@ -259,14 +273,20 @@
 
             {% if page_obj.has_next %}
 
-            <a href="?{{ filter_query }}&page={{ page_obj.next_page_number }}">
-                Next &rarr;
+            <a href="{{ next_page_url }}" data-shop-next>
+                Load more products
             </a>
 
             {% endif %}
 
         </nav>
 
+        {% endif %}
+        {% if page_obj.has_next %}
+        <div class="p3d-shop-progress" data-shop-progress hidden>
+            <p data-shop-status role="status" aria-live="polite"></p>
+            <a class="button button-outline button-sm" data-shop-retry hidden href="{{ next_page_url }}">Load more products</a>
+        </div>
         {% endif %}
 
     </div>
@@ -278,9 +298,11 @@
 {% endblock %}
 
 {% block extra_css %}
+<link rel="stylesheet" href="{% static 'storefront/css/shop_scroll.css' %}">
 <link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'storefront/js/browse_tools.js' %}?v=226" defer></script>
+<script src="{% static 'storefront/js/shop_scroll.js' %}" defer></script>
+<script src="{% static 'storefront/js/browse_tools.js' %}?v=2315" defer></script>
 {% endblock %}

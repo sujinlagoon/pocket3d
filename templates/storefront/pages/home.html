@@ -254,39 +254,22 @@
 {% endif %}
 
 <section class="section container home-collections-section"
-         id="collections">
-
-    <div class="section-heading" data-reveal>
-
-        <div>
-
-            <h2>Shop by collection.</h2>
-
-        </div>
-
-        <a href="{% url 'storefront:shop' %}"
-           class="text-link">
-            View all &#8599;
-        </a>
-
-    </div>
+         id="collections" aria-labelledby="collections-heading">
+    <h2 id="collections-heading" class="p3d-collections-title" data-reveal>
+        Shop by collection.
+    </h2>
 
     <div class="p3d-category-grid" data-reveal>
-
         {% for category in categories %}
-
             {% include "storefront/components/category_card.html" with category=category only %}
-
         {% empty %}
-
-            <p class="muted">
-                New collections are coming soon.
-            </p>
-
+            <p class="muted">New collections are coming soon.</p>
         {% endfor %}
-
     </div>
 
+    <a href="{% url 'storefront:shop' %}" class="text-link p3d-collections-all">
+        View all
+    </a>
 </section>
 
 {% if featured_products %}
@@ -312,7 +295,7 @@
 
         </div>
 
-        <div class="product-grid home-product-grid" data-reveal data-quick-group="Featured favorites">
+        <div class="product-grid home-product-grid" data-quick-group="Featured favorites">
 
             {% for product in featured_products %}
 
@@ -347,7 +330,7 @@
 
     </div>
 
-    <div class="product-grid home-product-grid" data-reveal data-quick-group="New arrivals">
+    <div class="product-grid home-product-grid" data-quick-group="New arrivals">
 
         {% for product in latest_products %}
 
@@ -420,7 +403,7 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'storefront/css/browse_tools.css' %}?v=226">
 <link rel="stylesheet" href="{% static 'storefront/css/home_product_grid.css' %}">
-<link rel="stylesheet" href="{% static 'storefront/css/home_categories.css' %}?v=237">
+<link rel="stylesheet" href="{% static 'storefront/css/home_categories.css' %}?v=2314">
 {% endblock %}
 
 {% block extra_js %}

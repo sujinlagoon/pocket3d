@@ -163,28 +163,38 @@
             opener = null;
         });
 
-        document.querySelectorAll("[data-quick-view]").forEach(button => {
-            const card = button.closest(".product-card");
-            const heading = card?.querySelector(".product-card-info h3 a");
-            const path = safePath(heading?.getAttribute("href"), "product");
-            if (!path || !heading) return;
-            const group = card.closest("[data-quick-group]");
-            // An unmarked card is intentionally standalone, never mixed with others.
-            const key = group || button;
-            if (!groups.has(key)) groups.set(key, []);
-            const entries = groups.get(key);
-            const entry = {card, heading, button, path};
-            entries.push(entry);
-            button.hidden = false;
-            button.addEventListener("click", () => {
-                if (dialog.open) return;
-                active = entries;
-                index = active.indexOf(entry);
-                groupLabel.textContent = group?.dataset.quickGroup || "Quick view";
-                opener = button;
-                render();
-                dialog.showModal();
+        const registered = new WeakSet();
+        function registerCards(scope) {
+            scope.querySelectorAll("[data-quick-view]").forEach(button => {
+                if (registered.has(button)) return;
+                const card = button.closest(".product-card");
+                const heading = card?.querySelector(".product-card-info h3 a");
+                const path = safePath(heading?.getAttribute("href"), "product");
+                if (!path || !heading) return;
+                const group = card.closest("[data-quick-group]");
+                // An unmarked card is intentionally standalone, never mixed with others.
+                const key = group || button;
+                if (!groups.has(key)) groups.set(key, []);
+                const entries = groups.get(key);
+                const entry = {card, heading, button, path};
+                entries.push(entry);
+                registered.add(button);
+                button.hidden = false;
+                button.addEventListener("click", () => {
+                    if (dialog.open) return;
+                    active = entries;
+                    index = active.indexOf(entry);
+                    groupLabel.textContent = group?.dataset.quickGroup || "Quick view";
+                    opener = button;
+                    render();
+                    dialog.showModal();
+                });
             });
+        }
+        registerCards(document);
+        document.addEventListener("p3d:shop-cards-added", event => {
+            const container = event.detail?.container;
+            if (container && typeof container.querySelectorAll === "function") registerCards(container);
         });
     }
 

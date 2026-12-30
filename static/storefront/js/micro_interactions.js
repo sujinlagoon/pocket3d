@@ -154,11 +154,15 @@
         if (img.complete) done();
     }
 
-    function initializeImageSkeletons() {
-        document.querySelectorAll(".product-card-media").forEach(surface => {
+    function initializeCardSkeletons(scope) {
+        scope.querySelectorAll(".product-card-media").forEach(surface => {
             const primary = surface.querySelector("img:not(.product-card-img-alt)");
             if (primary) watchImage(primary, surface);
         });
+    }
+
+    function initializeImageSkeletons() {
+        initializeCardSkeletons(document);
         const main = document.getElementById("main-product-image");
         if (main) {
             const surface = main.closest(".main-product-image");
@@ -218,6 +222,10 @@
     }
 
     window.Pocket3DMotion = { motionEnabled, captureCartSource, flyToBag, heart };
+    document.addEventListener("p3d:shop-cards-added", event => {
+        const container = event.detail?.container;
+        if (container && typeof container.querySelectorAll === "function") initializeCardSkeletons(container);
+    });
     document.addEventListener("DOMContentLoaded", () => {
         initializeImageSkeletons();
         initializeCelebration();

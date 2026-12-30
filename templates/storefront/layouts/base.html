@@ -68,11 +68,30 @@
 
     <link rel="stylesheet" href="{% static 'storefront/css/live_search.css' %}?v=227">
 
+    {% if request.resolver_match.namespace == 'storefront' %}
+    <link rel="stylesheet" href="{% static 'storefront/css/print_loader.css' %}">
+    {% endif %}
+
     {% block extra_css %}{% endblock %}
+
+    <link rel="stylesheet" href="{% static 'storefront/css/storefront_compact.css' %}">
 
 </head>
 
 <body>
+
+    {% if request.resolver_match.namespace == 'storefront' %}
+    {# Decorative, opt-in by JS while the current document is genuinely loading. #}
+    <div class="p3d-print-loader" data-print-loader hidden aria-hidden="true">
+        <div class="p3d-print-logo">
+            <span class="p3d-print-ghost">Pocket<span>3D.</span></span>
+            <span class="p3d-print-ink">Pocket<span>3D.</span></span>
+        </div>
+        <div class="p3d-print-bed"></div>
+        <span class="p3d-print-caption">Loading</span>
+    </div>
+    <script src="{% static 'storefront/js/print_loader.js' %}" async></script>
+    {% endif %}
 
     <a class="skip-link" href="#main-content">
         Skip to content
@@ -257,7 +276,7 @@
     <script src="{% static 'storefront/js/storefront.js' %}"
             defer></script>
 
-    <script src="{% static 'storefront/js/micro_interactions.js' %}"
+    <script src="{% static 'storefront/js/micro_interactions.js' %}?v=2315"
             defer></script>
 
     <script src="{% static 'storefront/js/cart.js' %}"
@@ -267,6 +286,10 @@
             defer></script>
 
     <script src="{% static 'storefront/js/live_search.js' %}?v=227" defer></script>
+
+    {% if request.resolver_match.namespace == 'storefront' %}
+    <script src="{% static 'storefront/js/grid_motion.js' %}" defer></script>
+    {% endif %}
 
     {% block extra_js %}{% endblock %}
 

@@ -1,6 +1,8 @@
 from django.core.paginator import Paginator
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.template.loader import render_to_string
+from django.views.decorators.vary import vary_on_headers
 from django.views.decorators.http import require_safe
 from django.views.decorators.cache import never_cache
 
@@ -97,6 +99,7 @@ def home(request):
 
 
 @never_cache
+@vary_on_headers("X-Pocket3D-Shop-Page")
 @require_safe
 def shop(request):
 
@@ -122,6 +125,29 @@ def shop(request):
 
     filters = request.GET.copy()
     filters.pop("page", None)
+
+    def page_url(number):
+        params = filters.copy()
+        params["page"] = number
+        return f"{request.path}?{params.urlencode()}"
+
+    next_page_url = page_url(page_obj.next_page_number()) if page_obj.has_next() else ""
+    previous_page_url = page_url(page_obj.previous_page_number()) if page_obj.has_previous() else ""
+
+    # Same filtered, ordered queryset and templates as the regular page.
+    # Keep full pagination URLs crawlable and the lightweight response private.
+    if request.headers.get("X-Pocket3D-Shop-Page") == "1":
+        html = render_to_string(
+            "storefront/components/shop_product_batch.html",
+            {"page_obj": page_obj},
+            request=request,
+        )
+        return JsonResponse({
+            "html": html,
+            "page": page_obj.number,
+            "next_url": next_page_url,
+            "total": paginator.count,
+        })
 
     categories_list = list(get_public_categories())
     selected_cat_obj = next((c for c in categories_list if c.slug == category), None) if category else None
@@ -156,6 +182,8 @@ def shop(request):
             "max_price": max_price,
             "sort": sort,
             "filter_query": filters.urlencode(),
+            "next_page_url": next_page_url,
+            "previous_page_url": previous_page_url,
             "product_count": paginator.count,
             "canonical_url": canonical_url,
             "meta_robots": meta_robots,

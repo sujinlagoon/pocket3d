@@ -1,0 +1,3 @@
+{% for product in page_obj %}
+    {% include "storefront/components/product_card.html" with product=product %}
+{% endfor %}

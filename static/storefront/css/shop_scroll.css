@@ -1,0 +1,33 @@
+/* A compact loading/end marker, not another visible pagination row. */
+[data-shop-pagination][hidden],
+.p3d-shop-progress[hidden],
+.p3d-shop-progress [hidden] { display: none !important; }
+.p3d-shop-progress {
+    min-height: 44px;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 8px;
+    margin-block: 16px 6px;
+    padding: 8px 4px;
+    text-align: center;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+.p3d-shop-progress p { margin: 0; }
+.p3d-shop-progress.is-loading p::before {
+    content: "";
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #e4d8ea;
+    border-top-color: #913bb7;
+    border-radius: 50%;
+    margin-inline-end: 7px;
+    vertical-align: -2px;
+    animation: p3d-shop-spin .75s linear infinite;
+}
+@keyframes p3d-shop-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+    .p3d-shop-progress.is-loading p::before { animation: none; }
+}

@@ -1,0 +1,213 @@
+/* Phase 23.10 — one compact visual system across customer-facing pages.
+   Loaded last so page-specific legacy styles cannot enlarge the shared cards.
+   Product detail galleries, dialogs, cart/checkout controls and CMS article
+   content are deliberately not resized by card selectors. */
+
+/* Shared grids: home, catalog/search/category filters and related products. */
+.product-grid,
+.product-grid.home-product-grid,
+.product-grid.shop-product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+    align-items: start;
+}
+.product-grid > .empty-state,
+.product-grid > .muted { grid-column: 1 / -1; }
+.product-grid .product-card-media {
+    aspect-ratio: 1;
+    border-radius: 11px;
+    background: var(--color-soft);
+}
+.product-grid .product-card-media picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.product-grid .product-card-media img {
+    display: block;
+    object-fit: contain;
+    object-position: center;
+}
+.product-grid .product-card-media .image-placeholder {
+    min-height: 0;
+    padding: 8px;
+}
+.product-grid .product-card-arrow { display: none; }
+.product-grid .product-card-info { padding: 8px 1px 0; }
+.product-grid .product-category {
+    font-size: 10px;
+    line-height: 1.35;
+    letter-spacing: .045em;
+    overflow-wrap: anywhere;
+}
+.product-grid .product-card-info h3 {
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: -.01em;
+    margin: 3px 0 4px;
+    overflow-wrap: anywhere;
+}
+.product-grid .product-card-info h3 a {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+}
+.product-grid .price-row { gap: 4px 6px; line-height: 1.35; }
+.product-grid .price-row strong { font-size: 15px; overflow-wrap: anywhere; }
+.product-grid .price-row del { font-size: 12px; overflow-wrap: anywhere; }
+.product-grid .product-card-rating,
+.product-grid .product-options { font-size: 12px; line-height: 1.35; margin-top: 4px; }
+.product-grid .discount-label { top: 7px; left: 7px; font-size: 10px; padding: 3px 6px; }
+.product-grid .wishlist-card-media > .wishlist-heart-form { top: 7px; right: 7px; }
+.product-grid .wishlist-heart { width: 36px; height: 36px; }
+.product-grid .wishlist-heart svg { width: 18px; height: 18px; }
+.product-grid .p3d-quick-view-button {
+    bottom: 7px;
+    left: 7px;
+    width: auto;
+    max-width: calc(100% - 14px);
+    min-height: 34px;
+    padding: 5px 8px;
+    gap: 5px;
+    font-size: 11px;
+}
+.product-grid .p3d-quick-view-button span { display: inline; }
+@media (hover: hover) and (pointer: fine) {
+    .product-grid .product-card:hover .product-card-media img { transform: scale(1.012); }
+}
+@media (min-width: 600px) {
+    .product-grid, .product-grid.home-product-grid,
+    .product-grid.shop-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 20px 14px; }
+}
+@media (min-width: 769px) {
+    .product-grid.shop-product-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (min-width: 900px) {
+    .product-grid, .product-grid.home-product-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+    .product-grid.shop-product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+@media (min-width: 1100px) {
+    .product-grid, .product-grid.home-product-grid { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 22px 16px; }
+    .product-grid.shop-product-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+}
+@media (min-width: 1320px) {
+    .product-grid, .product-grid.home-product-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+    .product-grid.shop-product-grid { grid-template-columns: repeat(5,minmax(0,1fr)); }
+}
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
+    .product-grid .wishlist-heart,
+    .product-grid .p3d-quick-view-button { min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 479px) {
+    .product-grid .p3d-quick-view-button { width: 44px; padding: 5px; }
+    .product-grid .p3d-quick-view-button span { display: none; }
+    .product-grid .p3d-quick-view-button svg { width: 20px; height: 20px; }
+    .product-grid .price-row strong { font-size: 14px; }
+}
+
+/* Shop pages — use the viewport for actual products, not empty hero area. */
+.shop-banner {
+    padding-block: 16px 20px;
+    background: linear-gradient(110deg, var(--color-accent-soft), var(--color-background) 88%);
+}
+.shop-banner .shop-breadcrumb { margin: 0 0 7px; font-size: 12px; }
+.shop-banner h1 {
+    margin: 0 0 5px;
+    font-size: clamp(27px, 2.8vw, 36px);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+.shop-banner p, .shop-category-description {
+    color: var(--color-muted);
+    max-width: 100ch;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.shop-category-description summary {
+    cursor: pointer;
+    list-style-position: inside;
+    min-height: 24px;
+}
+.shop-description-more, .shop-description-less {
+    color: var(--color-accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+    font-weight: 650;
+}
+.shop-description-less,
+.shop-category-description[open] .shop-description-more,
+.shop-category-description[open] .shop-description-preview { display: none; }
+.shop-category-description[open] .shop-description-less { display: inline; }
+.shop-category-description[open] p { margin-top: 6px; }
+
+.shop-layout.section { padding-block: 24px 40px; gap: 22px; }
+.shop-results { min-width: 0; }
+.results-heading { margin-bottom: 16px; padding-bottom: 10px; gap: 8px; }
+@media (min-width: 769px) {
+    .shop-layout { grid-template-columns: clamp(190px, 18vw, 226px) minmax(0, 1fr); }
+    .shop-sidebar .filter-form { padding: 15px; gap: 13px; }
+    .shop-sidebar .field { min-width: 0; }
+    .shop-sidebar input, .shop-sidebar select { min-width: 0; width: 100%; }
+}
+@media (max-width: 768px) {
+    .shop-layout.section { gap: 12px; padding-top: 14px; }
+    .shop-banner { padding-block: 12px 15px; }
+    .shop-banner p, .shop-category-description { font-size: 13px; }
+    .shop-mobile-bar { padding-bottom: 9px; }
+}
+
+/* Other existing storefront screen headings. Only top-level page titles;
+   the main home hero, product title and reading content retain their layout. */
+.section-heading { margin-bottom: 18px; gap: 12px; }
+.section-heading h2 { font-size: clamp(24px, 2.5vw, 32px); line-height: 1.2; }
+.cart-banner, .wishlist-banner { padding-block: 18px 22px; }
+.cart-banner h1, .wishlist-banner h1,
+.account-heading h1, .address-page-heading h1,
+.checkout-heading h1, .p3d-ac-heading h1, .p3d-cl-header h1 {
+    font-size: clamp(26px, 2.7vw, 36px);
+    line-height: 1.18;
+    letter-spacing: -.035em;
+    overflow-wrap: anywhere;
+}
+.p3d-cms-page .cms-banner { padding-block: 17px 20px; }
+.p3d-cms-page .cms-banner h1 {
+    font-size: clamp(26px, 2.7vw, 36px);
+    line-height: 1.18;
+    margin: 7px 0 5px;
+}
+.p3d-cms-page .cms-summary {
+    max-width: 80ch;
+    font-size: 14px;
+    line-height: 1.5;
+}
+.p3d-cms-page .cms-legal-meta { margin-top: 7px; }
+.p3d-cms-page .p3d-cms-content { padding-top: 22px; }
+.checkout-heading, .account-heading, .address-page-heading,
+.p3d-ac-heading, .p3d-cl-header { margin-bottom: 16px; }
+
+/* Saved products already use a compact list rather than the catalog grid.
+   Tighten the list while preserving full text and move-to-bag controls. */
+.p3d-wishlist-list .p3d-cl-wishlist-item {
+    grid-template-columns: 94px minmax(0,1fr);
+    padding: 9px;
+    gap: 10px;
+    border-radius: 12px;
+}
+.p3d-wishlist-list .p3d-cl-wishlist-info { min-height: 94px; gap: 4px; }
+.p3d-wishlist-list .p3d-cl-product-heading h3 { font-size: 14px; }
+@media (max-width: 399px) {
+    .p3d-wishlist-list .p3d-cl-wishlist-item { grid-template-columns: 76px minmax(0,1fr); gap: 8px; }
+    .p3d-wishlist-list .p3d-cl-wishlist-info { min-height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .product-grid .product-card-media img { transition: none; transform: none; }
+}
+
+.auth-card h1, .address-form-card h1, .p3orders h1 {
+    font-size: clamp(26px, 2.7vw, 34px);
+    line-height: 1.18;
+    overflow-wrap: anywhere;
+}

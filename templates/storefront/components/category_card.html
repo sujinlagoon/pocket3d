@@ -5,7 +5,7 @@
             {% opt_srcset category.image "thumb,category" as cat_src %}
             <picture>
                 {% if cat_src.webp_srcset %}
-                <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 359px) 126px, (max-width: 599px) 110px, 160px" type="image/webp">
+                <source srcset="{{ cat_src.webp_srcset }}" sizes="(max-width: 599px) 126px, 174px" type="image/webp">
                 {% endif %}
                 <img src="{{ cat_src.fallback_url|default:category.image.url }}"
                      alt="" loading="lazy" decoding="async"
@@ -16,5 +16,7 @@
             <span class="p3d-category-initial">{{ category.name|first|upper }}</span>
         {% endif %}
     </div>
-    <h3>{{ category.name }}</h3>
+    <div class="p3d-category-label">
+        <h3>{{ category.name }}</h3>
+    </div>
 </a>
