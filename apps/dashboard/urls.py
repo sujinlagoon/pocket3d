@@ -226,3 +226,15 @@ urlpatterns += [
     path("business/supplies/new/", tracker_views.new_delivery, name="tracker_delivery"),
     path("business/supplies/<int:pk>/", tracker_views.delivery_detail, name="tracker_record"),
 ]
+
+# Private manual cash ledger (no order/payment integration).
+from apps.business_hub import finance_views
+
+urlpatterns += [
+    path("business/finance/", finance_views.overview, name="finance_home"),
+    path("business/finance/new/<str:kind>/", finance_views.create, name="finance_create"),
+    path("business/finance/export/", finance_views.export, name="finance_export"),
+    path("business/finance/<int:pk>/", finance_views.detail, name="finance_detail"),
+    path("business/finance/<int:pk>/receipt/", finance_views.receipt, name="finance_receipt"),
+    path("business/finance/<int:pk>/void/", finance_views.void, name="finance_void"),
+]

@@ -1,0 +1,28 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Transaction details{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/finance.css' %}">{% endblock %}
+{% block content %}
+<section class="fin-page">
+<header class="fin-header"><div><h1>{{ entry.description }}</h1><p>{{ entry.get_kind_display }} · {{ entry.entry_date|date:"d M Y" }} · #{{ entry.pk }}{% if entry.voided_at %} · Voided{% endif %}</p></div><a class="btn btn-secondary" href="{% url 'dashboard:finance_home' %}">Back to finance</a></header>
+<div class="fin-panel"><div class="fin-fields">
+<div><small>Payment method</small><p>{{ entry.get_method_display }}</p></div>
+{% if entry.category %}<div><small>Category / source</small><p>{{ entry.category }}</p></div>{% endif %}
+{% if entry.supplier %}<div><small>Supplier</small><p>{{ entry.supplier }}</p></div>{% endif %}
+{% if entry.invoice_number %}<div><small>Invoice number</small><p>{{ entry.invoice_number }}</p></div>{% endif %}
+{% if entry.tax_period %}<div><small>GST period</small><p>{{ entry.tax_period }}</p></div>{% endif %}
+{% if entry.reference %}<div><small>Reference</small><p>{{ entry.reference }}</p></div>{% endif %}
+{% if entry.notes %}<div><small>Notes</small><p>{{ entry.notes|linebreaksbr }}</p></div>{% endif %}
+{% if entry.receipt_name %}<div><small>Receipt</small><p><a href="{% url 'dashboard:finance_receipt' entry.pk %}">Download receipt</a></p></div>{% endif %}
+</div>
+{% if entry.kind == 'purchase' %}
+<div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Product</th><th>Qty</th><th>Unit price</th><th>Base</th><th>GST</th><th>Total</th></tr></thead><tbody>{% for line in entry.lines.all %}<tr><td>{{ line.product_name }}</td><td>{{ line.quantity }}</td><td>₹{{ line.unit_price|floatformat:2 }}</td><td>₹{{ line.taxable_amount|floatformat:2 }}</td><td>₹{{ line.gst_amount|floatformat:2 }}{% if line.gst_mode == 'rate' %} ({{ line.gst_rate }}%){% endif %}</td><td>₹{{ line.total|floatformat:2 }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="fin-totals-row"><span>Purchase subtotal</span><strong>₹{{ entry.base_amount|floatformat:2 }}</strong></div>
+<div class="fin-totals-row"><span>Purchase GST</span><strong>₹{{ entry.purchase_gst|floatformat:2 }}</strong></div>
+<div class="fin-totals-row"><span>Delivery</span><strong>₹{{ entry.delivery|floatformat:2 }}</strong></div>
+{% endif %}
+<div class="fin-live"><span>Total recorded amount</span><strong>₹{{ entry.total|floatformat:2 }}</strong></div>
+</div>
+{% if entry.voided_at %}<div class="fin-panel"><h2>Voided transaction</h2><p>{{ entry.void_reason }}</p><small>{{ entry.voided_at }} · Excluded from balance</small></div>
+{% elif perms.business_hub.change_financeentry %}<div class="fin-panel"><h2>Correct transaction</h2><p>Void this entry to reverse its cash effect, then create the corrected transaction. The original is retained for audit.</p><form method="post" action="{% url 'dashboard:finance_void' entry.pk %}" class="fin-actions">{% csrf_token %}{{ void_form.reason.label_tag }}{{ void_form.reason }}<button class="btn btn-secondary" type="submit">Void transaction</button></form></div>{% endif %}
+</section>
+{% endblock %}

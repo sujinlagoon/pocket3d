@@ -53,10 +53,16 @@
         <span class="nav-link disabled" data-icon="print">Print Queue</span>
         <span class="nav-link disabled" data-icon="custom">Custom Requests</span>
 
-        {% if perms.business_hub.view_retailpartner and perms.business_hub.view_wholesalesupply and perms.business_hub.view_supplypayment %}
+        {% if perms.business_hub.view_financeentry or perms.business_hub.view_retailpartner and perms.business_hub.view_wholesalesupply and perms.business_hub.view_supplypayment %}
         <p class="nav-label">BUSINESS HUB</p>
+        {% endif %}
+        {% if perms.business_hub.view_retailpartner and perms.business_hub.view_wholesalesupply and perms.business_hub.view_supplypayment %}
         <a href="{% url 'dashboard:tracker_home' %}" data-icon="orders"
            class="nav-link {% if 'tracker_' in request.resolver_match.url_name %}active{% endif %}">Shop Supply Tracker</a>
+        {% endif %}
+
+        {% if perms.business_hub.view_financeentry %}
+        <a href="{% url 'dashboard:finance_home' %}" data-icon="orders" class="nav-link {% if 'finance_' in request.resolver_match.url_name %}active{% endif %}">Finance Manager</a>
         {% endif %}
 
         <p class="nav-label">MANAGEMENT</p>

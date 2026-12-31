@@ -1,0 +1,43 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}Finance Manager{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/finance.css' %}">{% endblock %}
+{% block content %}
+<section class="fin-page">
+<header class="fin-header"><div><h1>Finance Manager</h1><p>Track business funds, purchases and GST payments.</p></div></header>
+{% if perms.business_hub.add_financeentry %}
+<div class="fin-actions">
+<a class="btn btn-primary" href="{% url 'dashboard:finance_create' 'funds' %}">+ Add money</a>
+<a class="btn btn-secondary" href="{% url 'dashboard:finance_create' 'purchase' %}">+ Purchase</a>
+<a class="btn btn-secondary" href="{% url 'dashboard:finance_create' 'expense' %}">+ Expense</a>
+<a class="btn btn-secondary" href="{% url 'dashboard:finance_create' 'gst' %}">+ GST payment</a>
+</div>{% endif %}
+<div class="fin-summary">
+<div class="fin-balance"><span>Available balance · all time</span><strong>₹{{ totals.balance|floatformat:2 }}</strong><small>Manual ledger balance — not bank balance</small></div>
+<div class="fin-stat"><span>Funds added</span><strong>₹{{ totals.funds|floatformat:2 }}</strong></div>
+<div class="fin-stat"><span>Cash outflow</span><strong>₹{{ totals.outflow|floatformat:2 }}</strong></div>
+<div class="fin-stat"><span>Purchase GST</span><strong>₹{{ totals.purchase_gst|floatformat:2 }}</strong></div>
+<div class="fin-stat"><span>Government GST paid</span><strong>₹{{ totals.govt_gst|floatformat:2 }}</strong></div>
+</div>
+<div class="fin-panel">
+<h2>Reports & transactions</h2>
+<form method="get" class="fin-filters">
+<label>Month<input type="month" name="month" value="{{ month }}"></label>
+<label>Type<select name="kind"><option value="">All transactions</option>{% for value,label in kinds %}<option value="{{ value }}" {% if kind == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Supplier<input type="search" name="supplier" value="{{ supplier }}" placeholder="Supplier name"></label>
+<button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-secondary" href="{% url 'dashboard:finance_home' %}">Reset</a>
+</form>
+<div class="fin-report"><div><span>Funds added</span><strong>₹{{ filtered.funds|floatformat:2 }}</strong></div><div><span>Purchase base</span><strong>₹{{ filtered.purchase_base|floatformat:2 }}</strong></div><div><span>Purchase GST</span><strong>₹{{ filtered.purchase_gst|floatformat:2 }}</strong></div><div><span>Delivery</span><strong>₹{{ filtered.delivery|floatformat:2 }}</strong></div><div><span>Other expenses</span><strong>₹{{ filtered.other|floatformat:2 }}</strong></div><div><span>GST payments</span><strong>₹{{ filtered.govt_gst|floatformat:2 }}</strong></div><div><span>Cash outflow</span><strong>₹{{ filtered.outflow|floatformat:2 }}</strong></div></div>
+<div class="fin-actions">
+<a class="btn btn-secondary" href="{% url 'dashboard:finance_export' %}?{{ query }}">Export transactions CSV</a>
+<a class="btn btn-secondary" href="{% url 'dashboard:finance_export' %}?{{ query }}&amp;format=items">Export purchase items CSV</a>
+</div>
+<div class="fin-table-wrap"><table class="fin-table"><thead><tr><th>Date</th><th>Transaction</th><th>Method</th><th>Purchase GST</th><th>Movement</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in page_obj %}<tr><td>{{ e.entry_date|date:"d M Y" }}</td><td><strong>{{ e.description }}</strong><small>{{ e.get_kind_display }}{% if e.supplier %} · {{ e.supplier }}{% endif %}</small></td><td>{{ e.get_method_display }}</td><td>₹{{ e.purchase_gst|floatformat:2 }}</td><td class="{% if e.kind == 'funds' %}fin-positive{% else %}fin-negative{% endif %}">{% if e.voided_at %}₹0.00{% else %}{% if e.kind == 'funds' %}+{% else %}−{% endif %}₹{{ e.total|floatformat:2 }}{% endif %}</td><td>{% if e.voided_at %}Voided{% else %}Recorded{% endif %}</td><td><a href="{% url 'dashboard:finance_detail' e.pk %}">View</a></td></tr>
+{% empty %}<tr><td colspan="7" class="fin-empty">No transactions. Add money or record your first purchase.</td></tr>{% endfor %}
+</tbody></table></div>
+{% if page_obj.paginator.num_pages > 1 %}<nav class="fin-actions" aria-label="Transaction pages">{% if page_obj.has_previous %}<a href="?{{ query }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>{% endif %}<span>{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>{% if page_obj.has_next %}<a href="?{{ query }}&amp;page={{ page_obj.next_page_number }}">Next</a>{% endif %}</nav>{% endif %}
+</div>
+{% if category_totals %}<div class="fin-panel"><h2>Other expenses by category</h2>{% for cat in category_totals %}<div class="fin-totals-row"><span>{{ cat.category }}</span><strong>₹{{ cat.amount|floatformat:2 }}</strong></div>{% endfor %}</div>{% endif %}
+<p class="fin-note">Only recorded cash movements are included. Purchase GST and government GST payments are separate; this is not a GST return, ITC calculation or profit statement. Voided entries remain in history but do not affect totals.</p>
+</section>
+{% endblock %}

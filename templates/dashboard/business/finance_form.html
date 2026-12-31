@@ -1,0 +1,21 @@
+{% extends "dashboard/layouts/base.html" %}{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'dashboard/css/pages/finance.css' %}">{% endblock %}
+{% block content %}
+<section class="fin-page">
+<header class="fin-header"><div><h1>{{ page_title }}</h1><p>Record money already received or paid.</p></div><a class="btn btn-secondary" href="{% url 'dashboard:finance_home' %}">Back to finance</a></header>
+<form method="post" enctype="multipart/form-data" class="fin-form" data-finance-form>
+{% csrf_token %}<div class="fin-panel">{{ form.non_field_errors }}{% for hidden in form.hidden_fields %}{{ hidden }}{{ hidden.errors }}{% endfor %}
+<div class="fin-fields">{% for field in form.visible_fields %}<div class="fin-field">{{ field.label_tag }}{{ field }}{{ field.errors }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}</div>{% endfor %}</div></div>
+{% if lines %}
+<div class="fin-panel"><div class="fin-header"><div><h2>Purchase items</h2><p>Enter price before GST. GST amount is for the whole line; GST % is applied to quantity × price.</p></div><button class="btn btn-secondary" type="button" data-add-line>+ Add product</button></div>
+{{ lines.management_form }}{{ lines.non_form_errors }}
+<div data-lines>{% for line in lines %}<div class="fin-line" data-line>{% include "dashboard/business/_finance_line.html" with line=line %}</div>{% endfor %}</div>
+<template data-line-template><div class="fin-line" data-line>{% include "dashboard/business/_finance_line.html" with line=lines.empty_form %}</div></template>
+<div class="fin-live" aria-live="polite"><span>Estimated purchase total (including delivery)</span><strong data-estimate>₹0.00</strong></div>
+<noscript><p>JavaScript is needed to add more purchase items. Server-side totals are calculated when saving.</p></noscript></div>
+{% endif %}
+<div class="fin-actions"><button type="submit" class="btn btn-primary">Save transaction</button><a class="btn btn-secondary" href="{% url 'dashboard:finance_home' %}">Cancel</a></div>
+</form></section>
+<script src="{% static 'dashboard/js/finance.js' %}" defer></script>
+{% endblock %}

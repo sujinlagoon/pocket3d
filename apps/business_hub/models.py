@@ -229,3 +229,7 @@ class SupplyPayment(models.Model):
         db_table = "business_supply_payments"
         ordering = ("-paid_on", "-pk")
         default_permissions = ("view", "add")
+
+
+# Private cash ledger and supplier purchases.
+from .finance_models import FinanceEntry, FinancePurchaseLine  # noqa: F401,E402

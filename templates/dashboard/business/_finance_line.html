@@ -1,0 +1,6 @@
+{{ line.non_field_errors }}
+<div class="fin-line-fields">
+{% for field in line.visible_fields %}{% if field.name != 'DELETE' %}<div class="fin-field">{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endif %}{% endfor %}
+<div class="fin-field fin-remove"><label>{{ line.DELETE }} Remove item</label>{{ line.DELETE.errors }}</div>
+</div>
+<small data-line-total></small>
